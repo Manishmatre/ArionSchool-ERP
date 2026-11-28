@@ -1,7 +1,7 @@
 # ARIONSCHOOL ERP — Master Development Tracker
 **Company:** ArionexTech  
 **Product:** ArionSchool ERP / School Operating System / Multi-Tenant SaaS  
-**Last Updated:** November 2026 | Version: v2.0.145  
+**Last Updated:** November 2026 | Version: v2.0.146  
 **Integrity Rule:** No feature marked `VERIFIED` or `PRODUCTION_READY` without automated test + real UI/API/DB execution evidence.
 
 ---

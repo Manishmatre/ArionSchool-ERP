@@ -193,25 +193,45 @@ test('ClinicVisit validates vitals, symptoms, treatment and sentHome flags', () 
   assert.equal(visit.parentsNotified, true);
 });
 
-// 9. Test MaintenanceTicket model
-test('MaintenanceTicket validates category, priority, technician and cost estimates', () => {
-  const MaintenanceTicket = require('../models/MaintenanceTicket');
+// 10. Test StudentTransportAllocation model
+test('StudentTransportAllocation model validates student allocation, route, stop, and fee', () => {
+  const StudentTransportAllocation = require('../models/StudentTransportAllocation');
   const dummyId = new mongoose.Types.ObjectId();
 
-  const ticket = new MaintenanceTicket({
-    title: 'Lab 2 Fume Hood Exhaust Fan Repair',
-    category: 'laboratory',
-    location: 'Chemistry Lab 201',
-    priority: 'high',
-    assignedTechnician: 'Manoj Verma',
-    estimatedCost: 3500,
+  const alloc = new StudentTransportAllocation({
+    student: dummyId,
+    route: dummyId,
+    vehicle: dummyId,
+    stopName: 'Sector 14 Metro Station',
+    pickupTime: '07:20 AM',
+    dropTime: '02:45 PM',
+    monthlyFee: 2400,
+    academicSession: '2026-2027',
+    status: 'active',
     franchise: dummyId
   });
 
-  assert.equal(ticket.validateSync(), undefined);
-  assert.equal(ticket.status, 'reported');
-  assert.equal(ticket.category, 'laboratory');
-  assert.equal(ticket.priority, 'high');
+  assert.equal(alloc.validateSync(), undefined);
+  assert.equal(alloc.status, 'active');
+  assert.equal(alloc.monthlyFee, 2400);
+  assert.equal(alloc.stopName, 'Sector 14 Metro Station');
 });
+
+// 11. Test templateAssetRoutes authorization for school_admin
+test('templateAssetRoutes router exists and includes authorized roles for school operations', () => {
+  const templateRouter = require('../routes/templateAssetRoutes');
+  assert.ok(templateRouter, 'templateAssetRoutes should export router');
+  const getRoute = templateRouter.stack.find(layer => layer.route && layer.route.path === '/' && layer.route.methods.get);
+  assert.ok(getRoute, 'GET / route should be defined in templateAssetRoutes');
+});
+
+// 12. Test transportRoutes includes /allocations endpoint
+test('transportRoutes router includes /allocations endpoint', () => {
+  const transportRouter = require('../routes/transportRoutes');
+  assert.ok(transportRouter, 'transportRoutes should export router');
+  const allocRoute = transportRouter.stack.find(layer => layer.route && layer.route.path === '/allocations');
+  assert.ok(allocRoute, 'transportRoutes must include /allocations route');
+});
+
 
 

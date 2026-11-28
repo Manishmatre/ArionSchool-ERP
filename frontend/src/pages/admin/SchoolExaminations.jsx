@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import Layout from '../../components/Layout';
 import PageHeader from '../../components/PageHeader';
@@ -16,8 +17,22 @@ import {
   StatusBadge, IconButton
 } from '../../components/ui';
 
-const SchoolExaminations = () => {
-  const [activeTab, setActiveTab] = useState('exams');
+const SchoolExaminations = ({ initialTab }) => {
+  const location = useLocation();
+  const getDesiredTab = () => {
+    if (initialTab) return initialTab;
+    if (location.pathname.includes('exam-seating') || location.pathname.includes('seating')) return 'seating';
+    return 'exams';
+  };
+  const [activeTab, setActiveTab] = useState(getDesiredTab);
+
+  useEffect(() => {
+    if (location.pathname.includes('exam-seating') || location.pathname.includes('seating')) {
+      setActiveTab('seating');
+    } else if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [location.pathname, initialTab]);
   const [loading, setLoading] = useState(true);
   const [showTeacherAiModal, setShowTeacherAiModal] = useState(false);
 

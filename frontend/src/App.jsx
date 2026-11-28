@@ -272,7 +272,15 @@ function App() {
           <Route
             path="/admin/ai-insights"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner']}>
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal']}>
+                <AiInsightsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/ai-center"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal']}>
                 <AiInsightsPage />
               </ProtectedRoute>
             }
@@ -518,7 +526,7 @@ function App() {
           <Route
             path="/admin/reports"
             element={
-              <ProtectedRoute allowedRoles={["super_admin"]}>
+              <ProtectedRoute allowedRoles={["super_admin", "school_admin", "school_owner", "franchise_admin", "principal"]}>
                 <ReportsLayout />
               </ProtectedRoute>
             }
@@ -715,7 +723,31 @@ function App() {
           <Route
             path="/admin/staff-salary/:id"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={['super_admin', 'school_admin', 'school_owner', 'franchise_admin', 'principal', 'accountant', 'hr_manager']}>
+                <StaffSalaryDetails />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/school/staff-salary"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_admin', 'school_owner', 'franchise_admin', 'principal', 'accountant', 'hr_manager']}>
+                <StaffSalary />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/school/staff-salary/generate"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_admin', 'school_owner', 'franchise_admin', 'principal', 'accountant', 'hr_manager']}>
+                <GenerateSalary />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/school/staff-salary/:id"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_admin', 'school_owner', 'franchise_admin', 'principal', 'accountant', 'hr_manager']}>
                 <StaffSalaryDetails />
               </ProtectedRoute>
             }
@@ -1003,16 +1035,32 @@ function App() {
           <Route
             path="/admin/examinations"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher', 'class_teacher']}>
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'vice_principal', 'teacher', 'class_teacher']}>
                 <SchoolExaminations />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/exam-seating"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'vice_principal', 'teacher', 'class_teacher']}>
+                <SchoolExaminations initialTab="seating" />
               </ProtectedRoute>
             }
           />
           <Route
             path="/school/examinations"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher', 'class_teacher']}>
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'vice_principal', 'teacher', 'class_teacher']}>
                 <SchoolExaminations />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/school/exam-seating"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'vice_principal', 'teacher', 'class_teacher']}>
+                <SchoolExaminations initialTab="seating" />
               </ProtectedRoute>
             }
           />
@@ -1075,7 +1123,23 @@ function App() {
           <Route
             path="/school/visitor-pass"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'security_staff', 'principal']}>
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'security_staff', 'principal']}>
+                <VisitorGatePass />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/visitors"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'security_staff', 'principal']}>
+                <VisitorGatePass />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/school/visitors"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'security_staff', 'principal']}>
                 <VisitorGatePass />
               </ProtectedRoute>
             }
@@ -1107,7 +1171,23 @@ function App() {
           <Route
             path="/school/leaves"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'hr_manager', 'teacher', 'staff']}>
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'hr_manager', 'teacher', 'staff']}>
+                <LeaveManagement />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/shifts"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'hr_manager', 'teacher', 'staff']}>
+                <LeaveManagement />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/school/shifts"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'hr_manager', 'teacher', 'staff']}>
                 <LeaveManagement />
               </ProtectedRoute>
             }
@@ -1203,7 +1283,23 @@ function App() {
           <Route
             path="/school/events-calendar"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
+                <SchoolEventsCalendar />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/events"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
+                <SchoolEventsCalendar />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/school/events"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
                 <SchoolEventsCalendar />
               </ProtectedRoute>
             }
@@ -1299,16 +1395,32 @@ function App() {
           <Route
             path="/admin/examinations"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher', 'class_teacher']}>
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'vice_principal', 'teacher', 'class_teacher']}>
                 <SchoolExaminations />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/exam-seating"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'vice_principal', 'teacher', 'class_teacher']}>
+                <SchoolExaminations initialTab="seating" />
               </ProtectedRoute>
             }
           />
           <Route
             path="/school/examinations"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher', 'class_teacher']}>
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'vice_principal', 'teacher', 'class_teacher']}>
                 <SchoolExaminations />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/school/exam-seating"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'vice_principal', 'teacher', 'class_teacher']}>
+                <SchoolExaminations initialTab="seating" />
               </ProtectedRoute>
             }
           />
@@ -1371,7 +1483,23 @@ function App() {
           <Route
             path="/school/visitor-pass"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'security_staff', 'principal']}>
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'security_staff', 'principal']}>
+                <VisitorGatePass />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/visitors"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'security_staff', 'principal']}>
+                <VisitorGatePass />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/school/visitors"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'security_staff', 'principal']}>
                 <VisitorGatePass />
               </ProtectedRoute>
             }
@@ -1403,7 +1531,23 @@ function App() {
           <Route
             path="/school/leaves"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'hr_manager', 'teacher', 'staff']}>
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'hr_manager', 'teacher', 'staff']}>
+                <LeaveManagement />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/shifts"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'hr_manager', 'teacher', 'staff']}>
+                <LeaveManagement />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/school/shifts"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'hr_manager', 'teacher', 'staff']}>
                 <LeaveManagement />
               </ProtectedRoute>
             }
@@ -1499,7 +1643,23 @@ function App() {
           <Route
             path="/school/events-calendar"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
+                <SchoolEventsCalendar />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/events"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
+                <SchoolEventsCalendar />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/school/events"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
                 <SchoolEventsCalendar />
               </ProtectedRoute>
             }
@@ -1830,7 +1990,15 @@ function App() {
           <Route
             path="/school/ai-insights"
             element={
-              <ProtectedRoute allowedRoles={['school_admin', 'principal', 'vice_principal', 'franchise_admin']}>
+              <ProtectedRoute allowedRoles={['school_admin', 'school_owner', 'principal', 'vice_principal', 'franchise_admin', 'super_admin']}>
+                <AiInsightsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/school/ai-center"
+            element={
+              <ProtectedRoute allowedRoles={['school_admin', 'school_owner', 'principal', 'vice_principal', 'franchise_admin', 'super_admin']}>
                 <AiInsightsPage />
               </ProtectedRoute>
             }
