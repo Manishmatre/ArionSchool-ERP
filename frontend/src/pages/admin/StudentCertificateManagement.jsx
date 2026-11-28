@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Layout from '../../components/Layout';
 import PageHeader from '../../components/PageHeader';
+import SubNavTabs from '../../components/SubNavTabs';
 import Pagination from '../../components/Pagination';
 import {
   getStudentCertificateTemplates,
@@ -16,6 +17,7 @@ import { toast } from 'react-toastify';
 import { FiDownload, FiPlus, FiEdit2, FiTrash2, FiEye, FiFileText, FiSettings, FiAward, FiCheckCircle, FiXCircle } from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
 import { toAbsoluteUrl } from '../../utils/url';
+import DefaultTemplateDesignPanel from '../../components/documents/DefaultTemplateDesignPanel';
 import {
   StatCard, PageLoading, LoadingSpinner, FilterBar, FilterBarActions, SearchInput, SelectField,
   Button, TableWrapper, Table, TableHead, TableBody, TableRow, TableHeader, TableCell, TableEmpty,
@@ -47,13 +49,15 @@ const StudentCertificateManagement = () => {
   });
   const [debouncedSearch, setDebouncedSearch] = useState('');
 
-  // Fetch initial data (only generated certificates & schools to load fast)
+  const canManage = ['super_admin', 'school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role);
+
+  // Fetch initial data
   useEffect(() => {
     getAllFranchises().then(res => setFranchises(res.data || [])).catch(() => {});
     loadTemplates();
   }, []);
 
-  // Debounce search and reset pagination when the query changes.
+  // Debounce search and reset pagination when query changes
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(generatedCertsFilters.search.trim());
@@ -66,7 +70,6 @@ const StudentCertificateManagement = () => {
     fetchGeneratedCertificates();
   }, [generatedCertificatesCurrentPage, generatedCertsFilters.status, debouncedSearch, itemsPerPage]);
 
-  // Load templates only when templates tab is selected
   useEffect(() => {
     if (activeTab === 'templates' && templates.length === 0) {
       loadTemplates();
@@ -104,137 +107,89 @@ const StudentCertificateManagement = () => {
       const templatesRes = await getStudentCertificateTemplates();
       setTemplates(templatesRes.data || []);
     } catch (error) {
-      console.error('Error fetching templates:', error);
-    }
-  };
-
-  const fetchData = async () => {
-    fetchGeneratedCertificates();
-    if (activeTab === 'templates') {
-      loadTemplates();
+      console.error('Error loading templates:', error);
+      toast.error('Failed to load certificate templates');
     }
   };
 
   const handleDeleteTemplate = async (templateId) => {
-    if (!window.confirm('Are you sure you want to delete this template?')) {
-      return;
-    }
-
+    if (!window.confirm('Are you sure you want to delete this template?')) return;
+    setBusy(true);
     try {
       await deleteStudentCertificateTemplate(templateId);
+      setTemplates(prev => prev.filter(t => t._id !== templateId));
       toast.success('Template deleted successfully');
-      fetchData();
     } catch (error) {
       console.error('Error deleting template:', error);
       toast.error('Failed to delete template');
-    }
-  };
-
-  const handleEditTemplate = (templateId) => {
-    const basePath = ['school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role) ? '/school' : '/admin';
-    navigate(`${basePath}/student-certificates/templates/edit/${templateId}`);
-  };
-
-  const handlePreviewCertificate = async (certificateId, studentName) => {
-    try {
-      setBusy(true);
-      const url = await getStudentCertificateBlobUrl(certificateId);
-
-      // We need the metadata from the list to populate the preview modal properly
-      const certificate = generatedCertificates.find(cert => cert._id === certificateId);
-
-      setPreview({
-        isOpen: true,
-        url: url, // This is already a blob URL from the API utility
-        title: studentName,
-        id: certificateId,
-        // Since we excluded 'file' from list, we rely on the blob URL for the image
-        file: null,
-        qrCode: certificate?.qrCode,
-        issueDate: certificate?.issueDate,
-        status: certificate?.status,
-        verificationCode: certificate?.verificationCode
-      });
-    } catch (error) {
-      toast.error('Failed to load preview');
-      console.error('Preview error:', error);
     } finally {
       setBusy(false);
     }
   };
 
-  const handleDeleteCertificate = async (certificateId, studentName) => {
-    if (!window.confirm(`Are you sure you want to delete the certificate for ${studentName}?`)) {
-      return;
-    }
-
+  const handleDeleteCertificate = async (certificateId) => {
+    if (!window.confirm('Are you sure you want to revoke this certificate?')) return;
+    setBusy(true);
     try {
       await deleteStudentCertificate(certificateId);
-      toast.success('Certificate deleted successfully');
-      fetchData(); // Refresh the list
+      toast.success('Certificate revoked successfully');
+      fetchGeneratedCertificates();
     } catch (error) {
-      console.error('Error deleting certificate:', error);
-      toast.error('Failed to delete certificate');
+      console.error('Error revoking certificate:', error);
+      toast.error('Failed to revoke certificate');
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleDownloadGeneratedCertificate = async (certificateId, studentName) => {
-    setDownloading(certificateId);
+  const handleDownloadCertificate = async (certId, fileName) => {
+    setDownloading(certId);
     try {
-      await downloadGeneratedStudentCertificate(certificateId, `Certificate_${studentName.replace(/ /g, '_')}.png`);
+      await downloadGeneratedStudentCertificate(certId, fileName);
       toast.success('Certificate downloaded successfully');
     } catch (error) {
+      console.error('Error downloading certificate:', error);
       toast.error('Failed to download certificate');
-      console.error('Download error:', error);
     } finally {
       setDownloading(null);
     }
   };
 
-  // Pagination logic for templates
-  const totalPages = Math.ceil(templates.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = startIndex + itemsPerPage;
-  const paginatedTemplates = templates.slice(startIndex, endIndex);
-
-  // Server paginated certificates
-  const paginatedGeneratedCertificates = generatedCertificates;
-
-  const handlePageChange = (page) => {
-    setCurrentPage(page);
+  const handlePreviewCertificate = async (cert, title) => {
+    try {
+      if (cert.fileUrl) {
+        setPreview({ isOpen: true, url: toAbsoluteUrl(cert.fileUrl), title });
+        return;
+      }
+      const blobUrl = await getStudentCertificateBlobUrl(cert._id);
+      setPreview({ isOpen: true, url: blobUrl, title });
+    } catch (error) {
+      console.error('Error previewing certificate:', error);
+      toast.error('Failed to load preview');
+    }
   };
-
-  const handleItemsPerPageChange = (newItemsPerPage) => {
-    setItemsPerPage(newItemsPerPage);
-    setCurrentPage(1); // Reset to first page
-  };
-
-  const activeCount = generatedCertificates.filter((c) => c.status === 'active' || !c.status).length;
-  const revokedCount = generatedCertificates.filter((c) => c.status === 'revoked').length;
 
   const goToGenerate = () => {
-    const generateRoute = ['school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role)
+    const generateRoute = ['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role)
       ? '/school/certificates/generate'
       : '/admin/student-certificates/generate';
     navigate(generateRoute);
   };
 
   const goToNewTemplate = () => {
-    const basePath = ['school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role) ? '/school' : '/admin';
+    const basePath = ['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role) ? '/school' : '/admin';
     navigate(`${basePath}/student-certificates/templates/new`);
   };
 
-  const tabClass = (tab) =>
-    `py-3 px-1 border-b-2 font-medium text-sm inline-flex items-center gap-2 transition-colors ${
-      activeTab === tab
-        ? 'border-primary-500 text-primary-600'
-        : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
-    }`;
+  const handleEditTemplate = (templateId) => {
+    const basePath = ['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role) ? '/school' : '/admin';
+    navigate(`${basePath}/student-certificates/templates/${templateId}/edit`);
+  };
 
   if (loading) {
     return (
       <Layout>
-        <PageHeader title="Student Certificate Management" subtitle="Manage student completion certificates and templates" icon={FiAward} />
+        <PageHeader title="Student Certificates & Awards" subtitle="Manage student completion certificates and templates" icon={FiAward} />
         <PageLoading message="Loading certificates..." />
       </Layout>
     );
@@ -252,8 +207,8 @@ const StudentCertificateManagement = () => {
       )}
       <div className="space-y-5">
         <PageHeader
-          title="Student Certificate Management"
-          subtitle="Manage student completion certificates and templates"
+          title="Student Certificates & Awards"
+          subtitle="Generate, customize, and issue student merit awards, course completion, and honor certificates."
           icon={FiAward}
         />
 
@@ -264,20 +219,16 @@ const StudentCertificateManagement = () => {
           <StatCard title="Templates" tone="purple" icon={FiFileText} value={templates.length} />
         </div>
 
-        <Card padded={false}>
-          <div className="border-b border-slate-200 px-4 sm:px-5">
-            <nav className="-mb-px flex space-x-6 overflow-x-auto">
-              <button type="button" onClick={() => setActiveTab('generated')} className={tabClass('generated')}>
-                <FiFileText /> Generated Certificates
-              </button>
-              {['super_admin', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role) && (
-                <button type="button" onClick={() => templates[0] ? handleEditTemplate(templates[0]._id) : goToNewTemplate()} className={tabClass('templates')}>
-                  <FiSettings /> Manage Templates
-                </button>
-              )}
-            </nav>
-          </div>
+        <SubNavTabs
+          activeTab={activeTab}
+          onChange={setActiveTab}
+          tabs={[
+            { id: 'generated', label: 'Generated Certificates', icon: FiAward, badge: totalGeneratedCertificates || generatedCertificates.length },
+            ...(canManage ? [{ id: 'templates', label: 'Default Template Design & Background', icon: FiSettings }] : [])
+          ]}
+        />
 
+        <Card padded={false}>
           {activeTab === 'generated' && (
             <div className="p-4 sm:p-5 space-y-4">
               <FilterBar>
@@ -318,33 +269,37 @@ const StudentCertificateManagement = () => {
                         <TableCell colSpan={5} className="py-12 text-center">
                           <div className="flex flex-col items-center justify-center gap-2">
                             <LoadingSpinner size="md" />
-                            <span className="text-xs text-slate-500">Loading certificates...</span>
+                            <span className="text-sm text-slate-500">Loading certificates...</span>
                           </div>
                         </TableCell>
                       </TableRow>
-                    ) : paginatedGeneratedCertificates.length === 0 ? (
-                      <TableEmpty colSpan={5} title="No certificates found" description="Try adjusting your filters or generate a new certificate." />
+                    ) : generatedCertificates.length === 0 ? (
+                      <TableEmpty
+                        colSpan={5}
+                        title="No certificates found"
+                        description="Try adjusting your filters or generate a new student certificate."
+                      />
                     ) : (
-                      paginatedGeneratedCertificates.map((certificate) => {
-                        const studentName = `${certificate.student?.personalInfo.firstName} ${certificate.student?.personalInfo.lastName}`;
+                      generatedCertificates.map((cert) => {
+                        const studentName = `${cert.student?.personalInfo?.firstName || ''} ${cert.student?.personalInfo?.lastName || ''}`.trim() || 'Student';
                         return (
-                          <TableRow key={certificate._id}>
+                          <TableRow key={cert._id}>
                             <TableCell className="!whitespace-normal">
                               <div className="text-sm font-medium text-slate-800">{studentName}</div>
-                              <div className="text-xs text-slate-500">{certificate.student?.studentId}</div>
+                              <div className="text-xs text-slate-500">{cert.student?.studentId}</div>
                             </TableCell>
-                            <TableCell>{certificate.course?.title}</TableCell>
+                            <TableCell>{cert.course?.title || 'N/A'}</TableCell>
                             <TableCell>
-                              <span className="font-mono text-xs bg-slate-100 text-slate-700 px-2 py-1 rounded">
-                                {certificate.certificateNumber || 'N/A'}
+                              <span className="font-mono text-xs font-semibold text-primary-600">
+                                {cert.certificateNumber || cert.certificateId || cert._id?.slice(-8)}
                               </span>
                             </TableCell>
-                            <TableCell>{new Date(certificate.issueDate).toLocaleDateString()}</TableCell>
+                            <TableCell>{new Date(cert.issueDate).toLocaleDateString()}</TableCell>
                             <TableCell>
                               <div className="flex items-center gap-0.5">
-                                <IconButton icon={FiEye} variant="primary" title="Preview" onClick={() => handlePreviewCertificate(certificate._id, studentName)} />
-                                <IconButton icon={FiDownload} variant="success" title={downloading === certificate._id ? 'Downloading...' : 'Download'} disabled={downloading === certificate._id} onClick={() => handleDownloadGeneratedCertificate(certificate._id, `${certificate.student?.personalInfo.firstName}_${certificate.student?.personalInfo.lastName}`)} />
-                                <IconButton icon={FiTrash2} variant="danger" title="Delete" onClick={() => handleDeleteCertificate(certificate._id, studentName)} />
+                                <IconButton icon={FiEye} variant="primary" title="Preview" onClick={() => handlePreviewCertificate(cert, studentName)} />
+                                <IconButton icon={FiDownload} variant="success" title={downloading === cert._id ? 'Downloading...' : 'Download'} disabled={downloading === cert._id} onClick={() => handleDownloadCertificate(cert._id, `Certificate_${studentName.replace(/ /g, '_')}.png`)} />
+                                <IconButton icon={FiTrash2} variant="danger" title="Revoke" onClick={() => handleDeleteCertificate(cert._id)} />
                               </div>
                             </TableCell>
                           </TableRow>
@@ -359,8 +314,8 @@ const StudentCertificateManagement = () => {
                   onPageChange={setGeneratedCertificatesCurrentPage}
                   itemsPerPage={itemsPerPage}
                   totalItems={totalGeneratedCertificates}
-                  onItemsPerPageChange={(newItemsPerPage) => {
-                    setItemsPerPage(newItemsPerPage);
+                  onItemsPerPageChange={(size) => {
+                    setItemsPerPage(size);
                     setGeneratedCertificatesCurrentPage(1);
                   }}
                 />
@@ -368,112 +323,23 @@ const StudentCertificateManagement = () => {
             </div>
           )}
 
-          {activeTab === 'templates' && (
-            <div className="p-4 sm:p-5 space-y-4">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="section-title">Certificate Templates</h3>
-                <Button icon={FiSettings} onClick={() => templates[0] ? handleEditTemplate(templates[0]._id) : goToNewTemplate()}>Manage Template</Button>
-              </div>
-
-              <TableWrapper>
-                <Table>
-                  <TableHead>
-                    <tr>
-                      <TableHeader>Template</TableHeader>
-                      <TableHeader>Description</TableHeader>
-                      <TableHeader>Course Type</TableHeader>
-                      <TableHeader>Fields</TableHeader>
-                      <TableHeader>Target</TableHeader>
-                      <TableHeader>Created</TableHeader>
-                      <TableHeader>Actions</TableHeader>
-                    </tr>
-                  </TableHead>
-                  <TableBody>
-                    {paginatedTemplates.length === 0 ? (
-                      <TableEmpty colSpan={7} title="No templates found" description="Get started by creating your first certificate template." />
-                    ) : (
-                      paginatedTemplates.slice(0, 1).map((template) => (
-                        <TableRow key={template._id}>
-                          <TableCell>
-                            <div className="flex items-center gap-3">
-                              <img className="h-10 w-10 rounded object-cover border border-slate-200 flex-shrink-0" src={toAbsoluteUrl(template.templateImage)} alt={template.name} />
-                              <span className="text-sm font-medium text-slate-800">{template.name}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="!whitespace-normal max-w-xs text-slate-500">{template.description || 'No description'}</TableCell>
-                          <TableCell><Badge variant="primary">{template.courseType || 'custom'}</Badge></TableCell>
-                          <TableCell>{template.fields?.length || 0}</TableCell>
-                          <TableCell>
-                            <Badge variant={template.targetType === 'main_branch' ? 'primary' : 'success'}>
-                              {template.targetType === 'main_branch' ? 'Main Campus' : 'Branch Campus'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>{new Date(template.createdAt).toLocaleDateString()}</TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-0.5">
-                              <IconButton icon={FiEdit2} variant="primary" title="Edit Template" onClick={() => handleEditTemplate(template._id)} />
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-                <Pagination
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  onPageChange={handlePageChange}
-                  itemsPerPage={itemsPerPage}
-                  totalItems={templates.length}
-                  onItemsPerPageChange={handleItemsPerPageChange}
-                />
-              </TableWrapper>
+          {canManage && activeTab === 'templates' && (
+            <div className="p-4 sm:p-5">
+              <DefaultTemplateDesignPanel type="certificate" onSaved={loadTemplates} />
             </div>
           )}
         </Card>
       </div>
 
-      {/* Preview Modal */}
       <Modal
         open={preview.isOpen}
         onClose={() => setPreview({ isOpen: false, url: '', title: '' })}
         title={`Certificate Preview: ${preview.title || ''}`}
-        size="full"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setPreview({ isOpen: false, url: '', title: '' })}>Close</Button>
-            <Button icon={FiDownload} onClick={() => handleDownloadGeneratedCertificate(preview.id, preview.title || 'Certificate')}>Download</Button>
-          </>
-        }
+        size="lg"
+        footer={<Button variant="secondary" onClick={() => setPreview({ isOpen: false, url: '', title: '' })}>Close</Button>}
       >
-        <div className="flex flex-col lg:flex-row gap-6">
-          <div className="flex-1 flex justify-center bg-slate-100 rounded-lg p-3">
-            <img
-              src={preview.url}
-              alt="Certificate Preview"
-              className="max-w-full h-auto border border-slate-200 rounded shadow-sm"
-              onError={(e) => console.error('Image load error:', e)}
-            />
-          </div>
-          {preview.qrCode && (
-            <div className="w-full lg:w-64 flex-shrink-0">
-              <h4 className="text-sm font-medium text-slate-800 mb-2">Verification QR Code</h4>
-              <div className="border border-slate-200 rounded p-2 bg-white">
-                <img src={preview.qrCode} alt="Verification QR Code" className="w-full" />
-              </div>
-              <p className="text-xs text-slate-500 text-center mt-3">Scan to verify certificate</p>
-              <div className="text-xs text-slate-400 bg-slate-50 rounded p-2 mt-2 font-mono break-all">
-                {`${window.location.origin}/verify-certificate?student=${preview.id}`}
-              </div>
-            </div>
-          )}
-        </div>
-        <div className="mt-4 text-sm text-slate-600 border-t border-slate-200 pt-4 space-y-1">
-          <p>Issued: {preview.issueDate ? new Date(preview.issueDate).toLocaleDateString() : 'N/A'}</p>
-          <p>Status: <span className={`font-medium ${preview.status === 'revoked' ? 'text-danger-600' : 'text-success-600'}`}>{preview.status || 'Active'}</span></p>
-          {preview.verificationCode && (
-            <p>Verification Code: <span className="font-mono font-medium">{preview.verificationCode}</span></p>
-          )}
+        <div className="flex justify-center bg-slate-100 rounded-lg p-3">
+          <img src={preview.url} alt="Certificate Preview" className="max-w-full h-auto mx-auto" />
         </div>
       </Modal>
     </Layout>

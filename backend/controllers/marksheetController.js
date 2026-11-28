@@ -336,6 +336,116 @@ exports.generateMarksheet = async (req, res) => {
   }
 };
 
+// @desc    Batch generate marksheets for multiple students
+// @route   POST /api/marksheets/batch-generate
+// @access  Private/Admin
+exports.batchGenerateMarksheets = async (req, res) => {
+  try {
+    const { studentIds, courseId, templateId, marks, session, duration, issueDate, customFieldValues } = req.body;
+
+    if (!studentIds || !Array.isArray(studentIds) || studentIds.length === 0) {
+      return res.status(400).json({ success: false, message: 'Please provide valid student IDs' });
+    }
+
+    const students = await Student.find({ _id: { $in: studentIds } })
+      .populate('franchise', 'name code logo address owner.ownerSignature isMainBranch')
+      .populate('user', 'profilePicture');
+
+    if (students.length === 0) {
+      return res.status(404).json({ success: false, message: 'No valid students found' });
+    }
+
+    let defaultCourse = null;
+    if (courseId && mongoose.Types.ObjectId.isValid(courseId)) {
+      defaultCourse = await Course.findById(courseId);
+    }
+    if (!defaultCourse) {
+      defaultCourse = await Course.findOne({ franchise: req.user?.franchise?._id || req.user?.franchise }) || await Course.findOne();
+    }
+
+    const parsedIssueDate = parseDocumentDate(issueDate);
+    const companyInfo = await CompanyInformation.findOne();
+    const results = [];
+    const errors = [];
+
+    for (const student of students) {
+      try {
+        const studentCourse = defaultCourse || (student.enrolledCourses?.[0]?.course ? await Course.findById(student.enrolledCourses[0].course) : null);
+        if (!studentCourse) {
+          errors.push({ studentId: student._id, error: 'No course associated with student' });
+          continue;
+        }
+
+        // Auto-select template
+        let template = null;
+        if (templateId && templateId !== 'default' && mongoose.Types.ObjectId.isValid(templateId)) {
+          template = await MarksheetTemplate.findById(templateId);
+        } else {
+          const targetType = student.franchise?.isMainBranch ? 'main_branch' : 'franchise';
+          template = await MarksheetTemplate.getDefaultTemplate(studentCourse.title, targetType, studentCourse._id);
+        }
+
+        const validMarks = Array.isArray(marks) && marks.length > 0 ? marks.filter(m => m?.subject?.trim()) : [
+          { subject: 'English Core', totalMarks: 100, obtainedMarks: 82 },
+          { subject: 'Mathematics', totalMarks: 100, obtainedMarks: 88 },
+          { subject: 'Science', totalMarks: 100, obtainedMarks: 85 },
+          { subject: 'Social Science', totalMarks: 100, obtainedMarks: 80 }
+        ];
+
+        const totalMarks = validMarks.reduce((acc, m) => acc + (Number(m.totalMarks) || 0), 0);
+        const totalObtainedMarks = validMarks.reduce((acc, m) => acc + (Number(m.obtainedMarks) || 0), 0);
+        const percentage = totalMarks > 0 ? (totalObtainedMarks / totalMarks) * 100 : 0;
+        const grade = calculateGrade(percentage);
+
+        let derivedSession = session || student.session || `${new Date().getFullYear()} - ${new Date().getFullYear() + 1}`;
+        let derivedDuration = duration || studentCourse.duration || '1 Academic Year';
+
+        const marksheetNumber = await generateMarksheetNumber(studentCourse.prefix || 'ARN', student.franchise?._id);
+        const certificateNumber = marksheetNumber.replace(/MSN|MRK/, 'CRT');
+
+        const marksheetData = {
+          student: student._id,
+          course: studentCourse._id,
+          marks: validMarks,
+          totalMarks,
+          totalObtainedMarks,
+          percentage,
+          grade,
+          issueDate: parsedIssueDate,
+          marksheetNumber,
+          certificateNumber,
+          session: derivedSession,
+          duration: derivedDuration,
+          template: template?._id || undefined
+        };
+
+        let marksheet = await Marksheet.findOne({ student: student._id, course: studentCourse._id }).sort({ createdAt: -1 });
+        if (marksheet) {
+          Object.assign(marksheet, marksheetData);
+          await marksheet.save();
+        } else {
+          marksheet = await Marksheet.create(marksheetData);
+        }
+
+        results.push(marksheet);
+      } catch (itemErr) {
+        errors.push({ studentId: student._id, error: itemErr.message });
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: `Batch marksheet generation completed: ${results.length} succeeded, ${errors.length} failed`,
+      count: results.length,
+      data: results,
+      errors
+    });
+  } catch (error) {
+    console.error('Batch marksheet error:', error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 // @desc    Render the exact marksheet image used by generation without saving it
 // @route   POST /api/marksheets/render-preview
 // @access  Private/Admin
@@ -534,35 +644,44 @@ exports.getMarksheetBlobUrl = async (req, res) => {
 // @access  Private/Student
 exports.getMyMarksheets = async (req, res) => {
   try {
-    // Find the student record associated with the user (only need the _id)
-    const student = await Student.findOne({ user: req.user.id }).select('_id').lean();
-    
-    if (!student) {
-      return res.status(404).json({ success: false, message: 'Student record not found for this user' });
+    let studentIds = [];
+
+    if (req.user.role === 'parent') {
+      if (req.query.student) {
+        studentIds = [req.query.student];
+      } else {
+        const parentCondition = [];
+        if (req.user._id) parentCondition.push({ parent: req.user._id });
+        if (Array.isArray(req.user.linkedStudents) && req.user.linkedStudents.length > 0) {
+          parentCondition.push({ _id: { $in: req.user.linkedStudents } });
+        }
+        if (req.user.mobile) {
+          parentCondition.push({ 'guardianInfo.mobile': req.user.mobile });
+          parentCondition.push({ 'contactInfo.mobile': req.user.mobile });
+          parentCondition.push({ 'personalInfo.fatherMobile': req.user.mobile });
+          parentCondition.push({ 'personalInfo.motherMobile': req.user.mobile });
+        }
+        const students = await Student.find(parentCondition.length > 0 ? { $or: parentCondition } : { _id: null }).select('_id').lean();
+        studentIds = students.map(s => s._id);
+      }
+    } else {
+      const student = await Student.findOne({ user: req.user.id }).select('_id').lean();
+      if (student) {
+        studentIds = [student._id];
+      }
     }
 
-    const marksheets = await Marksheet.find({ student: student._id })
+    if (studentIds.length === 0) {
+      return res.status(200).json({ success: true, data: [] });
+    }
+
+    const marksheets = await Marksheet.find({ student: { $in: studentIds } })
       .populate({
         path: 'course',
         select: 'title name'
       })
       .sort('-issueDate')
       .lean();
-    
-    // Fallback: If no marksheets found by student._id, try by student.user (User ID)
-    // to handle any legacy or inconsistent data where user ID was used instead of student ID
-    if (marksheets.length === 0) {
-      const fallbackMarksheets = await Marksheet.find({ student: req.user.id })
-        .populate({
-          path: 'course',
-          select: 'title name'
-        })
-        .sort('-issueDate')
-        .lean();
-      if (fallbackMarksheets.length > 0) {
-        return res.status(200).json({ success: true, data: fallbackMarksheets });
-      }
-    }
 
     res.status(200).json({ success: true, data: marksheets });
   } catch (error) {

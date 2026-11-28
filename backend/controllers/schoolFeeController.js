@@ -462,3 +462,145 @@ exports.getDailyCollectionReport = async (req, res, next) => {
     next(error);
   }
 };
+
+// ==========================================
+// 7. ALL SCHOOL FEE RECEIPTS (PAGINATED & SEARCHABLE)
+// ==========================================
+
+exports.getSchoolFeeReceipts = async (req, res, next) => {
+  try {
+    const franchiseId = getTenantFranchiseId(req);
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
+    const skip = (page - 1) * limit;
+
+    const query = {};
+    if (franchiseId) query.franchise = franchiseId;
+
+    if (req.query.schoolClass) {
+      query.schoolClass = req.query.schoolClass;
+    }
+
+    if (req.query.academicSession) {
+      query.academicSession = req.query.academicSession;
+    }
+
+    if (req.query.paymentMethod && req.query.paymentMethod !== 'all') {
+      query.paymentMethod = req.query.paymentMethod;
+    }
+
+    if (req.query.startDate || req.query.endDate) {
+      query.paidAt = {};
+      if (req.query.startDate) query.paidAt.$gte = new Date(`${req.query.startDate}T00:00:00.000Z`);
+      if (req.query.endDate) query.paidAt.$lte = new Date(`${req.query.endDate}T23:59:59.999Z`);
+    }
+
+    // Search filter across student name, roll number, admission number, or receipt number
+    if (req.query.search && req.query.search.trim()) {
+      const search = req.query.search.trim();
+      const matchingStudents = await Student.find({
+        $or: [
+          { 'personalInfo.firstName': { $regex: search, $options: 'i' } },
+          { 'personalInfo.lastName': { $regex: search, $options: 'i' } },
+          { studentId: { $regex: search, $options: 'i' } },
+          { admissionNumber: { $regex: search, $options: 'i' } },
+          { rollNumber: { $regex: search, $options: 'i' } }
+        ]
+      }).select('_id').lean();
+
+      const studentIds = matchingStudents.map(s => s._id);
+
+      query.$or = [
+        { receiptNumber: { $regex: search, $options: 'i' } },
+        { gatewayPaymentId: { $regex: search, $options: 'i' } },
+        { student: { $in: studentIds } }
+      ];
+    }
+
+    const [total, receipts, allMatching] = await Promise.all([
+      SchoolFeeReceipt.countDocuments(query),
+      SchoolFeeReceipt.find(query)
+        .populate({
+          path: 'student',
+          select: 'personalInfo parentInfo contactInfo studentId admissionNumber rollNumber schoolClass section',
+          populate: [
+            { path: 'schoolClass', select: 'name code' },
+            { path: 'section', select: 'name' }
+          ]
+        })
+        .populate('schoolClass', 'name code')
+        .populate('academicSession', 'sessionName')
+        .populate('collectedBy', 'name email role')
+        .populate('franchise', 'name code address logo')
+        .sort({ paidAt: -1, createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      SchoolFeeReceipt.find(query).select('amount paymentMethod paidAt').lean()
+    ]);
+
+    const totalCollected = allMatching.reduce((acc, r) => acc + (r.amount || 0), 0);
+    const todayStr = new Date().toISOString().split('T')[0];
+    const todayCollected = allMatching
+      .filter(r => r.paidAt && new Date(r.paidAt).toISOString().split('T')[0] === todayStr)
+      .reduce((acc, r) => acc + (r.amount || 0), 0);
+
+    const paymentModes = { cash: 0, online: 0, upi: 0, cheque: 0, bank_transfer: 0, card: 0 };
+    for (const r of allMatching) {
+      const m = r.paymentMethod || 'cash';
+      paymentModes[m] = (paymentModes[m] || 0) + (r.amount || 0);
+    }
+
+    res.status(200).json({
+      success: true,
+      data: receipts,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit)
+      },
+      summary: {
+        totalReceipts: total,
+        totalCollected,
+        todayCollected,
+        paymentModes
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ==========================================
+// 8. GET SINGLE SCHOOL FEE RECEIPT BY ID
+// ==========================================
+
+exports.getSchoolFeeReceiptById = async (req, res, next) => {
+  try {
+    const receipt = await SchoolFeeReceipt.findById(req.params.id)
+      .populate({
+        path: 'student',
+        select: 'personalInfo parentInfo contactInfo guardianInfo studentId admissionNumber rollNumber schoolClass section fees',
+        populate: [
+          { path: 'schoolClass', select: 'name code' },
+          { path: 'section', select: 'name' }
+        ]
+      })
+      .populate('schoolClass', 'name code')
+      .populate('academicSession', 'sessionName isCurrent')
+      .populate('collectedBy', 'name email role')
+      .populate('franchise', 'name code address logo phone email affiliationNumber schoolCode');
+
+    if (!receipt) {
+      return res.status(404).json({ success: false, message: 'Fee receipt not found' });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: receipt
+    });
+  } catch (error) {
+    next(error);
+  }
+};

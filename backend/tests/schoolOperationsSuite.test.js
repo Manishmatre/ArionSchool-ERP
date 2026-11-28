@@ -145,3 +145,73 @@ test('PTMSlot validates appointment schedule details', () => {
   assert.equal(ptm.validateSync(), undefined);
   assert.equal(ptm.status, 'available');
 });
+
+// 7. Test StudentTransportAllocation model
+test('StudentTransportAllocation validates student bus allocation and stops', () => {
+  const StudentTransportAllocation = require('../models/StudentTransportAllocation');
+  const dummyId = new mongoose.Types.ObjectId();
+
+  const alloc = new StudentTransportAllocation({
+    student: dummyId,
+    route: dummyId,
+    vehicle: dummyId,
+    stopName: 'Sector 14 Main Gate',
+    pickupTime: '07:20 AM',
+    dropTime: '02:40 PM',
+    monthlyFee: 1800,
+    academicSession: '2026-2027',
+    franchise: dummyId
+  });
+
+  assert.equal(alloc.validateSync(), undefined);
+  assert.equal(alloc.status, 'active');
+  assert.equal(alloc.monthlyFee, 1800);
+});
+
+// 8. Test ClinicVisit model
+test('ClinicVisit validates vitals, symptoms, treatment and sentHome flags', () => {
+  const ClinicVisit = require('../models/ClinicVisit');
+  const dummyId = new mongoose.Types.ObjectId();
+
+  const visit = new ClinicVisit({
+    visitorType: 'student',
+    student: dummyId,
+    franchise: dummyId,
+    symptoms: 'Mild fever and dehydration during sports',
+    temperature: '100.1 °F',
+    bloodPressure: '112/74',
+    pulseRate: '82 bpm',
+    firstAidGiven: 'Oral rehydration salts and 30m bed rest',
+    sentHome: true,
+    parentsNotified: true,
+    status: 'sent_home'
+  });
+
+  assert.equal(visit.validateSync(), undefined);
+  assert.equal(visit.status, 'sent_home');
+  assert.equal(visit.sentHome, true);
+  assert.equal(visit.parentsNotified, true);
+});
+
+// 9. Test MaintenanceTicket model
+test('MaintenanceTicket validates category, priority, technician and cost estimates', () => {
+  const MaintenanceTicket = require('../models/MaintenanceTicket');
+  const dummyId = new mongoose.Types.ObjectId();
+
+  const ticket = new MaintenanceTicket({
+    title: 'Lab 2 Fume Hood Exhaust Fan Repair',
+    category: 'laboratory',
+    location: 'Chemistry Lab 201',
+    priority: 'high',
+    assignedTechnician: 'Manoj Verma',
+    estimatedCost: 3500,
+    franchise: dummyId
+  });
+
+  assert.equal(ticket.validateSync(), undefined);
+  assert.equal(ticket.status, 'reported');
+  assert.equal(ticket.category, 'laboratory');
+  assert.equal(ticket.priority, 'high');
+});
+
+

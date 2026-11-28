@@ -378,6 +378,7 @@ app.use('/api/exams', require('./routes/examRoutes'));
 app.use('/api/programs', require('./routes/programRoutes'));
 app.use('/api/batches', require('./routes/batchRoutes'));
 app.use('/api/academics', require('./routes/academicMasterRoutes'));
+app.use('/api/academic', require('./routes/academicMasterRoutes'));
 app.use('/api/campuses', require('./routes/campusRoutes'));
 app.use('/api/subscriptions', require('./routes/subscriptionRoutes'));
 app.use('/api/platform-admin', require('./routes/platformAdminRoutes'));
@@ -430,6 +431,9 @@ app.get('/api/download/android', (req, res) => res.redirect('/api/app-version/do
 app.get('/api/download/ios-ipa', (req, res) => res.redirect('/api/app-version/download/ios'));
 app.get('/api/download/latest', (req, res) => res.redirect('/api/app-version/download/android'));
 app.use('/api', require('./routes/certificateVerificationRoutes'));
+app.use('/api/clinic', require('./routes/clinicRoutes'));
+app.use('/api/maintenance', require('./routes/maintenanceRoutes'));
+app.use('/api/workflows', require('./routes/workflowRoutes'));
 app.use('/api/utility', require('./routes/utilityRoutes'));
 app.use('/api/website', require('./routes/websiteRoutes'));
 app.use('/api/testimonials', require('./routes/testimonialRoutes'));

@@ -72,8 +72,8 @@ const ManageAttendance = () => {
     if (!qrUrl) return;
 
     const franchise = qrData.franchise || {};
-    const franchiseName = (franchise.name || 'SES EDUCARE INSTITUTE').toUpperCase();
-    const centerCode = franchise.code || 'SES-CTR';
+    const franchiseName = (franchise.name || 'ARION SCHOOL').toUpperCase();
+    const centerCode = franchise.code || 'ARN-CAMPUS';
     const city = franchise.city || 'Campus';
     const validDate = qrData.qrPayload?.date || dateFilter;
     const sessionName = (qrData.qrPayload?.session || 'Full Day').toUpperCase();
@@ -187,7 +187,7 @@ const ManageAttendance = () => {
       // Trigger download
       const a = document.createElement('a');
       a.href = canvas.toDataURL('image/png');
-      a.download = `SES-${isAllTime ? 'AllTime-Wall-Poster' : `Attendance-Poster-${validDate}`}-${centerCode}.png`;
+      a.download = `ArionSchool-${isAllTime ? 'AllTime-Wall-Poster' : `Attendance-Poster-${validDate}`}-${centerCode}.png`;
       a.click();
     };
     img.src = qrUrl;
@@ -736,10 +736,10 @@ const ManageAttendance = () => {
                       Official Attendance Gate
                     </span>
                     <h2 className="text-xl font-extrabold text-slate-900">
-                      {qrData.franchise?.name || 'SES EDUCARE INSTITUTE'}
+                      {qrData.franchise?.name || 'Arion School'}
                     </h2>
                     <p className="text-xs font-semibold text-slate-500">
-                      Center Code: {qrData.franchise?.code || 'SES-CTR'} · {qrData.franchise?.city || 'Campus'}
+                      Center Code: {qrData.franchise?.code || 'ARN-CAMPUS'} · {qrData.franchise?.city || 'Campus'}
                     </p>
                   </div>
 
@@ -764,7 +764,7 @@ const ManageAttendance = () => {
                     <p className="font-bold text-primary-800 flex items-center gap-1.5">
                       <span>📱</span> Student Instructions:
                     </p>
-                    <p>1. Open the <strong>SES LMS Mobile App</strong> on your phone.</p>
+                    <p>1. Open the <strong>ArionSchool Mobile App</strong> on your phone.</p>
                     <p>2. Tap the <strong>QR Punch</strong> tab in the bottom bar.</p>
                     <p>3. Point your camera at this QR code to mark your daily attendance.</p>
                   </div>

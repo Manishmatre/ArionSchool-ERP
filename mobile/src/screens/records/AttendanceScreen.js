@@ -13,14 +13,14 @@ import { useAuth } from '../../context/AuthContext';
 import api from '../../config/api';
 import { formatDate } from '../../utils/format';
 
-export default function AttendanceScreen({ navigation }) {
-  const { user, student } = useAuth();
+export default function AttendanceScreen({ route, navigation }) {
+  const { user, student, selectedChild } = useAuth();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [attendanceData, setAttendanceData] = useState([]);
   const [attendanceStats, setAttendanceStats] = useState(null);
 
-  const studentId = student?._id || user?.studentDetails?._id || user?.id;
+  const studentId = route?.params?.studentId || selectedChild?._id || student?._id || user?.studentDetails?._id || user?.id;
 
   const loadAttendance = useCallback(async () => {
     if (!studentId) {

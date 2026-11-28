@@ -2,12 +2,14 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Layout from '../../components/Layout';
 import PageHeader from '../../components/PageHeader';
+import SubNavTabs from '../../components/SubNavTabs';
 import { getIdCardTemplates, deleteIdCardTemplate, getGeneratedIdCards, downloadIdCard, getIdCardBlobUrl, deleteIdCard } from '../../api/idCardApi';
 import { toast } from 'react-toastify';
 import { FiDownload, FiPlus, FiEdit2, FiTrash2, FiSettings, FiFileText, FiEye, FiLoader, FiCreditCard } from 'react-icons/fi';
 import Pagination from '../../components/Pagination';
 import { useAuth } from '../../context/AuthContext';
 import { toAbsoluteUrl } from '../../utils/url';
+import DefaultTemplateDesignPanel from '../../components/documents/DefaultTemplateDesignPanel';
 import {
   PageLoading, LoadingSpinner, FilterBar, SearchInput,
   Button, TableWrapper, Table, TableHead, TableBody, TableRow, TableHeader, TableCell, TableEmpty,
@@ -34,6 +36,8 @@ const IdCardManagement = () => {
 
   const [filters, setFilters] = useState({ search: '' });
 
+  const canManage = ['super_admin', 'school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role);
+
   const fetchData = async (page = 1, search = '', limit = itemsPerPage, { initial = false } = {}) => {
     if (initial) {
       setInitialLoading(true);
@@ -42,7 +46,7 @@ const IdCardManagement = () => {
     }
 
     try {
-      if (['super_admin', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role)) {
+      if (canManage) {
         const requests = [getGeneratedIdCards(page, limit, search)];
         if (initial || activeTab === 'templates') {
           requests.unshift(getIdCardTemplates());
@@ -183,39 +187,28 @@ const IdCardManagement = () => {
     </div>
   );
 
-  const tabClass = (tab) =>
-    `py-3 px-1 border-b-2 font-medium text-sm inline-flex items-center gap-2 transition-colors ${
-      activeTab === tab
-        ? 'border-primary-500 text-primary-600'
-        : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
-    }`;
-
   return (
     <Layout>
       <div className="space-y-5">
         <PageHeader
-          title="ID Card Management"
-          subtitle="Generate and manage student ID cards"
+          title="Digital ID Cards & Badges"
+          subtitle="Generate, customize, and issue student and staff smart ID cards with dynamic barcode and photo badges."
           icon={FiCreditCard}
+        />
+
+        <SubNavTabs
+          activeTab={activeTab}
+          onChange={setActiveTab}
+          tabs={[
+            { id: 'generated', label: 'Generated ID Cards', icon: FiCreditCard, badge: paginationInfo?.total || generatedIdCards.length },
+            ...(canManage ? [{ id: 'templates', label: 'Default Template Design & Background', icon: FiSettings }] : [])
+          ]}
         />
 
         {initialLoading ? (
           <PageLoading message="Loading ID cards..." />
         ) : (
           <Card padded={false}>
-            <div className="border-b border-slate-200 px-4 sm:px-5">
-              <nav className="-mb-px flex space-x-6 overflow-x-auto">
-                <button type="button" onClick={() => setActiveTab('generated')} className={tabClass('generated')}>
-                  <FiFileText /> Generated ID Cards
-                </button>
-                {['super_admin', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role) && (
-                  <button type="button" onClick={() => templates[0] ? navigate(user.role === 'super_admin' ? `/admin/id-cards/templates/${templates[0]._id}/edit` : `/school/id-cards/templates/${templates[0]._id}/edit`) : navigate(user.role === 'super_admin' ? '/admin/id-cards/templates/new' : '/school/id-cards/templates/new')} className={tabClass('templates')}>
-                    <FiSettings /> Manage Templates
-                  </button>
-                )}
-              </nav>
-            </div>
-
             {activeTab === 'generated' && (
               <div className="p-4 sm:p-5 space-y-4 relative">
                 {listLoading && <ListSpinner />}
@@ -230,7 +223,7 @@ const IdCardManagement = () => {
                     className="md:ml-auto"
                     icon={FiPlus}
                     onClick={() => {
-                      const generateRoute = ['school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role)
+                      const generateRoute = ['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role)
                         ? '/school/id-cards/generate'
                         : '/admin/id-cards/generate';
                       navigate(generateRoute);
@@ -255,7 +248,7 @@ const IdCardManagement = () => {
                         <TableEmpty colSpan={4} title="No ID cards found" description="Try adjusting your search or generate a new ID card." />
                       ) : (
                         generatedIdCards.map((card) => {
-                          const studentName = `${card.student?.personalInfo.firstName} ${card.student?.personalInfo.lastName}`;
+                          const studentName = `${card.student?.personalInfo?.firstName || ''} ${card.student?.personalInfo?.lastName || ''}`.trim() || 'Student';
                           return (
                             <TableRow key={card._id} className={deletingId === card._id ? 'opacity-50' : ''}>
                               <TableCell className="!whitespace-normal">
@@ -267,7 +260,7 @@ const IdCardManagement = () => {
                               <TableCell>
                                 <div className="flex items-center gap-0.5">
                                   <IconButton icon={FiEye} variant="primary" title="Preview" onClick={() => handlePreviewCard(card, studentName)} />
-                                  <IconButton icon={FiDownload} variant="success" title={downloading === card._id ? 'Downloading...' : 'Download'} disabled={downloading === card._id} onClick={() => handleDownloadCard(card._id, `${card.student?.personalInfo.firstName}_${card.student?.personalInfo.lastName}`)} />
+                                  <IconButton icon={FiDownload} variant="success" title={downloading === card._id ? 'Downloading...' : 'Download'} disabled={downloading === card._id} onClick={() => handleDownloadCard(card._id, `${card.student?.personalInfo?.firstName}_${card.student?.personalInfo?.lastName}`)} />
                                   <IconButton icon={deletingId === card._id ? FiLoader : FiTrash2} variant="danger" title="Delete" disabled={deletingId === card._id} onClick={() => handleDeleteCard(card._id, studentName)} />
                                 </div>
                               </TableCell>
@@ -293,64 +286,9 @@ const IdCardManagement = () => {
               </div>
             )}
 
-            {['super_admin', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role) && activeTab === 'templates' && (
-              <div className="p-4 sm:p-5 space-y-4 relative">
-                {listLoading && <ListSpinner />}
-                <FilterBar>
-                  <SearchInput
-                    className="flex-1 max-w-md"
-                    value={filters.search}
-                    onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
-                    placeholder="Search templates..."
-                  />
-                  <Button className="md:ml-auto" icon={FiSettings} onClick={() => templates[0] ? navigate(user.role === 'super_admin' ? `/admin/id-cards/templates/${templates[0]._id}/edit` : `/school/id-cards/templates/${templates[0]._id}/edit`) : navigate(user.role === 'super_admin' ? '/admin/id-cards/templates/new' : '/school/id-cards/templates/new')}>Manage Template</Button>
-                </FilterBar>
-
-                <TableWrapper>
-                  <Table>
-                    <TableHead>
-                      <tr>
-                        <TableHeader>Template</TableHeader>
-                        <TableHeader>Description</TableHeader>
-                        <TableHeader>Fields</TableHeader>
-                        <TableHeader>Created</TableHeader>
-                        <TableHeader>Actions</TableHeader>
-                      </tr>
-                    </TableHead>
-                    <TableBody>
-                      {paginatedTemplates.length === 0 ? (
-                        <TableEmpty colSpan={5} title="No templates found" description="Get started by creating your first ID card template." />
-                      ) : (
-                        paginatedTemplates.slice(0, 1).map((template) => (
-                          <TableRow key={template._id} className={deletingId === template._id ? 'opacity-50' : ''}>
-                            <TableCell>
-                              <div className="flex items-center gap-3">
-                                <img className="h-10 w-10 rounded object-cover border border-slate-200 flex-shrink-0" src={toAbsoluteUrl(template.templateImage)} alt={template.name} loading="lazy" />
-                                <span className="text-sm font-medium text-slate-800">{template.name}</span>
-                              </div>
-                            </TableCell>
-                            <TableCell className="!whitespace-normal max-w-xs text-slate-500">{template.description || 'N/A'}</TableCell>
-                            <TableCell>{template.fields?.length ?? '—'}</TableCell>
-                            <TableCell>{new Date(template.createdAt).toLocaleDateString()}</TableCell>
-                            <TableCell>
-                              <div className="flex items-center gap-0.5">
-                                <IconButton icon={FiEdit2} variant="primary" title="Edit Template" onClick={() => navigate(user.role === 'super_admin' ? `/admin/id-cards/templates/${template._id}/edit` : `/school/id-cards/templates/${template._id}/edit`)} />
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        ))
-                      )}
-                    </TableBody>
-                  </Table>
-                  <Pagination
-                    currentPage={currentPage}
-                    totalPages={Math.ceil(filteredTemplates.length / itemsPerPage)}
-                    onPageChange={setCurrentPage}
-                    itemsPerPage={itemsPerPage}
-                    totalItems={filteredTemplates.length}
-                    onItemsPerPageChange={setItemsPerPage}
-                  />
-                </TableWrapper>
+            {canManage && activeTab === 'templates' && (
+              <div className="p-4 sm:p-5">
+                <DefaultTemplateDesignPanel type="idcard" onSaved={() => fetchData(1)} />
               </div>
             )}
           </Card>

@@ -396,10 +396,22 @@ exports.convertToStudent = async (req, res, next) => {
     if (admission.franchise && admission.franchise.toString() !== franchiseId.toString()) {
       return res.status(403).json({ success: false, message: 'Admission belongs to a different school campus' });
     }
+
+    // Resolve target class, session and section from request body or admission record
+    let targetSessionId = req.body.academicSessionId || req.body.academicSession || admission.academicSession;
+    if (!targetSessionId) {
+      const currentSession = await AcademicSession.findOne({ franchise: franchiseId, isCurrent: true }) ||
+                             await AcademicSession.findOne({ franchise: franchiseId }).sort({ startDate: -1 });
+      if (currentSession) targetSessionId = currentSession._id;
+    }
+    const targetClassId = req.body.schoolClassId || req.body.schoolClass || admission.schoolClass;
+    const targetSectionId = req.body.sectionId || req.body.section || admission.section;
+    const targetRollNumber = req.body.rollNumber || undefined;
+
     const [validSession, validClass, validSection] = await Promise.all([
-      admission.academicSession ? AcademicSession.exists({ _id: admission.academicSession, franchise: franchiseId }) : true,
-      admission.schoolClass ? SchoolClass.exists({ _id: admission.schoolClass, franchise: franchiseId }) : true,
-      admission.section ? Section.exists({ _id: admission.section, franchise: franchiseId }) : true
+      targetSessionId ? AcademicSession.exists({ _id: targetSessionId, franchise: franchiseId }) : true,
+      targetClassId ? SchoolClass.exists({ _id: targetClassId, franchise: franchiseId }) : true,
+      targetSectionId ? Section.exists({ _id: targetSectionId, franchise: franchiseId }) : true
     ]);
     if (!validSession || !validClass || !validSection) {
       return res.status(400).json({ success: false, message: 'Admission class, section, or academic session must belong to the selected school' });
@@ -418,31 +430,29 @@ exports.convertToStudent = async (req, res, next) => {
     const firstName = nameParts[0] || 'Student';
     const lastName = nameParts.slice(1).join(' ') || '.';
 
-    // Year for ID generation
+    // Year and Campus Prefix for ID generation
     const year = new Date().getFullYear();
-
-    // Generate unique student ID and enrollment number
-    const lastStudent = await Student.findOne({ studentId: { $regex: '^SES-STU-' + year + '-' } })
-      .sort({ studentId: -1 })
-      .select('studentId');
-
-    let nextNumber = 1;
-    if (lastStudent && lastStudent.studentId) {
-      const parts = lastStudent.studentId.split('-');
-      if (parts.length === 4) {
-        nextNumber = parseInt(parts[3], 10) + 1;
+    let campusCode = 'ARN';
+    if (franchiseId) {
+      const campusObj = await Franchise.findById(franchiseId).select('code');
+      if (campusObj && campusObj.code) {
+        campusCode = campusObj.code.toUpperCase().replace(/[^A-Z0-9]/g, '');
       }
     }
 
-    const studentId = 'SES-STU-' + year + '-' + String(nextNumber).padStart(4, '0');
-    const enrollmentNumber = 'SES-ENR-' + year + '-' + String(nextNumber).padStart(4, '0');
-    const admissionNumber = admission.admissionNumber || ('SES-ADM-' + year + '-' + String(nextNumber).padStart(4, '0'));
+    const studentCount = await Student.countDocuments({ franchise: franchiseId });
+    const nextNumber = studentCount + 1;
+    const seqStr = String(nextNumber).padStart(4, '0');
+
+    const studentId = `${campusCode}-STU-${year}-${seqStr}`;
+    const enrollmentNumber = `${campusCode}-ENR-${year}-${seqStr}`;
+    const admissionNumber = admission.admissionNumber || `${campusCode}-ADM-${year}-${seqStr}`;
 
     // 1. Create or link Student User Account
     const cleanId = studentId.toLowerCase().replace(/[^a-z0-9]/g, '');
-    const studentEmail = (admission.email || ('student.' + cleanId + '@seseducare.com')).toLowerCase().trim();
+    const studentEmail = (admission.email || (`student.${cleanId}@arionschool.com`)).toLowerCase().trim();
     let studentUser = await User.findOne({ email: studentEmail });
-    const studentPlainPassword = 'Student@' + year;
+    const studentPlainPassword = `Student@${year}`;
     const parentPhone = admission.fatherMobile || admission.motherMobile || admission.guardianMobile || admission.phone;
 
     if (!studentUser) {
@@ -462,7 +472,7 @@ exports.convertToStudent = async (req, res, next) => {
     // 2. Create or link Parent User Account if phone available
     let parentUser = null;
     if (parentPhone) {
-      const parentEmail = 'parent.' + parentPhone + '@seseducare.com';
+      const parentEmail = `parent.${parentPhone}@arionschool.com`;
       parentUser = await User.findOne({ role: 'parent', franchise: franchiseId, $or: [{ mobile: parentPhone }, { email: parentEmail }] });
       if (!parentUser) {
         const mobileOwner = await User.findOne({ mobile: parentPhone }).select('role franchise');
@@ -493,20 +503,60 @@ exports.convertToStudent = async (req, res, next) => {
       admissionNumber,
       admissionDate: new Date(),
       session: year + ' - ' + (year + 1),
-      academicSession: admission.academicSession,
-      schoolClass: admission.schoolClass,
-      section: admission.section,
+      academicSession: targetSessionId,
+      schoolClass: targetClassId,
+      section: targetSectionId,
+      rollNumber: targetRollNumber,
       franchise: franchiseId,
       parent: parentUser ? parentUser._id : undefined,
       personalInfo: {
-        firstName,
-        lastName,
-        fatherName: admission.fatherName,
-        motherName: admission.motherName,
-        dateOfBirth: admission.dob,
-        gender: admission.gender || 'Other',
-        bloodGroup: admission.bloodGroup
+        firstName: req.body.personalInfo?.firstName || req.body.firstName || firstName,
+        lastName: req.body.personalInfo?.lastName || req.body.lastName || lastName,
+        fatherName: req.body.personalInfo?.fatherName || req.body.fatherName || admission.fatherName,
+        motherName: req.body.personalInfo?.motherName || req.body.motherName || admission.motherName,
+        dateOfBirth: req.body.personalInfo?.dateOfBirth || req.body.dateOfBirth || admission.dob,
+        gender: req.body.personalInfo?.gender || req.body.gender || admission.gender || 'Other',
+        bloodGroup: req.body.personalInfo?.bloodGroup || req.body.bloodGroup || admission.bloodGroup
       },
+      parents: {
+        father: {
+          name: req.body.personalInfo?.fatherName || req.body.fatherName || admission.fatherName,
+          mobile: req.body.personalInfo?.fatherMobile || admission.fatherMobile || parentPhone,
+          email: admission.email
+        },
+        mother: {
+          name: req.body.personalInfo?.motherName || req.body.motherName || admission.motherName,
+          mobile: req.body.personalInfo?.motherMobile || admission.motherMobile
+        },
+        primaryGuardian: {
+          name: admission.guardianName || req.body.personalInfo?.fatherName || req.body.fatherName || admission.fatherName || admission.motherName,
+          relation: admission.fatherName ? 'Father' : admission.motherName ? 'Mother' : 'Guardian',
+          mobile: parentPhone,
+          email: admission.email
+        }
+      },
+      emergencyContacts: parentPhone ? [{
+        name: admission.guardianName || req.body.personalInfo?.fatherName || admission.fatherName || admission.motherName || 'Primary Contact',
+        relation: admission.fatherName ? 'Father' : admission.motherName ? 'Mother' : 'Guardian',
+        phone: parentPhone,
+        isAuthorizedPickup: true
+      }] : [],
+      medicalHistory: {
+        bloodGroup: req.body.personalInfo?.bloodGroup || req.body.bloodGroup || admission.bloodGroup
+      },
+      previousSchool: admission.previousSchool ? {
+        schoolName: admission.previousSchool.schoolName,
+        lastClassPassed: admission.previousSchool.lastClass,
+        tcNumber: admission.previousSchool.tcNumber,
+        percentage: admission.previousSchool.percentage
+      } : undefined,
+      profileTimeline: [{
+        type: 'general',
+        title: 'Admission Confirmed',
+        note: `Admitted from application #${admission._id} into Class & Section.`,
+        createdBy: req.user._id,
+        createdAt: new Date()
+      }],
       contactInfo: {
         email: studentEmail,
         mobile: admission.phone || undefined,
@@ -533,6 +583,42 @@ exports.convertToStudent = async (req, res, next) => {
 
     const savedStudent = await student.save();
 
+    // 4. Establish StudentEnrollment for academic tracking
+    if (targetClassId && targetSessionId) {
+      const StudentEnrollment = require('../models/StudentEnrollment');
+      await StudentEnrollment.findOneAndUpdate(
+        { student: savedStudent._id, academicSession: targetSessionId },
+        {
+          student: savedStudent._id,
+          academicSession: targetSessionId,
+          schoolClass: targetClassId,
+          section: targetSectionId || undefined,
+          rollNumber: targetRollNumber || undefined,
+          status: 'active',
+          franchise: franchiseId
+        },
+        { upsert: true, new: true, setDefaultsOnInsert: true }
+      );
+    }
+
+    // 5. Establish class fee obligations if fee policy exists
+    try {
+      if (targetClassId && targetSessionId) {
+        const { createObligationsFromSchoolClass } = require('../utils/transactionService');
+        if (typeof createObligationsFromSchoolClass === 'function') {
+          await createObligationsFromSchoolClass(
+            savedStudent._id,
+            targetClassId,
+            targetSessionId,
+            franchiseId,
+            req.user._id
+          );
+        }
+      }
+    } catch (feeErr) {
+      console.warn('Note: Class fee obligations initialization skipped:', feeErr.message);
+    }
+
     // Link student to parent if created
     if (parentUser) {
       if (!parentUser.linkedStudents) parentUser.linkedStudents = [];
@@ -547,6 +633,9 @@ exports.convertToStudent = async (req, res, next) => {
     admission.admissionNumber = admissionNumber;
     admission.pipelineStage = 'confirmed';
     admission.status = 'enrolled';
+    if (targetSessionId) admission.academicSession = targetSessionId;
+    if (targetClassId) admission.schoolClass = targetClassId;
+    if (targetSectionId) admission.section = targetSectionId;
     await admission.save();
 
     res.status(200).json({

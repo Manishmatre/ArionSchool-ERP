@@ -374,29 +374,26 @@ exports.createStudent = async (req, res, next) => {
       }
     }
 
-    // Generate unique student ID and enrollment number
-    const year = new Date().getFullYear();
-    
-    // Get the last student ID for the current year
-    const lastStudent = await Student.findOne({ studentId: { $regex: `^SES-STU-${year}-` } })
-      .sort({ studentId: -1 })
-      .select('studentId');
-    
-    let nextNumber = 1;
-    if (lastStudent && lastStudent.studentId) {
-      // Extract the numeric part from SES-STU-YYYY-NNNN format
-      const parts = lastStudent.studentId.split('-');
-      if (parts.length === 4) {
-        const numericPart = parts[3];
-        nextNumber = parseInt(numericPart) + 1;
+    // Resolve campus code and generate unique student ID and enrollment number
+    const targetFranchiseId = isSchoolTenantUser(req.user) ? req.user.franchise : (franchise || req.user.franchise);
+    let campusCode = 'ARN';
+    if (targetFranchiseId) {
+      const campusObj = await Franchise.findById(targetFranchiseId).select('code');
+      if (campusObj && campusObj.code) {
+        campusCode = campusObj.code.toUpperCase().replace(/[^A-Z0-9]/g, '');
       }
     }
-    
-    const studentId = `SES-STU-${year}-${String(nextNumber).padStart(4, '0')}`;
-    const enrollmentNumber = `SES-ENR-${year}-${String(nextNumber).padStart(4, '0')}`;
+
+    const year = new Date().getFullYear();
+    const studentCount = await Student.countDocuments({ franchise: targetFranchiseId });
+    const nextNumber = studentCount + 1;
+    const seqStr = String(nextNumber).padStart(4, '0');
+
+    const studentId = `${campusCode}-STU-${year}-${seqStr}`;
+    const enrollmentNumber = `${campusCode}-ENR-${year}-${seqStr}`;
     const finalAdmissionNumber = admissionNumber
       ? String(admissionNumber).trim()
-      : `VITS-ADM-${year}-${String(nextNumber).padStart(4, '0')}`;
+      : `${campusCode}-ADM-${year}-${seqStr}`;
 
     // Create user account for student
     const plainPassword = password || `Student@${Math.random().toString(36).slice(-8)}`;
@@ -406,7 +403,7 @@ exports.createStudent = async (req, res, next) => {
       mobile: phone || undefined,
       password: plainPassword,
       role: 'student',
-      franchise: isSchoolTenantUser(req.user) ? req.user.franchise : (franchise || req.user.franchise)
+      franchise: targetFranchiseId
     });
     const createdUser = await user.save();
 
@@ -425,7 +422,7 @@ exports.createStudent = async (req, res, next) => {
       category: category || 'General',
       isRTE: !!isRTE,
       rfidCardId: rfidCardId || undefined,
-      franchise: isSchoolTenantUser(req.user) ? req.user.franchise : (franchise || req.user.franchise),
+      franchise: targetFranchiseId,
       personalInfo: {
         firstName,
         lastName,
@@ -436,6 +433,44 @@ exports.createStudent = async (req, res, next) => {
         bloodGroup: bloodGroup || undefined,
         aadhaarNumber
       },
+      parents: req.body.parents || {
+        father: {
+          name: fatherName || '',
+          mobile: phone || ''
+        },
+        mother: {
+          name: motherName || ''
+        },
+        primaryGuardian: {
+          name: guardianName || fatherName || '',
+          mobile: guardianPhone || phone || '',
+          email: guardianEmail || '',
+          relation: guardianRelation || 'Parent'
+        }
+      },
+      emergencyContacts: req.body.emergencyContacts || (phone ? [{
+        name: guardianName || fatherName || `${firstName}'s Guardian`,
+        relation: guardianRelation || 'Parent',
+        phone: phone,
+        isAuthorizedPickup: true
+      }] : []),
+      medicalHistory: req.body.medicalHistory || {
+        bloodGroup: bloodGroup || undefined
+      },
+      previousSchool: req.body.previousSchool || (lastQualification || schoolOrCollege ? {
+        schoolName: schoolOrCollege || '',
+        board: boardOrUniversity || '',
+        lastClassPassed: lastQualification || '',
+        percentage: percentage ? Number(percentage) : undefined
+      } : undefined),
+      profileTimeline: [{
+        type: 'general',
+        title: 'Student Admitted',
+        note: `Enrolled into ${schoolClass ? 'Class' : 'System'} with Admission No: ${finalAdmissionNumber}.`,
+        createdBy: req.user._id,
+        createdAt: new Date()
+      }],
+      customFields: req.body.customFields || [],
       academicInfo: {
         lastQualification,
         boardOrUniversity,
@@ -484,6 +519,22 @@ exports.createStudent = async (req, res, next) => {
         },
         { upsert: true, new: true }
       );
+
+      // Automatically establish class fee obligations if fee policy exists
+      try {
+        const { createObligationsFromSchoolClass } = require('../utils/transactionService');
+        if (typeof createObligationsFromSchoolClass === 'function') {
+          await createObligationsFromSchoolClass(
+            createdStudent._id,
+            createdStudent.schoolClass,
+            createdStudent.academicSession,
+            targetFranchiseId,
+            req.user._id
+          );
+        }
+      } catch (feeErr) {
+        console.warn('Class fee obligations setup skipped:', feeErr.message);
+      }
     }
 
     // Send Welcome Email with Credentials to Student
@@ -831,6 +882,21 @@ exports.updateStudent = async (req, res, next) => {
     }
     if (updateData.rfidCardId !== undefined) {
       student.rfidCardId = updateData.rfidCardId;
+    }
+    if (updateData.parents !== undefined) {
+      student.parents = { ...student.parents, ...updateData.parents };
+    }
+    if (updateData.emergencyContacts !== undefined && Array.isArray(updateData.emergencyContacts)) {
+      student.emergencyContacts = updateData.emergencyContacts;
+    }
+    if (updateData.medicalHistory !== undefined) {
+      student.medicalHistory = { ...student.medicalHistory, ...updateData.medicalHistory };
+    }
+    if (updateData.previousSchool !== undefined) {
+      student.previousSchool = { ...student.previousSchool, ...updateData.previousSchool };
+    }
+    if (updateData.customFields !== undefined && Array.isArray(updateData.customFields)) {
+      student.customFields = updateData.customFields;
     }
 
     const activeEnrollments = (student.enrolledCourses || []).filter((e) => e && e.isActive !== false);
@@ -2077,6 +2143,177 @@ exports.updateStudentExamAccess = async (req, res, next) => {
       success: true,
       message: 'Exam access permission updated',
       data: status
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Add entry to student profile timeline
+// @route   POST /api/students/:id/timeline
+// @access  Private (Staff / Admin)
+exports.addProfileTimelineEntry = async (req, res, next) => {
+  try {
+    const { type, title, note } = req.body;
+    if (!title || !note) {
+      return res.status(400).json({ success: false, message: 'Title and note are required' });
+    }
+    const student = await Student.findById(req.params.id);
+    if (!student) {
+      return res.status(404).json({ success: false, message: 'Student not found' });
+    }
+    if (!student.profileTimeline) student.profileTimeline = [];
+    student.profileTimeline.unshift({
+      type: type || 'general',
+      title: title.trim(),
+      note: note.trim(),
+      createdBy: req.user._id,
+      createdAt: new Date()
+    });
+    await student.save();
+    res.status(200).json({
+      success: true,
+      message: 'Timeline entry added successfully',
+      data: student.profileTimeline
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Record student transfer / TC withdrawal
+// @route   POST /api/students/:id/transfer
+// @access  Private (Principal / School Admin)
+exports.recordStudentTransfer = async (req, res, next) => {
+  try {
+    const { targetSchool, tcNumber, reason, remarks, actionType } = req.body;
+    const student = await Student.findById(req.params.id);
+    if (!student) {
+      return res.status(404).json({ success: false, message: 'Student not found' });
+    }
+    const statusVal = actionType === 'withdrawn' ? 'withdrawn' : 'transferred';
+    student.status = statusVal;
+
+    if (!student.transferHistory) student.transferHistory = [];
+    student.transferHistory.push({
+      transferDate: new Date(),
+      targetSchool: targetSchool || '',
+      tcNumber: tcNumber || '',
+      reason: reason || '',
+      processedBy: req.user._id,
+      remarks: remarks || ''
+    });
+
+    if (!student.profileTimeline) student.profileTimeline = [];
+    student.profileTimeline.unshift({
+      type: 'general',
+      title: `Student ${statusVal === 'withdrawn' ? 'Withdrawn' : 'Transferred'}`,
+      note: `TC No: ${tcNumber || 'N/A'}. Reason: ${reason || 'N/A'}. Target: ${targetSchool || 'N/A'}`,
+      createdBy: req.user._id,
+      createdAt: new Date()
+    });
+    await student.save();
+
+    // Mark active enrollments
+    const StudentEnrollment = require('../models/StudentEnrollment');
+    await StudentEnrollment.updateMany(
+      { student: student._id, status: 'active' },
+      { status: statusVal }
+    );
+
+    res.status(200).json({
+      success: true,
+      message: `Student status successfully updated to ${statusVal}`,
+      data: student
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Convert student to alumni
+// @route   POST /api/students/:id/alumni
+// @access  Private (Principal / School Admin)
+exports.convertToAlumni = async (req, res, next) => {
+  try {
+    const { graduationYear, remarks } = req.body;
+    const student = await Student.findById(req.params.id);
+    if (!student) {
+      return res.status(404).json({ success: false, message: 'Student not found' });
+    }
+    student.status = 'alumni';
+
+    if (!student.profileTimeline) student.profileTimeline = [];
+    student.profileTimeline.unshift({
+      type: 'academic',
+      title: 'Converted to Alumni / Graduated',
+      note: `Graduated in ${graduationYear || new Date().getFullYear()}. ${remarks || ''}`,
+      createdBy: req.user._id,
+      createdAt: new Date()
+    });
+    await student.save();
+
+    // Mark active enrollments as graduated
+    const StudentEnrollment = require('../models/StudentEnrollment');
+    await StudentEnrollment.updateMany(
+      { student: student._id, status: 'active' },
+      { status: 'graduated' }
+    );
+
+    res.status(200).json({
+      success: true,
+      message: 'Student converted to Alumni successfully',
+      data: student
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get complete student lifecycle records
+// @route   GET /api/students/:id/lifecycle
+// @access  Private
+exports.getStudentLifecycle = async (req, res, next) => {
+  try {
+    const student = await Student.findById(req.params.id)
+      .populate('user', 'name email mobile profilePicture')
+      .populate('schoolClass', 'name code')
+      .populate('section', 'name')
+      .populate('academicSession', 'sessionName isCurrent')
+      .populate('house', 'name color')
+      .populate('parent', 'name email mobile')
+      .populate('profileTimeline.createdBy', 'name role')
+      .populate('transferHistory.processedBy', 'name role');
+
+    if (!student) {
+      return res.status(404).json({ success: false, message: 'Student not found' });
+    }
+
+    const StudentEnrollment = require('../models/StudentEnrollment');
+    const FeeObligation = require('../models/FeeObligation');
+
+    const [enrollments, feeObligations] = await Promise.all([
+      StudentEnrollment.find({ student: student._id })
+        .populate('academicSession', 'sessionName startDate endDate')
+        .populate('schoolClass', 'name code order')
+        .populate('section', 'name')
+        .sort('-createdAt'),
+      FeeObligation.find({ student: student._id }).sort('dueDate')
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        student,
+        enrollments,
+        feeObligations,
+        timeline: student.profileTimeline || [],
+        transferHistory: student.transferHistory || [],
+        emergencyContacts: student.emergencyContacts || [],
+        medicalHistory: student.medicalHistory || {},
+        parents: student.parents || {},
+        previousSchool: student.previousSchool || {}
+      }
     });
   } catch (error) {
     next(error);

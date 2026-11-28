@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import Layout from '../../components/Layout';
 import PageHeader from '../../components/PageHeader';
+import SubNavTabs from '../../components/SubNavTabs';
 import {
   FiFileText, FiAward, FiPlus, FiPrinter, FiSearch, FiCheck, FiFilter
 } from 'react-icons/fi';
@@ -90,32 +91,28 @@ const SchoolTransferCertificates = () => {
         subtitle="CBSE & State Board compliant School Transfer Certificates, Character, Study, and Bonafide Certificates with QR verification."
       />
 
-      {/* Control Bar - High Contrast Light Theme */}
-      <div 
-        style={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0' }}
-        className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs mb-6 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3"
-      >
-        <div className="flex items-center space-x-3">
-          <label htmlFor="certificate-type-filter" className="sr-only">Filter by Certificate Type</label>
-          <select
-            id="certificate-type-filter"
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-            style={{ backgroundColor: '#ffffff', color: '#1e293b' }}
-            className="px-3.5 py-2 border border-slate-300 rounded-lg text-sm bg-white text-slate-800 font-semibold focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 shadow-xs cursor-pointer min-w-[240px]"
-          >
-            <option value="" style={{ backgroundColor: '#ffffff', color: '#1e293b' }}>All Certificate Types</option>
-            <option value="transfer_certificate" style={{ backgroundColor: '#ffffff', color: '#1e293b' }}>Transfer Certificate (TC)</option>
-            <option value="bonafide" style={{ backgroundColor: '#ffffff', color: '#1e293b' }}>Bonafide Certificate</option>
-            <option value="character" style={{ backgroundColor: '#ffffff', color: '#1e293b' }}>Character Certificate</option>
-            <option value="migration" style={{ backgroundColor: '#ffffff', color: '#1e293b' }}>Migration Certificate</option>
-            <option value="leaving" style={{ backgroundColor: '#ffffff', color: '#1e293b' }}>School Leaving Certificate</option>
-          </select>
-        </div>
+      <SubNavTabs
+        activeTab={typeFilter || 'all'}
+        onChange={(val) => setTypeFilter(val === 'all' ? '' : val)}
+        tabs={[
+          { id: 'all', label: 'All Certificates', icon: FiFileText, badge: typeFilter === '' ? certificates.length : undefined },
+          { id: 'transfer_certificate', label: 'Transfer Certificates (TC)', icon: FiAward, badge: typeFilter === 'transfer_certificate' ? certificates.length : undefined },
+          { id: 'bonafide', label: 'Bonafide Certificates', icon: FiFileText, badge: typeFilter === 'bonafide' ? certificates.length : undefined },
+          { id: 'character', label: 'Character Certificates', icon: FiAward, badge: typeFilter === 'character' ? certificates.length : undefined },
+          { id: 'leaving', label: 'School Leaving (SLC)', icon: FiFileText, badge: typeFilter === 'leaving' ? certificates.length : undefined }
+        ]}
+      />
+
+      {/* Control Bar */}
+      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs mb-6 flex justify-between items-center gap-3">
+        <p className="text-xs text-slate-500">
+          Showing official certificates issued to students. Verified with unique serial number and stamp.
+        </p>
 
         <Button
+          variant="primary"
           onClick={() => setShowIssueModal(true)}
-          className="flex items-center justify-center space-x-2 text-sm bg-primary-600 hover:bg-primary-700 text-white font-semibold px-4 py-2.5 rounded-lg shadow-sm transition"
+          className="flex items-center space-x-2 text-sm"
         >
           <FiPlus className="w-4 h-4" />
           <span>Issue School Certificate</span>
@@ -138,12 +135,18 @@ const SchoolTransferCertificates = () => {
             </TableRow>
           </TableHead>
           <TableBody>
-            {certificates.length === 0 ? (
+            {loading ? (
+              <TableRow>
+                <TableCell colSpan={8} className="py-12 text-center text-sm text-slate-400">
+                  Loading certificates...
+                </TableCell>
+              </TableRow>
+            ) : certificates.length === 0 ? (
               <TableEmpty colSpan={8} message="No certificates issued yet." />
             ) : (
               certificates.map(cert => (
                 <TableRow key={cert._id}>
-                  <TableCell className="font-mono text-xs font-bold text-indigo-600">
+                  <TableCell className="font-mono text-xs font-bold text-primary-600">
                     {cert.certificateNumber}
                   </TableCell>
                   <TableCell className="font-semibold text-gray-900">
@@ -167,9 +170,9 @@ const SchoolTransferCertificates = () => {
                   <TableCell>
                     <button
                       onClick={() => setSelectedCert(cert)}
-                      className="p-1 text-indigo-600 hover:text-indigo-800 flex items-center space-x-1 text-xs font-semibold"
+                      className="p-1 text-primary-600 hover:text-primary-800 flex items-center space-x-1 text-xs font-semibold"
                     >
-                      <FiPrinter className="w-3.5 h-3.5" />
+                      <FiPrinter className="w-3.5 h-3.5 mr-1" />
                       <span>Print / Preview</span>
                     </button>
                   </TableCell>
@@ -309,7 +312,7 @@ const SchoolTransferCertificates = () => {
                 >
                   Cancel
                 </Button>
-                <Button type="submit" className="bg-indigo-600 hover:bg-indigo-700 text-white">
+                <Button type="submit" variant="primary">
                   Issue & Generate Certificate
                 </Button>
               </div>
@@ -339,7 +342,7 @@ const SchoolTransferCertificates = () => {
             <div className="space-y-3 text-xs leading-relaxed text-gray-800 mb-8">
               <div className="flex justify-between border-b pb-2">
                 <span className="text-gray-500">Certificate Serial No:</span>
-                <span className="font-mono font-bold text-indigo-600">{selectedCert.certificateNumber}</span>
+                <span className="font-mono font-bold text-primary-600">{selectedCert.certificateNumber}</span>
               </div>
               <div className="flex justify-between border-b pb-2">
                 <span className="text-gray-500">Admission / Student ID:</span>
@@ -395,10 +398,11 @@ const SchoolTransferCertificates = () => {
                 Close
               </Button>
               <Button
+                variant="primary"
                 onClick={() => window.print()}
                 className="flex items-center space-x-1"
               >
-                <FiPrinter className="w-4 h-4" />
+                <FiPrinter className="w-4 h-4 mr-1" />
                 <span>Print Certificate</span>
               </Button>
             </div>
@@ -410,4 +414,3 @@ const SchoolTransferCertificates = () => {
 };
 
 export default SchoolTransferCertificates;
-

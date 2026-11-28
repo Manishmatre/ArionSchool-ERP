@@ -14,6 +14,7 @@ import {
 } from 'react-icons/fi';
 import Layout from '../../components/Layout';
 import PageHeader from '../../components/PageHeader';
+import SubNavTabs from '../../components/SubNavTabs';
 import {
   StatCard,
   Button,
@@ -266,22 +267,16 @@ const StudentPromotion = () => {
           title="Student Promotion & Academic Rollover"
           subtitle="Manage student progression, detention, and class transitions across academic sessions"
           icon={FiLayers}
-          actions={
-            <div className="flex items-center gap-2">
-              <Button
-                variant={activeTab === 'rollover' ? 'primary' : 'secondary'}
-                onClick={() => setActiveTab('rollover')}
-              >
-                Promotion Rollover
-              </Button>
-              <Button
-                variant={activeTab === 'history' ? 'primary' : 'secondary'}
-                onClick={() => setActiveTab('history')}
-              >
-                Batch Logs ({history.length})
-              </Button>
-            </div>
-          }
+        />
+
+        {/* Compact Sub-Navigation Tab Bar */}
+        <SubNavTabs
+          tabs={[
+            { id: 'rollover', label: 'Promotion Rollover', icon: FiLayers },
+            { id: 'history', label: 'Batch Logs & Audit', icon: FiClock, badge: history.length }
+          ]}
+          activeTab={activeTab}
+          onChange={setActiveTab}
         />
 
         {activeTab === 'rollover' ? (

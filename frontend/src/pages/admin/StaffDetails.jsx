@@ -7,6 +7,7 @@ import { useParams,
 import { toast } from 'react-toastify';
 import Layout from '../../components/Layout';
 import PageHeader from '../../components/PageHeader';
+import SubNavTabs from '../../components/SubNavTabs';
 import {
   FiUser,
   FiMail,
@@ -166,25 +167,22 @@ const StaffDetails = () => {
           <StatCard title="Tenure" tone="amber" icon={FiClock} value={`${Math.floor((new Date() - new Date(staff.employmentDetails?.joiningDate)) / (1000 * 60 * 60 * 24 * 30))} Months`} />
         </div>
 
-        {/* Tabs */}
+        {/* Compact Sub-Navigation Tab Bar */}
+        <SubNavTabs
+          tabs={[
+            { id: 'overview', label: 'Overview', icon: FiUser },
+            { id: 'employment', label: 'Employment Details', icon: FiBriefcase },
+            { id: 'salary', label: 'Salary Structure', icon: TbCurrencyRupee },
+            { id: 'salary-history', label: 'Salary History', icon: FiFileText, badge: salaryHistory.length },
+            { id: 'advances', label: 'Advances & Loans', icon: FiClock, badge: advanceHistory.length },
+            { id: 'qualifications', label: 'Qualifications', icon: FiAward },
+            { id: 'documents', label: 'Documents & KYC', icon: FiFileText }
+          ]}
+          activeTab={activeTab}
+          onChange={setActiveTab}
+        />
+
         <Card padded={false} className="overflow-hidden">
-          <div className="border-b border-slate-200">
-            <nav className="flex space-x-8 px-6 overflow-x-auto">
-              {['overview', 'employment', 'salary', 'salary-history', 'advances', 'qualifications', 'documents'].map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={`py-4 px-1 border-b-2 font-medium text-sm capitalize transition-colors ${
-                    activeTab === tab
-                      ? 'border-primary-500 text-primary-600'
-                      : 'border-transparent text-slate-500 hover:text-slate-700'
-                  }`}
-                >
-                  {tab === 'salary-history' ? 'Salary History' : tab}
-                </button>
-              ))}
-            </nav>
-          </div>
 
           <div className="p-6">
             {/* Overview Tab */}

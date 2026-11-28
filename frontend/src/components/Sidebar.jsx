@@ -43,6 +43,12 @@ const Sidebar = ({ role, user, isOpen = true, toggleSidebar = () => { } }) => {
       matchPrefixes: ['/admin/dashboard']
     },
     {
+      path: '/admin/ai-insights',
+      icon: FiActivity,
+      label: 'AI Insights',
+      matchPrefixes: ['/admin/ai-insights']
+    },
+    {
       path: '/admin/campuses',
       icon: FiGlobe,
       label: 'Multi-Campus Manager',
@@ -245,6 +251,30 @@ const Sidebar = ({ role, user, isOpen = true, toggleSidebar = () => { } }) => {
       matchPrefixes: ['/admin/inventory']
     },
     {
+      path: '/admin/clinic',
+      icon: FiActivity,
+      label: 'Clinic & Health Records',
+      matchPrefixes: ['/admin/clinic']
+    },
+    {
+      path: '/admin/maintenance',
+      icon: FiLayers,
+      label: 'Facilities & Maintenance',
+      matchPrefixes: ['/admin/maintenance']
+    },
+    {
+      path: '/admin/workflows',
+      icon: FiCheckSquare,
+      label: 'Approvals & Workflows',
+      matchPrefixes: ['/admin/workflows']
+    },
+    {
+      path: '/admin/alumni',
+      icon: FiAward,
+      label: 'Alumni Network & Records',
+      matchPrefixes: ['/admin/alumni']
+    },
+    {
       path: '/admin/events-calendar',
       icon: FiCalendar,
       label: 'Events & Calendar',
@@ -315,6 +345,12 @@ const Sidebar = ({ role, user, isOpen = true, toggleSidebar = () => { } }) => {
       icon: FiHome,
       label: 'Campus Dashboard',
       matchPrefixes: ['/school/dashboard']
+    },
+    {
+      path: '/school/ai-insights',
+      icon: FiActivity,
+      label: 'AI Insights',
+      matchPrefixes: ['/school/ai-insights']
     },
 
     // Student Management
@@ -443,6 +479,30 @@ const Sidebar = ({ role, user, isOpen = true, toggleSidebar = () => { } }) => {
       icon: FiBox,
       label: 'Inventory & Assets',
       matchPrefixes: ['/school/inventory']
+    },
+    {
+      path: '/school/clinic',
+      icon: FiActivity,
+      label: 'Clinic & Health Records',
+      matchPrefixes: ['/school/clinic']
+    },
+    {
+      path: '/school/maintenance',
+      icon: FiLayers,
+      label: 'Facilities & Maintenance',
+      matchPrefixes: ['/school/maintenance']
+    },
+    {
+      path: '/school/workflows',
+      icon: FiCheckSquare,
+      label: 'Approvals & Workflows',
+      matchPrefixes: ['/school/workflows']
+    },
+    {
+      path: '/school/alumni',
+      icon: FiAward,
+      label: 'Alumni Directory',
+      matchPrefixes: ['/school/alumni']
     },
     {
       path: '/school/events-calendar',

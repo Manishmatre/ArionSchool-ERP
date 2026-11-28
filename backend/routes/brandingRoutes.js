@@ -19,7 +19,7 @@ router.use(protect);
 
 router.get('/current', getCurrentBranding);
 
-const adminRoles = ['super_admin', 'school_admin', 'franchise_admin', 'principal'];
+const adminRoles = ['super_admin', 'school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'];
 
 router.put('/', authorize(...adminRoles), updateBranding);
 router.post('/reset', authorize(...adminRoles), resetBranding);

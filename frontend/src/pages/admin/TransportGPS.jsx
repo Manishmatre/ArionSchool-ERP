@@ -4,12 +4,13 @@ import Layout from '../../components/Layout';
 import PageHeader from '../../components/PageHeader';
 import SubNavTabs from '../../components/SubNavTabs';
 import {
-  FiTruck, FiNavigation, FiPlus, FiAlertTriangle, FiPhone, FiCheck, FiCompass
+  FiTruck, FiNavigation, FiPlus, FiAlertTriangle, FiPhone, FiCheck, FiCompass, FiUsers, FiX, FiClock
 } from 'react-icons/fi';
 import transportApi from '../../api/transportApi';
+import studentApi from '../../api/studentApi';
 import {
   Button, TableWrapper, Table, TableHead, TableBody, TableRow, TableHeader, TableCell, TableEmpty,
-  StatusBadge
+  StatusBadge, Modal
 } from '../../components/ui';
 
 const TransportGPS = () => {
@@ -20,6 +21,8 @@ const TransportGPS = () => {
   const [vehicles, setVehicles] = useState([]);
   const [routes, setRoutes] = useState([]);
   const [liveFleet, setLiveFleet] = useState([]);
+  const [allocations, setAllocations] = useState([]);
+  const [students, setStudents] = useState([]);
 
   // Modals
   const [showVehicleModal, setShowVehicleModal] = useState(false);
@@ -44,6 +47,18 @@ const TransportGPS = () => {
     ]
   });
 
+  // Allocation Modal
+  const [showAllocateModal, setShowAllocateModal] = useState(false);
+  const [allocateForm, setAllocateForm] = useState({
+    studentId: '',
+    routeId: '',
+    stopName: '',
+    pickupTime: '07:15 AM',
+    dropTime: '02:45 PM',
+    monthlyFee: 1500,
+    notes: ''
+  });
+
   useEffect(() => {
     loadData();
     const interval = setInterval(loadLiveFleet, 10000); // 10s live GPS refresh
@@ -53,12 +68,16 @@ const TransportGPS = () => {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [vehRes, routeRes] = await Promise.all([
+      const [vehRes, routeRes, allocRes, studRes] = await Promise.all([
         transportApi.getVehicles(),
-        transportApi.getRoutes()
+        transportApi.getRoutes(),
+        transportApi.getAllocations(),
+        studentApi.getAllStudents({ limit: 150 })
       ]);
       setVehicles(vehRes.data?.data || []);
       setRoutes(routeRes.data?.data || []);
+      setAllocations(allocRes.data?.data || []);
+      setStudents(studRes.data?.data || []);
       await loadLiveFleet();
     } catch (err) {
       console.error(err);
@@ -81,7 +100,7 @@ const TransportGPS = () => {
     e.preventDefault();
     try {
       await transportApi.createVehicle(vehicleForm);
-      toast.success('Vehicle added to school fleet');
+      toast.success('Vehicle registered in school fleet');
       setShowVehicleModal(false);
       setVehicleForm({
         busNumber: `Bus 0${vehicles.length + 2}`,
@@ -113,11 +132,83 @@ const TransportGPS = () => {
     }
   };
 
+  const handleAllocateStudent = async (e) => {
+    e.preventDefault();
+    try {
+      await transportApi.allocateStudent(allocateForm);
+      toast.success('Student allocated to bus route successfully');
+      setShowAllocateModal(false);
+      setAllocateForm({
+        studentId: '',
+        routeId: '',
+        stopName: '',
+        pickupTime: '07:15 AM',
+        dropTime: '02:45 PM',
+        monthlyFee: 1500,
+        notes: ''
+      });
+      loadData();
+    } catch (err) {
+      console.error(err);
+      toast.error(err.response?.data?.message || 'Failed to allocate student');
+    }
+  };
+
+  const handleCancelAllocation = async (id) => {
+    if (!window.confirm('Cancel this student bus pass allocation?')) return;
+    try {
+      await transportApi.cancelAllocation(id);
+      toast.success('Student transport allocation cancelled');
+      loadData();
+    } catch (err) {
+      toast.error('Failed to cancel allocation');
+    }
+  };
+
+  const addRouteStopField = () => {
+    setRouteForm(prev => ({
+      ...prev,
+      stops: [...prev.stops, { stopName: '', pickupTime: '07:30 AM', dropTime: '02:30 PM' }]
+    }));
+  };
+
+  const updateRouteStop = (idx, field, val) => {
+    setRouteForm(prev => {
+      const nextStops = [...prev.stops];
+      nextStops[idx][field] = val;
+      return { ...prev, stops: nextStops };
+    });
+  };
+
+  const removeRouteStop = (idx) => {
+    setRouteForm(prev => ({
+      ...prev,
+      stops: prev.stops.filter((_, i) => i !== idx)
+    }));
+  };
+
+  const onRouteSelectForAllocation = (routeId) => {
+    const selRoute = routes.find(r => r._id === routeId);
+    if (selRoute) {
+      const defaultStop = selRoute.stops?.[0];
+      setAllocateForm(prev => ({
+        ...prev,
+        routeId,
+        stopName: defaultStop?.stopName || '',
+        pickupTime: defaultStop?.pickupTime || '07:15 AM',
+        dropTime: defaultStop?.dropTime || '02:45 PM',
+        monthlyFee: selRoute.monthlyFee || 1500
+      }));
+    } else {
+      setAllocateForm(prev => ({ ...prev, routeId }));
+    }
+  };
+
   return (
     <Layout>
       <PageHeader
         title="Transport, GPS & Fleet Management"
-        subtitle="School bus fleet directory, route pickup points, live GPS telemetry tracking, and driver safety monitoring."
+        subtitle="School bus fleet directory, route pickup points, student bus allocations, live GPS telemetry tracking, and driver safety monitoring."
       />
 
       {/* Tabs */}
@@ -127,6 +218,7 @@ const TransportGPS = () => {
         tabs={[
           { id: 'fleet', label: 'Vehicle Fleet', icon: FiTruck, badge: vehicles.length },
           { id: 'routes', label: 'Routes & Stops', icon: FiNavigation, badge: routes.length },
+          { id: 'allocations', label: 'Student Bus Passes', icon: FiUsers, badge: allocations.filter(a => a.status === 'active').length },
           { id: 'live', label: 'Live GPS Telemetry', icon: FiCompass, badge: liveFleet.length }
         ]}
       />
@@ -139,8 +231,9 @@ const TransportGPS = () => {
               Registered School Vehicles
             </h3>
             <Button
+              variant="primary"
               onClick={() => setShowVehicleModal(true)}
-              className="flex items-center space-x-2 text-sm bg-indigo-600 hover:bg-indigo-700 text-white"
+              className="flex items-center space-x-2 text-sm"
             >
               <FiPlus className="w-4 h-4" />
               <span>Add Vehicle</span>
@@ -183,7 +276,7 @@ const TransportGPS = () => {
                           <span>{v.driverMobile}</span>
                         </span>
                       </TableCell>
-                      <TableCell className="font-mono text-xs text-indigo-600">
+                      <TableCell className="font-mono text-xs text-primary-600 font-semibold">
                         {v.gpsDeviceId || 'Not Installed'}
                       </TableCell>
                       <TableCell>
@@ -209,11 +302,12 @@ const TransportGPS = () => {
               Transport Routes & Scheduled Stops
             </h3>
             <Button
+              variant="primary"
               onClick={() => {
                 if (vehicles.length > 0) setRouteForm(prev => ({ ...prev, vehicle: vehicles[0]._id }));
                 setShowRouteModal(true);
               }}
-              className="flex items-center space-x-2 text-sm bg-indigo-600 hover:bg-indigo-700 text-white"
+              className="flex items-center space-x-2 text-sm"
             >
               <FiPlus className="w-4 h-4" />
               <span>Create Route</span>
@@ -221,102 +315,219 @@ const TransportGPS = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {routes.map(r => (
-              <div key={r._id} className="p-4 bg-white rounded-xl border border-gray-200 shadow-sm">
-                <div className="flex justify-between items-start mb-3">
-                  <div>
-                    <h4 className="font-bold text-gray-900">{r.routeName}</h4>
-                    <span className="text-xs text-indigo-600 font-semibold">
-                      Assigned: {r.vehicle?.busNumber || 'Unassigned'}
-                    </span>
-                  </div>
-                  <span className="px-2 py-1 bg-emerald-50 text-emerald-700 font-bold text-xs rounded">
-                    ₹{r.monthlyFee}/month
-                  </span>
-                </div>
-
-                <div className="space-y-1.5 border-t pt-2">
-                  <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">
-                    Stops & Timings ({r.stops?.length || 0})
-                  </span>
-                  {r.stops?.map((stop, idx) => (
-                    <div key={idx} className="flex justify-between items-center text-xs text-gray-600">
-                      <span>{idx + 1}. {stop.stopName}</span>
-                      <span className="font-mono text-gray-400">
-                        {stop.pickupTime} / {stop.dropTime}
+            {routes.length === 0 ? (
+              <div className="col-span-2 p-8 text-center bg-white rounded-xl border border-dashed border-gray-300 text-gray-500">
+                No transport routes configured yet. Click "Create Route" to define bus routes and stops.
+              </div>
+            ) : (
+              routes.map(r => (
+                <div key={r._id} className="p-4 bg-white rounded-xl border border-gray-200 shadow-sm">
+                  <div className="flex justify-between items-start mb-3">
+                    <div>
+                      <h4 className="font-bold text-gray-900">{r.routeName}</h4>
+                      <span className="text-xs text-primary-600 font-semibold">
+                        Vehicle: {r.vehicle?.busNumber || 'Unassigned'}
                       </span>
                     </div>
-                  ))}
+                    <span className="px-2 py-1 bg-emerald-50 text-emerald-700 font-bold text-xs rounded">
+                      ₹{r.monthlyFee}/month
+                    </span>
+                  </div>
+
+                  <div className="space-y-1.5 border-t pt-2">
+                    <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">
+                      Stops & Timings ({r.stops?.length || 0})
+                    </span>
+                    {r.stops?.map((stop, idx) => (
+                      <div key={idx} className="flex justify-between items-center text-xs text-gray-600 py-0.5 border-b border-gray-50 last:border-0">
+                        <span className="font-medium">{idx + 1}. {stop.stopName}</span>
+                        <span className="font-mono text-gray-500 text-[11px]">
+                          {stop.pickupTime} | {stop.dropTime}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       )}
 
-      {/* TAB 3: LIVE GPS TELEMETRY */}
+      {/* TAB 3: STUDENT BUS ALLOCATIONS */}
+      {activeTab === 'allocations' && (
+        <div>
+          <div className="flex justify-between items-center mb-4">
+            <div>
+              <h3 className="text-md font-semibold text-gray-800">
+                Student Bus Passes & Stop Allocations
+              </h3>
+              <p className="text-xs text-gray-500">
+                Active students registered for daily school bus pickup and drop services.
+              </p>
+            </div>
+            <Button
+              variant="primary"
+              onClick={() => {
+                if (students.length > 0 && routes.length > 0) {
+                  onRouteSelectForAllocation(routes[0]._id);
+                  setAllocateForm(prev => ({
+                    ...prev,
+                    studentId: students[0]._id,
+                    routeId: routes[0]._id
+                  }));
+                }
+                setShowAllocateModal(true);
+              }}
+              className="flex items-center space-x-2 text-sm"
+            >
+              <FiPlus className="w-4 h-4" />
+              <span>Allocate Student to Route</span>
+            </Button>
+          </div>
+
+          <TableWrapper>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableHeader>Student</TableHeader>
+                  <TableHeader>Route Name</TableHeader>
+                  <TableHeader>Vehicle</TableHeader>
+                  <TableHeader>Stop & Pickup</TableHeader>
+                  <TableHeader>Monthly Fee</TableHeader>
+                  <TableHeader>Status</TableHeader>
+                  <TableHeader>Actions</TableHeader>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {allocations.length === 0 ? (
+                  <TableEmpty colSpan={7} message="No students currently allocated to bus routes." />
+                ) : (
+                  allocations.map(a => (
+                    <TableRow key={a._id}>
+                      <TableCell>
+                        <span className="font-semibold text-gray-900 block">
+                          {a.student?.personalInfo?.firstName} {a.student?.personalInfo?.lastName}
+                        </span>
+                        <span className="text-xs font-mono text-gray-400">
+                          ID: {a.student?.studentId || 'N/A'} {a.student?.rollNumber ? `• Roll: ${a.student.rollNumber}` : ''}
+                        </span>
+                      </TableCell>
+                      <TableCell className="font-medium text-gray-800">
+                        {a.route?.routeName || 'N/A'}
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        {a.vehicle ? (
+                          <span>{a.vehicle.busNumber} ({a.vehicle.vehicleNumber})</span>
+                        ) : (
+                          <span className="text-gray-400">Route Bus</span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <span className="font-semibold text-gray-800 block text-xs">
+                          {a.stopName}
+                        </span>
+                        <span className="text-[11px] font-mono text-gray-500">
+                          Pickup: {a.pickupTime} • Drop: {a.dropTime}
+                        </span>
+                      </TableCell>
+                      <TableCell className="font-semibold text-xs text-gray-900">
+                        ₹{a.monthlyFee || 0}/mo
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge
+                          status={a.status === 'active' ? 'success' : 'neutral'}
+                          text={a.status?.toUpperCase()}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        {a.status === 'active' && (
+                          <button
+                            onClick={() => handleCancelAllocation(a._id)}
+                            className="text-xs px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-600 rounded font-medium transition"
+                          >
+                            Cancel Pass
+                          </button>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </TableWrapper>
+        </div>
+      )}
+
+      {/* TAB 4: LIVE GPS TELEMETRY */}
       {activeTab === 'live' && (
         <div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-            {liveFleet.map(({ vehicle, lastKnownLocation }) => {
-              const isOverSpeed = lastKnownLocation?.isOverSpeed;
-              const hasGps = !!lastKnownLocation;
+            {liveFleet.length === 0 ? (
+              <div className="col-span-3 p-8 text-center bg-white rounded-xl border border-dashed border-gray-300 text-gray-500">
+                No active fleet vehicles detected. Register vehicles to track live GPS signals.
+              </div>
+            ) : (
+              liveFleet.map(({ vehicle, lastKnownLocation }) => {
+                const isOverSpeed = lastKnownLocation?.isOverSpeed;
+                const hasGps = !!lastKnownLocation;
 
-              return (
-                <div
-                  key={vehicle._id}
-                  className={`p-4 rounded-xl border shadow-sm ${
-                    isOverSpeed
-                      ? 'bg-red-50/50 border-red-300'
-                      : 'bg-white border-gray-200'
-                  }`}
-                >
-                  <div className="flex justify-between items-start mb-2">
-                    <div>
-                      <h4 className="font-bold text-gray-900">
-                        {vehicle.busNumber}
-                      </h4>
-                      <span className="text-xs text-gray-400 font-mono">{vehicle.vehicleNumber}</span>
+                return (
+                  <div
+                    key={vehicle._id}
+                    className={`p-4 rounded-xl border shadow-sm ${
+                      isOverSpeed
+                        ? 'bg-red-50/50 border-red-300'
+                        : 'bg-white border-gray-200'
+                    }`}
+                  >
+                    <div className="flex justify-between items-start mb-2">
+                      <div>
+                        <h4 className="font-bold text-gray-900">
+                          {vehicle.busNumber}
+                        </h4>
+                        <span className="text-xs text-gray-400 font-mono">{vehicle.vehicleNumber}</span>
+                      </div>
+                      {isOverSpeed && (
+                        <span className="px-2 py-0.5 text-[10px] font-bold bg-red-600 text-white rounded flex items-center space-x-1">
+                          <FiAlertTriangle className="w-3 h-3" />
+                          <span>OVERSPEED</span>
+                        </span>
+                      )}
                     </div>
-                    {isOverSpeed && (
-                      <span className="px-2 py-0.5 text-[10px] font-bold bg-red-600 text-white rounded flex items-center space-x-1">
-                        <FiAlertTriangle className="w-3 h-3" />
-                        <span>OVERSPEED</span>
-                      </span>
+
+                    {hasGps ? (
+                      <div className="space-y-2 mt-3 pt-2 border-t text-xs">
+                        <div className="flex justify-between">
+                          <span className="text-gray-400">Current Speed:</span>
+                          <span className={`font-bold font-mono text-sm ${isOverSpeed ? 'text-red-600' : 'text-emerald-600'}`}>
+                            {lastKnownLocation.speedKmh} km/h
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-gray-400">Coordinates:</span>
+                          <span className="font-mono text-[11px]">
+                            {lastKnownLocation.latitude?.toFixed(4)}, {lastKnownLocation.longitude?.toFixed(4)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-gray-400">Driver:</span>
+                          <span className="font-semibold">{vehicle.driverName}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-gray-400">Last Telemetry:</span>
+                          <span>{new Date(lastKnownLocation.timestamp).toLocaleTimeString()}</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="py-6 text-center text-xs text-gray-400">
+                        No active GPS telemetry received yet for {vehicle.gpsDeviceId || 'Device'}.
+                      </div>
                     )}
                   </div>
-
-                  {hasGps ? (
-                    <div className="space-y-2 mt-3 pt-2 border-t text-xs">
-                      <div className="flex justify-between">
-                        <span className="text-gray-400">Current Speed:</span>
-                        <span className={`font-bold font-mono text-sm ${isOverSpeed ? 'text-red-600' : 'text-emerald-600'}`}>
-                          {lastKnownLocation.speedKmh} km/h
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-gray-400">Coordinates:</span>
-                        <span className="font-mono text-[11px]">
-                          {lastKnownLocation.latitude?.toFixed(4)}, {lastKnownLocation.longitude?.toFixed(4)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-gray-400">Driver:</span>
-                        <span className="font-semibold">{vehicle.driverName}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-gray-400">Last Telemetry:</span>
-                        <span>{new Date(lastKnownLocation.timestamp).toLocaleTimeString()}</span>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="py-6 text-center text-xs text-gray-400">
-                      No active GPS telemetry received yet for {vehicle.gpsDeviceId || 'Device'}.
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         </div>
       )}
@@ -418,7 +629,7 @@ const TransportGPS = () => {
                 >
                   Cancel
                 </Button>
-                <Button type="submit" className="bg-indigo-600 hover:bg-indigo-700 text-white">
+                <Button type="submit" variant="primary">
                   Register Vehicle
                 </Button>
               </div>
@@ -459,6 +670,7 @@ const TransportGPS = () => {
                     onChange={(e) => setRouteForm({ ...routeForm, vehicle: e.target.value })}
                     className="w-full px-3 py-2 border rounded-lg text-sm bg-gray-50"
                   >
+                    <option value="">Select Vehicle</option>
                     {vehicles.map(v => (
                       <option key={v._id} value={v._id}>{v.busNumber} ({v.vehicleNumber})</option>
                     ))}
@@ -477,6 +689,51 @@ const TransportGPS = () => {
                 </div>
               </div>
 
+              {/* STOPS LIST */}
+              <div>
+                <div className="flex justify-between items-center mb-1">
+                  <label className="text-xs font-medium text-gray-700">Scheduled Stops</label>
+                  <button
+                    type="button"
+                    onClick={addRouteStopField}
+                    className="text-xs text-primary-600 hover:text-primary-700 font-semibold"
+                  >
+                    + Add Stop
+                  </button>
+                </div>
+                <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                  {routeForm.stops.map((stop, idx) => (
+                    <div key={idx} className="flex items-center space-x-2 bg-gray-50 p-2 rounded-lg border border-gray-200">
+                      <input
+                        type="text"
+                        placeholder="Stop name"
+                        value={stop.stopName}
+                        onChange={(e) => updateRouteStop(idx, 'stopName', e.target.value)}
+                        className="flex-1 px-2 py-1 border rounded text-xs bg-white"
+                        required
+                      />
+                      <input
+                        type="text"
+                        placeholder="07:15 AM"
+                        value={stop.pickupTime}
+                        onChange={(e) => updateRouteStop(idx, 'pickupTime', e.target.value)}
+                        className="w-24 px-2 py-1 border rounded text-xs bg-white"
+                        required
+                      />
+                      {routeForm.stops.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => removeRouteStop(idx)}
+                          className="text-red-500 hover:text-red-700 p-1"
+                        >
+                          <FiX className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
               <div className="flex justify-end space-x-3 pt-4 border-t">
                 <Button
                   type="button"
@@ -485,8 +742,160 @@ const TransportGPS = () => {
                 >
                   Cancel
                 </Button>
-                <Button type="submit" className="bg-indigo-600 hover:bg-indigo-700 text-white">
+                <Button type="submit" variant="primary">
                   Save Route
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ALLOCATE STUDENT TO ROUTE MODAL */}
+      {showAllocateModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-xl border border-gray-200">
+            <h3 className="text-lg font-bold text-gray-900 mb-4">
+              Allocate Student to Bus Route
+            </h3>
+            <form onSubmit={handleAllocateStudent} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  Select Student
+                </label>
+                <select
+                  required
+                  value={allocateForm.studentId}
+                  onChange={(e) => setAllocateForm({ ...allocateForm, studentId: e.target.value })}
+                  className="w-full px-3 py-2 border rounded-lg text-sm bg-gray-50"
+                >
+                  <option value="">Select Student</option>
+                  {students.map(s => (
+                    <option key={s._id} value={s._id}>
+                      {s.personalInfo?.firstName} {s.personalInfo?.lastName} ({s.studentId || 'ID'} • {s.currentClass?.name || 'Class'})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Select Bus Route
+                  </label>
+                  <select
+                    required
+                    value={allocateForm.routeId}
+                    onChange={(e) => onRouteSelectForAllocation(e.target.value)}
+                    className="w-full px-3 py-2 border rounded-lg text-sm bg-gray-50"
+                  >
+                    <option value="">Select Route</option>
+                    {routes.map(r => (
+                      <option key={r._id} value={r._id}>
+                        {r.routeName} (₹{r.monthlyFee}/mo)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Pickup Stop
+                  </label>
+                  {allocateForm.routeId && routes.find(r => r._id === allocateForm.routeId)?.stops?.length > 0 ? (
+                    <select
+                      required
+                      value={allocateForm.stopName}
+                      onChange={(e) => {
+                        const stopName = e.target.value;
+                        const selRoute = routes.find(r => r._id === allocateForm.routeId);
+                        const matchStop = selRoute?.stops?.find(st => st.stopName === stopName);
+                        setAllocateForm(prev => ({
+                          ...prev,
+                          stopName,
+                          pickupTime: matchStop?.pickupTime || prev.pickupTime,
+                          dropTime: matchStop?.dropTime || prev.dropTime
+                        }));
+                      }}
+                      className="w-full px-3 py-2 border rounded-lg text-sm bg-gray-50"
+                    >
+                      <option value="">Select Stop</option>
+                      {routes.find(r => r._id === allocateForm.routeId)?.stops?.map((st, i) => (
+                        <option key={i} value={st.stopName}>{st.stopName}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Main Gate Stop"
+                      value={allocateForm.stopName}
+                      onChange={(e) => setAllocateForm({ ...allocateForm, stopName: e.target.value })}
+                      className="w-full px-3 py-2 border rounded-lg text-sm bg-gray-50"
+                    />
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Pickup Time
+                  </label>
+                  <input
+                    type="text"
+                    value={allocateForm.pickupTime}
+                    onChange={(e) => setAllocateForm({ ...allocateForm, pickupTime: e.target.value })}
+                    className="w-full px-3 py-2 border rounded-lg text-sm bg-gray-50"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Drop Time
+                  </label>
+                  <input
+                    type="text"
+                    value={allocateForm.dropTime}
+                    onChange={(e) => setAllocateForm({ ...allocateForm, dropTime: e.target.value })}
+                    className="w-full px-3 py-2 border rounded-lg text-sm bg-gray-50"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Monthly Fee (₹)
+                  </label>
+                  <input
+                    type="number"
+                    value={allocateForm.monthlyFee}
+                    onChange={(e) => setAllocateForm({ ...allocateForm, monthlyFee: Number(e.target.value) })}
+                    className="w-full px-3 py-2 border rounded-lg text-sm bg-gray-50"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  Special Notes / Landmark
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Near Apollo Pharmacy, student accompanied by guardian"
+                  value={allocateForm.notes}
+                  onChange={(e) => setAllocateForm({ ...allocateForm, notes: e.target.value })}
+                  className="w-full px-3 py-2 border rounded-lg text-sm bg-gray-50"
+                />
+              </div>
+
+              <div className="flex justify-end space-x-3 pt-4 border-t">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setShowAllocateModal(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" variant="primary">
+                  Allocate Bus Pass
                 </Button>
               </div>
             </form>

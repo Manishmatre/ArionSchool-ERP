@@ -7,14 +7,16 @@ const {
   collectFee,
   getDefaulters,
   createConcession,
-  getDailyCollectionReport
+  getDailyCollectionReport,
+  getSchoolFeeReceipts,
+  getSchoolFeeReceiptById
 } = require('../controllers/schoolFeeController');
 const { protect } = require('../middlewares/auth');
 const authorize = require('../middlewares/roleCheck');
 
 router.use(protect);
 
-const adminAccountantRoles = ['super_admin', 'school_admin', 'franchise_admin', 'principal', 'accountant'];
+const adminAccountantRoles = ['super_admin', 'school_owner', 'school_admin', 'franchise_admin', 'principal', 'vice_principal', 'accountant'];
 const allStaffAndFamilyRoles = [...adminAccountantRoles, 'parent', 'student'];
 
 // Structures
@@ -27,6 +29,10 @@ router.get('/student/:studentId', authorize(...allStaffAndFamilyRoles), getStude
 
 // Collect Fee Payment & Issue Receipt
 router.post('/collect', authorize(...adminAccountantRoles), collectFee);
+
+// Fee Receipts History & Detail
+router.get('/receipts', authorize(...adminAccountantRoles), getSchoolFeeReceipts);
+router.get('/receipts/:id', authorize(...allStaffAndFamilyRoles), getSchoolFeeReceiptById);
 
 // Defaulters List
 router.get('/defaulters', authorize(...adminAccountantRoles), getDefaulters);

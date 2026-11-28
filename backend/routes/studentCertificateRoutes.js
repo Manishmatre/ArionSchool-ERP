@@ -19,17 +19,17 @@ const router = express.Router();
 // All routes are protected
 router.use(protect);
 
-router.get('/my', authorize('student'), (req, res, next) => require('../controllers/studentCertificateController').getMyCertificates(req, res, next));
+router.get('/my', authorize('student', 'parent'), (req, res, next) => require('../controllers/studentCertificateController').getMyCertificates(req, res, next));
 
 // @route   POST /api/student-certificates/generate/:studentId
 // @desc    Generate student certificate
 // @access  Private/Admin/FranchiseAdmin
-router.post('/generate/:studentId', authorize('super_admin', 'franchise_admin'), generateStudentCertificate);
+router.post('/generate/:studentId', authorize('super_admin', 'school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'), generateStudentCertificate);
 
 // @route   POST /api/student-certificates/batch-generate
 // @desc    Batch generate student certificates
 // @access  Private/Admin/FranchiseAdmin
-router.post('/batch-generate', authorize('super_admin', 'franchise_admin'), batchGenerateStudentCertificates);
+router.post('/batch-generate', authorize('super_admin', 'school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'), batchGenerateStudentCertificates);
 
 // @route   GET /api/student-certificates/templates
 // @desc    Get all student certificate templates
@@ -59,12 +59,12 @@ router.get('/generated', authorize('super_admin', 'franchise_admin'), getGenerat
 // @route   GET /api/student-certificates/download/:id
 // @desc    Download a generated student certificate
 // @access  Private/Admin/FranchiseAdmin
-router.get('/download/:id', authorize('super_admin', 'franchise_admin', 'student'), downloadStudentCertificate);
+router.get('/download/:id', authorize('super_admin', 'school_admin', 'principal', 'vice_principal', 'franchise_admin', 'student', 'parent'), downloadStudentCertificate);
 
 // @route   GET /api/student-certificates/preview/:id
 // @desc    Get a student certificate as a blob for preview
 // @access  Private/Admin/FranchiseAdmin
-router.get('/preview/:id', authorize('super_admin', 'franchise_admin', 'student'), getStudentCertificateBlobUrl);
+router.get('/preview/:id', authorize('super_admin', 'school_admin', 'principal', 'vice_principal', 'franchise_admin', 'student', 'parent'), getStudentCertificateBlobUrl);
 
 // @route   DELETE /api/student-certificates/:id
 // @desc    Delete a student certificate

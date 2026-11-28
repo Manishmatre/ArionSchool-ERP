@@ -22,7 +22,7 @@ export default function AiAssistantDrawer() {
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      content: `Hello! I am **SES Copilot**, your school AI assistant for **${schoolName || 'Arion School'}**. How can I help you today with attendance, fee insights, or academic operations?`
+      content: `Hello! I am **Arion AI Copilot**, your school AI assistant for **${schoolName || 'Arion School'}**. How can I help you today with attendance, fee insights, or academic operations?`
     }
   ]);
   const [input, setInput] = useState('');
@@ -111,13 +111,13 @@ export default function AiAssistantDrawer() {
           onClick={() => setIsOpen(true)}
           style={{ backgroundColor: 'rgb(var(--brand-600))' }}
           className="fixed bottom-6 right-6 z-50 flex items-center space-x-2 px-4 py-3 hover:brightness-95 text-white rounded-full shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200 group ring-2 ring-white/25"
-          title="Open SES AI Copilot"
+          title="Open Arion AI Copilot"
         >
           <div className="relative">
             <HiSparkles className="w-5 h-5 animate-pulse text-amber-300" />
             <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 rounded-full border-2 border-primary-600" />
           </div>
-          <span className="font-semibold text-sm tracking-wide pr-1">SES AI</span>
+          <span className="font-semibold text-sm tracking-wide pr-1">Arion AI</span>
         </button>
       )}
 
@@ -140,7 +140,7 @@ export default function AiAssistantDrawer() {
                 </div>
                 <div>
                   <h3 className="font-bold text-sm text-slate-900 tracking-tight flex items-center space-x-2">
-                    <span>SES AI Assistant</span>
+                    <span>Arion AI Assistant</span>
                     <span className="px-2 py-0.5 text-[10px] bg-primary-50 text-primary-700 font-mono font-medium rounded-full border border-primary-200">
                       GPT-OSS
                     </span>

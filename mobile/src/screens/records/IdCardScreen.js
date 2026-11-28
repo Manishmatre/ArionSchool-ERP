@@ -24,8 +24,8 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const CARD_MAX_WIDTH = Math.min(SCREEN_WIDTH - 32, 380);
 const CARD_HEIGHT = Math.round(CARD_MAX_WIDTH * (760 / 540)); // 1.407 ratio
 
-export default function IdCardScreen({ navigation }) {
-  const { user, student, token, refreshProfile } = useAuth();
+export default function IdCardScreen({ route, navigation }) {
+  const { user, student, token, selectedChild, refreshProfile } = useAuth();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [idCard, setIdCard] = useState(null);
@@ -38,9 +38,12 @@ export default function IdCardScreen({ navigation }) {
   const [imageLoading, setImageLoading] = useState(true);
   const [imageError, setImageError] = useState(false);
 
+  const targetStudentId = route?.params?.studentId || selectedChild?._id;
+
   const loadIdCard = useCallback(async () => {
     try {
-      const res = await api.get('/id-cards/my');
+      const endpoint = targetStudentId ? `/id-cards/my?student=${targetStudentId}` : '/id-cards/my';
+      const res = await api.get(endpoint);
       if (res.data?.success && res.data?.data) {
         setIdCard(res.data.data);
       }

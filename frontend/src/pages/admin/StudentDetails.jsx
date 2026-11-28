@@ -7,6 +7,7 @@ import { useParams,
 import { toast } from 'react-toastify';
 import Layout from '../../components/Layout';
 import PageHeader from '../../components/PageHeader';
+import SubNavTabs from '../../components/SubNavTabs';
 import ProfilePictureUpload from '../../components/ProfilePictureUpload';
 import { 
   FiUser,
@@ -293,6 +294,104 @@ const StudentDetails = () => {
     }
   };
 
+  // Enterprise SIS Lifecycle State & Handlers
+  const [lifecycleLoading, setLifecycleLoading] = useState(false);
+  const [lifecycleData, setLifecycleData] = useState({ enrollments: [], timeline: [], transferHistory: [] });
+
+  const fetchLifecycle = async () => {
+    try {
+      setLifecycleLoading(true);
+      const res = await api.get(`/students/${id}/lifecycle`);
+      if (res.data?.success) {
+        setLifecycleData(res.data.data);
+      }
+    } catch (err) {
+      console.error('Failed to load student lifecycle:', err);
+    } finally {
+      setLifecycleLoading(false);
+    }
+  };
+
+  // Remark Modal
+  const [remarkModalOpen, setRemarkModalOpen] = useState(false);
+  const [remarkSaving, setRemarkSaving] = useState(false);
+  const [remarkForm, setRemarkForm] = useState({ type: 'general', title: '', note: '' });
+
+  const handleSaveRemark = async (e) => {
+    e.preventDefault();
+    if (!remarkForm.title || !remarkForm.note) {
+      toast.warning('Please enter a title and note');
+      return;
+    }
+    setRemarkSaving(true);
+    try {
+      await api.post(`/students/${id}/timeline`, remarkForm);
+      toast.success('Remark added to timeline');
+      setRemarkModalOpen(false);
+      setRemarkForm({ type: 'general', title: '', note: '' });
+      await fetchLifecycle();
+      await fetchStudent();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to add remark');
+    } finally {
+      setRemarkSaving(false);
+    }
+  };
+
+  // Transfer / TC Modal
+  const [transferModalOpen, setTransferModalOpen] = useState(false);
+  const [transferSaving, setTransferSaving] = useState(false);
+  const [transferForm, setTransferForm] = useState({ actionType: 'transferred', targetSchool: '', tcNumber: '', reason: '', remarks: '' });
+
+  const handleSaveTransfer = async (e) => {
+    e.preventDefault();
+    setTransferSaving(true);
+    try {
+      await api.post(`/students/${id}/transfer`, transferForm);
+      toast.success(`Student successfully recorded as ${transferForm.actionType}`);
+      setTransferModalOpen(false);
+      await fetchLifecycle();
+      await fetchStudent();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to process transfer');
+    } finally {
+      setTransferSaving(false);
+    }
+  };
+
+  // Alumni Modal
+  const [alumniModalOpen, setAlumniModalOpen] = useState(false);
+  const [alumniSaving, setAlumniSaving] = useState(false);
+  const [alumniForm, setAlumniForm] = useState({ graduationYear: new Date().getFullYear(), remarks: '' });
+
+  const handleSaveAlumni = async (e) => {
+    e.preventDefault();
+    setAlumniSaving(true);
+    try {
+      await api.post(`/students/${id}/alumni`, alumniForm);
+      toast.success('Student converted to Alumni successfully');
+      setAlumniModalOpen(false);
+      await fetchLifecycle();
+      await fetchStudent();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to convert to Alumni');
+    } finally {
+      setAlumniSaving(false);
+    }
+  };
+
+  const studentDetailTabs = [
+    { id: 'overview', label: 'Overview', icon: FiUser },
+    { id: 'lifecycle', label: 'Lifecycle & Timeline', icon: FiClock },
+    { id: 'family', label: 'Parents & Emergency', icon: FiUser },
+    { id: 'medical', label: 'Medical & Wellness', icon: FiAlertCircle },
+    { id: 'attendance', label: 'Attendance', icon: FiCalendar },
+    { id: 'fees', label: 'Fee Ledger', icon: TbCurrencyRupee },
+    { id: 'academic', label: 'Academics & Documents', icon: FiFileText },
+    { id: 'exam-access', label: 'Exam Permissions', icon: FiCheckSquare },
+    { id: 'courses', label: 'Enrolled Courses', icon: FiBook }
+  ];
+
   const getEnrollmentStatus = (enrollment) => {
     if (enrollment.isActive === false) {
       return { label: 'Inactive', className: 'bg-red-100 text-red-800' };
@@ -526,6 +625,8 @@ const StudentDetails = () => {
       fetchObligations();
     } else if (activeTab === 'attendance') {
       fetchAttendance();
+    } else if (activeTab === 'lifecycle') {
+      fetchLifecycle();
     }
   }, [activeTab, id]);
 
@@ -595,36 +696,7 @@ const StudentDetails = () => {
     >
       <div className="space-y-4">
         {/* Inner Tabs Navigation Strip */}
-        <div className="border-b border-slate-200/90 -mt-1 mb-4">
-          <nav className="flex space-x-6 sm:space-x-8 overflow-x-auto no-scrollbar" aria-label="Tabs">
-            {[
-              { id: 'overview', label: 'Overview', icon: FiUser },
-              { id: 'courses', label: 'Courses', icon: FiBook },
-              { id: 'attendance', label: 'Attendance', icon: FiCalendar },
-              { id: 'fees', label: 'Fees', icon: TbCurrencyRupee },
-              { id: 'exam-access', label: 'Exam Access', icon: FiCheckSquare },
-              { id: 'academic', label: 'Academic & documents', icon: FiFileText }
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`py-2.5 px-1 border-b-2 font-semibold text-xs transition-colors flex items-center gap-2 whitespace-nowrap ${
-                    active
-                      ? 'border-primary-600 text-primary-600 font-bold'
-                      : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
+        <SubNavTabs tabs={studentDetailTabs} activeTab={activeTab} onChange={setActiveTab} />
 
         {/* Arion School 2-Column Split Layout */}
         <div className="flex flex-col lg:flex-row items-start gap-6">
@@ -892,6 +964,294 @@ const StudentDetails = () => {
                         {student.franchise?.code || 'N/A'}
                       </p>
                     </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Lifecycle & Timeline Tab */}
+            {activeTab === 'lifecycle' && (
+              <div className="space-y-5">
+                {/* Administrative Actions Bar */}
+                <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">Student Lifecycle & Audit History</h3>
+                    <p className="text-xs text-slate-500">Academic sessions, TC withdrawal records, disciplinary & performance notes</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setRemarkModalOpen(true)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 shadow-2xs transition"
+                    >
+                      <FiPlus className="w-3.5 h-3.5" />
+                      <span>Add Note / Remark</span>
+                    </button>
+                    {student.status === 'active' && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTransferForm({ actionType: 'transferred', targetSchool: '', tcNumber: '', reason: '', remarks: '' });
+                            setTransferModalOpen(true);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 text-white hover:bg-amber-700 shadow-2xs transition"
+                        >
+                          <FiFileText className="w-3.5 h-3.5" />
+                          <span>Issue TC / Transfer</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setAlumniModalOpen(true)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 shadow-2xs transition"
+                        >
+                          <FiAward className="w-3.5 h-3.5" />
+                          <span>Convert to Alumni</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                {/* Academic Enrollment History */}
+                <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 sm:p-6">
+                  <h4 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+                    <FiCalendar className="text-primary-600 w-4 h-4" />
+                    <span>Academic Session Enrollments ({lifecycleData.enrollments?.length || 0})</span>
+                  </h4>
+                  {lifecycleData.enrollments?.length > 0 ? (
+                    <div className="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden">
+                      {lifecycleData.enrollments.map((enr, idx) => (
+                        <div key={idx} className="p-3.5 bg-white hover:bg-slate-50/60 flex items-center justify-between text-xs transition">
+                          <div>
+                            <span className="font-bold text-slate-900 text-sm">
+                              {enr.schoolClass?.name || 'Class'} {enr.section?.name ? `- Sec ${enr.section?.name}` : ''}
+                            </span>
+                            <span className="text-slate-500 ml-2">Session: {enr.academicSession?.sessionName || 'N/A'}</span>
+                            {enr.rollNumber && <span className="text-slate-400 ml-2 font-mono">Roll: {enr.rollNumber}</span>}
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <span className={`px-2 py-0.5 rounded-full font-bold uppercase text-[10px] ${
+                              enr.status === 'active' ? 'bg-emerald-100 text-emerald-800' :
+                              enr.status === 'promoted' ? 'bg-blue-100 text-blue-800' :
+                              enr.status === 'graduated' ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-700'
+                            }`}>
+                              {enr.status}
+                            </span>
+                            <span className="text-slate-400 text-[11px]">{new Date(enr.createdAt).toLocaleDateString('en-IN')}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-500 italic p-3 bg-slate-50 rounded-xl">No academic session enrollments recorded yet.</p>
+                  )}
+                </div>
+
+                {/* Transfer & TC History */}
+                {lifecycleData.transferHistory?.length > 0 && (
+                  <div className="bg-amber-50/50 rounded-2xl border border-amber-200/80 shadow-2xs p-5 sm:p-6">
+                    <h4 className="text-sm font-bold text-amber-900 mb-3 flex items-center gap-2">
+                      <FiFileText className="text-amber-600 w-4 h-4" />
+                      <span>Transfer & Withdrawal History</span>
+                    </h4>
+                    <div className="space-y-2">
+                      {lifecycleData.transferHistory.map((tr, idx) => (
+                        <div key={idx} className="bg-white p-3.5 rounded-xl border border-amber-100 shadow-2xs text-xs">
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <p className="font-bold text-slate-900">Destination: {tr.targetSchool || 'Unspecified'}</p>
+                              <p className="text-slate-600 mt-0.5">TC Number: <span className="font-mono font-bold text-slate-800">{tr.tcNumber || 'N/A'}</span></p>
+                              {tr.reason && <p className="text-slate-500 mt-1 italic">Reason: {tr.reason}</p>}
+                            </div>
+                            <span className="text-[11px] font-semibold text-amber-700 bg-amber-100 px-2 py-0.5 rounded">
+                              {new Date(tr.transferDate).toLocaleDateString('en-IN')}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Interactive Timeline */}
+                <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 sm:p-6">
+                  <h4 className="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
+                    <FiClock className="text-primary-600 w-4 h-4" />
+                    <span>Timeline & Internal Remarks ({lifecycleData.timeline?.length || 0})</span>
+                  </h4>
+                  {lifecycleData.timeline?.length > 0 ? (
+                    <div className="relative pl-6 space-y-4 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
+                      {lifecycleData.timeline.map((item, idx) => (
+                        <div key={idx} className="relative text-xs">
+                          <span className={`absolute -left-6 top-1 w-2.5 h-2.5 rounded-full ring-4 ring-white ${
+                            item.type === 'academic' ? 'bg-blue-600' :
+                            item.type === 'disciplinary' ? 'bg-rose-600' :
+                            item.type === 'medical' ? 'bg-amber-600' :
+                            item.type === 'fee' ? 'bg-emerald-600' : 'bg-slate-600'
+                          }`} />
+                          <div className="bg-slate-50/80 p-3 rounded-xl border border-slate-100">
+                            <div className="flex items-center justify-between mb-1">
+                              <span className="font-bold text-slate-900 text-xs">{item.title}</span>
+                              <span className="text-[10px] text-slate-400">{new Date(item.createdAt).toLocaleString('en-IN')}</span>
+                            </div>
+                            <p className="text-slate-700 text-xs leading-relaxed">{item.note}</p>
+                            {item.createdBy?.name && (
+                              <p className="text-[10px] text-slate-400 mt-1.5 font-medium">Recorded by: {item.createdBy.name} ({item.createdBy.role || 'Staff'})</p>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-500 italic p-3 bg-slate-50 rounded-xl">No timeline events or remarks recorded yet.</p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Parents & Emergency Contacts Tab */}
+            {activeTab === 'family' && (
+              <div className="space-y-5">
+                {/* Parents Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  {/* Father Details */}
+                  <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 sm:p-6">
+                    <h4 className="text-sm font-bold text-slate-900 mb-3 border-b border-slate-100 pb-2">Father's Information</h4>
+                    <div className="space-y-2.5 text-xs">
+                      <div><span className="text-slate-400 block text-[11px]">Name</span><p className="font-semibold text-slate-900">{student.parents?.father?.name || student.personalInfo?.fatherName || 'N/A'}</p></div>
+                      <div><span className="text-slate-400 block text-[11px]">Mobile</span><p className="font-semibold text-slate-900">{student.parents?.father?.mobile || student.guardianInfo?.mobile || 'N/A'}</p></div>
+                      <div><span className="text-slate-400 block text-[11px]">Email</span><p className="font-semibold text-slate-900">{student.parents?.father?.email || 'N/A'}</p></div>
+                      <div><span className="text-slate-400 block text-[11px]">Occupation</span><p className="font-semibold text-slate-900">{student.parents?.father?.occupation || 'N/A'}</p></div>
+                      <div><span className="text-slate-400 block text-[11px]">Education</span><p className="font-semibold text-slate-900">{student.parents?.father?.education || 'N/A'}</p></div>
+                      <div><span className="text-slate-400 block text-[11px]">Annual Income</span><p className="font-semibold text-slate-900">{student.parents?.father?.annualIncome ? `₹${student.parents.father.annualIncome.toLocaleString('en-IN')}` : 'N/A'}</p></div>
+                    </div>
+                  </div>
+
+                  {/* Mother Details */}
+                  <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 sm:p-6">
+                    <h4 className="text-sm font-bold text-slate-900 mb-3 border-b border-slate-100 pb-2">Mother's Information</h4>
+                    <div className="space-y-2.5 text-xs">
+                      <div><span className="text-slate-400 block text-[11px]">Name</span><p className="font-semibold text-slate-900">{student.parents?.mother?.name || student.personalInfo?.motherName || 'N/A'}</p></div>
+                      <div><span className="text-slate-400 block text-[11px]">Mobile</span><p className="font-semibold text-slate-900">{student.parents?.mother?.mobile || 'N/A'}</p></div>
+                      <div><span className="text-slate-400 block text-[11px]">Email</span><p className="font-semibold text-slate-900">{student.parents?.mother?.email || 'N/A'}</p></div>
+                      <div><span className="text-slate-400 block text-[11px]">Occupation</span><p className="font-semibold text-slate-900">{student.parents?.mother?.occupation || 'N/A'}</p></div>
+                      <div><span className="text-slate-400 block text-[11px]">Education</span><p className="font-semibold text-slate-900">{student.parents?.mother?.education || 'N/A'}</p></div>
+                      <div><span className="text-slate-400 block text-[11px]">Annual Income</span><p className="font-semibold text-slate-900">{student.parents?.mother?.annualIncome ? `₹${student.parents.mother.annualIncome.toLocaleString('en-IN')}` : 'N/A'}</p></div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Emergency Contacts */}
+                <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 sm:p-6">
+                  <h4 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+                    <FiPhone className="text-primary-600 w-4 h-4" />
+                    <span>Emergency Contacts & Authorized Pickup</span>
+                  </h4>
+                  {student.emergencyContacts?.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                      {student.emergencyContacts.map((contact, idx) => (
+                        <div key={idx} className="p-3 bg-slate-50/80 rounded-xl border border-slate-100 text-xs space-y-1">
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-slate-900">{contact.name}</span>
+                            {contact.isAuthorizedPickup && (
+                              <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-1.5 py-0.5 rounded">
+                                Pickup Authorized
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-slate-500 text-[11px]">Relation: {contact.relation}</p>
+                          <p className="text-slate-800 font-semibold">{contact.phone}</p>
+                          {contact.alternatePhone && <p className="text-slate-400 text-[11px]">Alt: {contact.alternatePhone}</p>}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-500 italic p-3 bg-slate-50 rounded-xl">
+                      Primary contact: {student.contactInfo?.mobile || student.guardianInfo?.mobile || 'No contact numbers on file'}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Medical & Wellness Tab */}
+            {activeTab === 'medical' && (
+              <div className="space-y-5">
+                <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 sm:p-6">
+                  <h4 className="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
+                    <FiAlertCircle className="text-rose-600 w-4 h-4" />
+                    <span>Medical Profile & Health Alerts</span>
+                  </h4>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5 text-xs">
+                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                      <span className="text-slate-400 block text-[11px] mb-0.5">Blood Group</span>
+                      <p className="text-lg font-bold text-rose-600">{student.medicalHistory?.bloodGroup || student.personalInfo?.bloodGroup || 'N/A'}</p>
+                    </div>
+                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                      <span className="text-slate-400 block text-[11px] mb-0.5">Primary Doctor</span>
+                      <p className="font-semibold text-slate-900 text-sm">{student.medicalHistory?.doctorName || 'Not recorded'}</p>
+                      {student.medicalHistory?.doctorPhone && <p className="text-slate-500 text-[11px] mt-0.5">{student.medicalHistory.doctorPhone}</p>}
+                    </div>
+                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                      <span className="text-slate-400 block text-[11px] mb-0.5">Clinic / Hospital</span>
+                      <p className="font-semibold text-slate-900 text-sm">{student.medicalHistory?.clinicHospital || 'Not recorded'}</p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4 text-xs">
+                    <div>
+                      <span className="text-slate-500 font-semibold block mb-1.5">Known Allergies</span>
+                      {student.medicalHistory?.allergies?.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {student.medicalHistory.allergies.map((alg, i) => (
+                            <span key={i} className="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs">
+                              {alg}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-slate-400 italic">No allergies reported</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <span className="text-slate-500 font-semibold block mb-1.5">Chronic Medical Conditions</span>
+                      {student.medicalHistory?.chronicConditions?.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {student.medicalHistory.chronicConditions.map((cond, i) => (
+                            <span key={i} className="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-semibold text-xs">
+                              {cond}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-slate-400 italic">No chronic conditions recorded</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <span className="text-slate-500 font-semibold block mb-1.5">Regular Medications</span>
+                      {student.medicalHistory?.regularMedications?.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {student.medicalHistory.regularMedications.map((med, i) => (
+                            <span key={i} className="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-semibold text-xs">
+                              {med}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-slate-400 italic">No regular medications required</p>
+                      )}
+                    </div>
+
+                    {student.medicalHistory?.emergencyInstructions && (
+                      <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-900 text-xs">
+                        <span className="font-bold block mb-1">Emergency Medical Instructions:</span>
+                        <p>{student.medicalHistory.emergencyInstructions}</p>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1597,6 +1957,146 @@ const StudentDetails = () => {
             </Button>
             <Button type="submit" variant="primary" loading={academicSaving}>
               Save Record
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Add Remark / Note Modal */}
+      <Modal
+        open={remarkModalOpen}
+        onClose={() => setRemarkModalOpen(false)}
+        title="Add Student Timeline Remark / Note"
+        size="md"
+      >
+        <form onSubmit={handleSaveRemark} className="space-y-4 pt-2">
+          <FormField label="Category / Type" required>
+            <SelectField
+              value={remarkForm.type}
+              onChange={(e) => setRemarkForm({ ...remarkForm, type: e.target.value })}
+            >
+              <option value="general">General Note</option>
+              <option value="academic">Academic Performance</option>
+              <option value="disciplinary">Disciplinary Action / Merit</option>
+              <option value="medical">Medical / Health Incident</option>
+              <option value="fee">Fee & Accounts Note</option>
+            </SelectField>
+          </FormField>
+          <FormField label="Title / Subject" required>
+            <TextField
+              value={remarkForm.title}
+              onChange={(e) => setRemarkForm({ ...remarkForm, title: e.target.value })}
+              placeholder="e.g. Science Fair 1st Prize / Late arrival warning"
+              required
+            />
+          </FormField>
+          <FormField label="Detailed Observation / Note" required>
+            <TextArea
+              rows={4}
+              value={remarkForm.note}
+              onChange={(e) => setRemarkForm({ ...remarkForm, note: e.target.value })}
+              placeholder="Enter comprehensive internal remarks..."
+              required
+            />
+          </FormField>
+          <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">
+            <Button variant="secondary" onClick={() => setRemarkModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" loading={remarkSaving}>
+              Add to Timeline
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Transfer / TC Modal */}
+      <Modal
+        open={transferModalOpen}
+        onClose={() => setTransferModalOpen(false)}
+        title="Issue Transfer Certificate (TC) / Student Withdrawal"
+        size="md"
+      >
+        <form onSubmit={handleSaveTransfer} className="space-y-4 pt-2">
+          <FormField label="Action Type" required>
+            <SelectField
+              value={transferForm.actionType}
+              onChange={(e) => setTransferForm({ ...transferForm, actionType: e.target.value })}
+            >
+              <option value="transferred">School Transfer (TC Issued)</option>
+              <option value="withdrawn">Student Withdrawal</option>
+            </SelectField>
+          </FormField>
+          <FormField label="Destination School / Institution">
+            <TextField
+              value={transferForm.targetSchool}
+              onChange={(e) => setTransferForm({ ...transferForm, targetSchool: e.target.value })}
+              placeholder="e.g. St. Xavier's High School, Mumbai"
+            />
+          </FormField>
+          <FormField label="Official TC / Reference Number">
+            <TextField
+              value={transferForm.tcNumber}
+              onChange={(e) => setTransferForm({ ...transferForm, tcNumber: e.target.value })}
+              placeholder="e.g. TC-ARN-2026-088"
+            />
+          </FormField>
+          <FormField label="Reason for Transfer / Withdrawal">
+            <TextField
+              value={transferForm.reason}
+              onChange={(e) => setTransferForm({ ...transferForm, reason: e.target.value })}
+              placeholder="e.g. Parents relocated to new city"
+            />
+          </FormField>
+          <FormField label="Remarks / Clearance Notes">
+            <TextArea
+              rows={3}
+              value={transferForm.remarks}
+              onChange={(e) => setTransferForm({ ...transferForm, remarks: e.target.value })}
+              placeholder="All library books returned, dues cleared..."
+            />
+          </FormField>
+          <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">
+            <Button variant="secondary" onClick={() => setTransferModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" loading={transferSaving}>
+              Confirm Action
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Alumni Modal */}
+      <Modal
+        open={alumniModalOpen}
+        onClose={() => setAlumniModalOpen(false)}
+        title="Graduate Student & Convert to Alumni"
+        size="sm"
+      >
+        <form onSubmit={handleSaveAlumni} className="space-y-4 pt-2">
+          <FormField label="Graduation Year" required>
+            <TextField
+              type="number"
+              value={alumniForm.graduationYear}
+              onChange={(e) => setAlumniForm({ ...alumniForm, graduationYear: e.target.value })}
+              required
+            />
+          </FormField>
+          <FormField label="Graduation Remarks / Honors">
+            <TextArea
+              rows={3}
+              value={alumniForm.remarks}
+              onChange={(e) => setAlumniForm({ ...alumniForm, remarks: e.target.value })}
+              placeholder="Completed Grade 12 CBSE Board Examination..."
+            />
+          </FormField>
+          <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">
+            <Button variant="secondary" onClick={() => setAlumniModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" loading={alumniSaving}>
+              Convert to Alumni
             </Button>
           </div>
         </form>

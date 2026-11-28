@@ -23,8 +23,8 @@ import { formatDate } from '../../utils/format';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
-export default function MarksheetsScreen({ navigation }) {
-  const { token } = useAuth();
+export default function MarksheetsScreen({ route, navigation }) {
+  const { token, selectedChild } = useAuth();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [marksheets, setMarksheets] = useState([]);
@@ -38,9 +38,12 @@ export default function MarksheetsScreen({ navigation }) {
   const [imageLoading, setImageLoading] = useState(true);
   const [imageError, setImageError] = useState(false);
 
+  const targetStudentId = route?.params?.studentId || selectedChild?._id;
+
   const loadMarksheets = useCallback(async () => {
     try {
-      const res = await api.get('/marksheets/my');
+      const endpoint = targetStudentId ? `/marksheets/my?student=${targetStudentId}` : '/marksheets/my';
+      const res = await api.get(endpoint);
       if (res.data && res.data.success) {
         const rawMarks = res.data.marksheets || res.data.data || [];
         setMarksheets(Array.isArray(rawMarks) ? rawMarks : []);

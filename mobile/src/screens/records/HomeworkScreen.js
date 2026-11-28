@@ -17,8 +17,8 @@ import { useAuth } from '../../context/AuthContext';
 import api from '../../config/api';
 import { formatDate } from '../../utils/format';
 
-export default function HomeworkScreen({ navigation }) {
-  const { user, student } = useAuth();
+export default function HomeworkScreen({ route, navigation }) {
+  const { user, student, selectedChild } = useAuth();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [homeworkList, setHomeworkList] = useState([]);
@@ -29,7 +29,7 @@ export default function HomeworkScreen({ navigation }) {
   const [submissionText, setSubmissionText] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const studentId = student?._id || user?.studentDetails?._id || user?.id;
+  const studentId = route?.params?.studentId || selectedChild?._id || student?._id || user?.studentDetails?._id || user?.id;
 
   const loadHomework = useCallback(async () => {
     try {

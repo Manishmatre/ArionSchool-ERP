@@ -94,6 +94,10 @@ import SchoolTransferCertificates from './pages/admin/SchoolTransferCertificates
 import StudentDiscipline from './pages/admin/StudentDiscipline';
 import SchoolEventsCalendar from './pages/admin/SchoolEventsCalendar';
 import SchoolSurveys from './pages/admin/SchoolSurveys';
+import SchoolClinic from './pages/admin/SchoolClinic';
+import CampusMaintenance from './pages/admin/CampusMaintenance';
+import ApprovalWorkflows from './pages/admin/ApprovalWorkflows';
+import AlumniDirectory from './pages/admin/AlumniDirectory';
 import AddBatch from './pages/admin/AddBatch';
 import BatchDetails from './pages/admin/BatchDetails';
 import EditBatch from './pages/admin/EditBatch';
@@ -127,6 +131,7 @@ import ManageAdmissions from './pages/admin/ManageAdmissions';
 import ManageGallery from './pages/admin/ManageGallery';
 import ManageNotifications from './pages/admin/ManageNotifications';
 import CampusDashboard from './pages/school_admin/CampusDashboard';
+import AiInsightsPage from './pages/AiInsightsPage';
 import CampusSettings from './pages/school_admin/CampusSettings';
 import CampusStudents from './pages/school_admin/CampusStudents';
 import CampusAddStudent from './pages/school_admin/AddStudent';
@@ -261,6 +266,14 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={['super_admin', 'school_owner']}>
                 <AdminDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/ai-insights"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner']}>
+                <AiInsightsPage />
               </ProtectedRoute>
             }
           />
@@ -1220,6 +1233,70 @@ function App() {
             }
           />
           <Route
+            path="/admin/clinic"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'nurse', 'staff']}>
+                <SchoolClinic />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/school/clinic"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'nurse', 'staff']}>
+                <SchoolClinic />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/maintenance"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'facility_manager', 'staff']}>
+                <CampusMaintenance />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/school/maintenance"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'facility_manager', 'staff']}>
+                <CampusMaintenance />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/workflows"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'vice_principal']}>
+                <ApprovalWorkflows />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/school/workflows"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'vice_principal']}>
+                <ApprovalWorkflows />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/alumni"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
+                <AlumniDirectory />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/school/alumni"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
+                <AlumniDirectory />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/admin/examinations"
             element={
               <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher', 'class_teacher']}>
@@ -1747,6 +1824,14 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={['school_admin']}>
                 <CampusDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/school/ai-insights"
+            element={
+              <ProtectedRoute allowedRoles={['school_admin', 'principal', 'vice_principal', 'franchise_admin']}>
+                <AiInsightsPage />
               </ProtectedRoute>
             }
           />

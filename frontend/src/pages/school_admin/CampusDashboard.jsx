@@ -34,10 +34,10 @@ import { getRevenueReport } from '../../api/reportApi';
 import { useAuth } from '../../context/AuthContext';
 import { useBranding } from '../../context/BrandingContext';
 import Layout from '../../components/Layout';
-import DashboardAiInsights from '../../components/ai/DashboardAiInsights';
 import { Card, CardHeader, StatCard, ChartCard, EmptyState, Badge } from '../../components/ui';
 import { RevenueTrendChart, RevenueSourceChart } from '../../components/dashboard/DashboardCharts';
 import { formatCurrency, aggregateRevenueByMonth, aggregateRevenueBySource } from '../../utils/dashboard';
+import { getGreetingName } from '../../utils/displayName';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 
 const FranchiseDashboard = () => {
@@ -182,7 +182,7 @@ const FranchiseDashboard = () => {
           <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-200">School Campus Overview</p>
-              <h1 className="mt-1 text-xl font-bold sm:text-2xl">Welcome back, {user?.name?.trim().split(/\s+/)[0] || 'there'}</h1>
+              <h1 className="mt-1 text-xl font-bold sm:text-2xl">Welcome back, {getGreetingName(user?.name)}</h1>
               <p className="mt-1 flex items-center gap-1.5 text-sm text-primary-100"><FiMapPin className="shrink-0" />{franchise?.name || user?.franchise?.name || 'Your School Campus'}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
@@ -192,9 +192,6 @@ const FranchiseDashboard = () => {
             </div>
           </div>
         </section>
-
-        {/* Real-time AI Operational Insights Brief */}
-        <DashboardAiInsights />
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
           {kpis.map((k, i) => <StatCard key={i} {...k} />)}

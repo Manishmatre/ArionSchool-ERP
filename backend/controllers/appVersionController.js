@@ -4,8 +4,8 @@ const fs = require('fs');
 
 // Helper to read dynamic version from mobile/app.json or mobile/src/config/version.js
 const getDynamicAppInfo = () => {
-  let versionName = '1.0.47';
-  let versionCode = 48;
+  let versionName = '1.0.53';
+  let versionCode = 54;
   const candidateAppJsonPaths = [
     path.join(__dirname, '..', '..', 'mobile', 'app.json'),
     path.join(process.cwd(), 'mobile', 'app.json'),

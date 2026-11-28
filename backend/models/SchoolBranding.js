@@ -169,6 +169,53 @@ const schoolBrandingSchema = new mongoose.Schema({
     authorizedSignatoryTitle: {
       type: String,
       default: 'Principal / Head of Institution'
+    },
+    principalSignatureUrl: {
+      type: String,
+      default: ''
+    },
+    examControllerSignatureUrl: {
+      type: String,
+      default: ''
+    },
+    schoolStampUrl: {
+      type: String,
+      default: ''
+    },
+    // Background images and styles for system default templates
+    certificateBgUrl: {
+      type: String,
+      default: ''
+    },
+    certificateStyle: {
+      type: String,
+      default: 'classic-guilloche'
+    },
+    marksheetBgUrl: {
+      type: String,
+      default: ''
+    },
+    marksheetStyle: {
+      type: String,
+      default: 'modern-academic'
+    },
+    idCardBgUrl: {
+      type: String,
+      default: ''
+    },
+    idCardStyle: {
+      type: String,
+      default: 'tech-badge'
+    },
+    printOptions: {
+      showStudentPhoto: { type: Boolean, default: true },
+      showSchoolLogo: { type: Boolean, default: true },
+      showPrincipalSignature: { type: Boolean, default: true },
+      showExamControllerSignature: { type: Boolean, default: true },
+      showSchoolStamp: { type: Boolean, default: true },
+      showBarcodeQr: { type: Boolean, default: true },
+      showIssueDate: { type: Boolean, default: true },
+      showAadhaarNumber: { type: Boolean, default: false }
     }
   }
 }, {

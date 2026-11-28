@@ -215,6 +215,36 @@ const AddStudent = () => {
         guardianPhone: formData.guardianPhone.trim() || formData.phone.trim(),
         guardianRelation: formData.guardianRelation,
 
+        parents: {
+          father: {
+            name: formData.fatherName.trim(),
+            mobile: formData.fatherPhone.trim(),
+            occupation: formData.fatherOccupation?.trim()
+          },
+          mother: {
+            name: formData.motherName.trim(),
+            mobile: formData.motherPhone?.trim(),
+            occupation: formData.motherOccupation?.trim()
+          },
+          primaryGuardian: {
+            name: formData.guardianName.trim() || formData.fatherName.trim(),
+            mobile: formData.guardianPhone.trim() || formData.phone.trim(),
+            relation: formData.guardianRelation
+          }
+        },
+        emergencyContacts: formData.guardianPhone.trim() || formData.phone.trim() ? [{
+          name: formData.guardianName.trim() || formData.fatherName.trim() || 'Primary Guardian',
+          relation: formData.guardianRelation || 'Parent',
+          phone: formData.guardianPhone.trim() || formData.phone.trim(),
+          isAuthorizedPickup: true
+        }] : [],
+        previousSchool: formData.schoolOrCollege.trim() ? {
+          schoolName: formData.schoolOrCollege.trim(),
+          board: formData.boardOrUniversity.trim(),
+          lastClassPassed: formData.lastQualification.trim(),
+          percentage: formData.percentage ? Number(formData.percentage) : undefined
+        } : undefined,
+
         address: formData.address.trim(),
         city: formData.city.trim(),
         state: formData.state.trim(),

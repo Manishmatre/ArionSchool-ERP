@@ -15,6 +15,7 @@ import { toast } from 'react-toastify';
 import { FiDownload, FiPlus, FiEdit2, FiTrash2, FiEye, FiFileText, FiSettings, FiPrinter } from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
 import { toAbsoluteUrl } from '../../utils/url';
+import DefaultTemplateDesignPanel from '../../components/documents/DefaultTemplateDesignPanel';
 import {
   LoadingSpinner, PageLoading, Button, TableWrapper, Table, TableHead, TableBody, TableRow, TableHeader, TableCell, TableEmpty,
   IconButton, Badge, Modal, Card, SearchInput,
@@ -251,9 +252,9 @@ const MarksheetManagement = () => {
               <button type="button" onClick={() => setActiveTab('generated')} className={tabClass('generated')}>
                 <FiFileText /> Generated Marksheets
               </button>
-              {['super_admin', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role) && (
-                <button type="button" onClick={() => templates[0] ? handleEditTemplate(templates[0]._id) : navigate(user.role === 'super_admin' ? '/admin/marksheet-templates/new' : '/school/marksheet-templates/new')} className={tabClass('templates')}>
-                  <FiSettings /> Manage Templates
+              {['super_admin', 'school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role) && (
+                <button type="button" onClick={() => setActiveTab('templates')} className={tabClass('templates')}>
+                  <FiSettings /> Default Template Design & Background
                 </button>
               )}
             </nav>
@@ -357,86 +358,8 @@ const MarksheetManagement = () => {
           )}
 
           {activeTab === 'templates' && (
-            <div className="p-4 sm:p-5 space-y-4">
-              <div className="flex justify-end">
-                <Button icon={FiSettings} onClick={() => templates[0] ? handleEditTemplate(templates[0]._id) : navigate(user.role === 'super_admin' ? '/admin/marksheet-templates/new' : '/school/marksheet-templates/new')}>
-                  Manage Template
-                </Button>
-              </div>
-
-              <TableWrapper>
-                <Table>
-                  <TableHead>
-                    <tr>
-                      <TableHeader>Template</TableHeader>
-                      <TableHeader>Description</TableHeader>
-                      <TableHeader>Course Type</TableHeader>
-                      <TableHeader>Target</TableHeader>
-                      <TableHeader>Created</TableHeader>
-                      <TableHeader>Actions</TableHeader>
-                    </tr>
-                  </TableHead>
-                  <TableBody>
-                    {templatesLoading ? (
-                      <TableRow>
-                        <TableCell colSpan={6} className="py-12 text-center">
-                          <div className="flex flex-col items-center justify-center gap-2">
-                            <LoadingSpinner size="md" />
-                            <span className="text-xs text-slate-500">Loading templates...</span>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ) : paginatedTemplates.length === 0 ? (
-                      <TableEmpty colSpan={6} title="No templates found" description="Create a marksheet template to get started." />
-                    ) : (
-                      paginatedTemplates.slice(0, 1).map((template) => (
-                        <TableRow key={template._id}>
-                          <TableCell>
-                            <div className="flex items-center gap-3">
-                              {template.templateImage ? (
-                                <img
-                                  className="h-10 w-10 rounded object-cover border border-slate-200 flex-shrink-0"
-                                  src={toAbsoluteUrl(template.templateImage)}
-                                  alt={template.name}
-                                />
-                              ) : (
-                                <div className="h-10 w-10 rounded bg-slate-100 flex items-center justify-center border border-slate-200">
-                                  <FiFileText className="text-slate-400" />
-                                </div>
-                              )}
-                              <span className="text-sm font-medium text-slate-800">{template.name}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="!whitespace-normal max-w-xs text-slate-500">
-                            {template.description || 'No description'}
-                          </TableCell>
-                          <TableCell><Badge variant="primary">{template.courseType || 'custom'}</Badge></TableCell>
-                          <TableCell>
-                            <Badge variant={template.targetType === 'main_branch' ? 'primary' : 'success'}>
-                              {template.targetType === 'main_branch' ? 'Main Campus' : 'Branch Campus'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>{new Date(template.createdAt).toLocaleDateString()}</TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-0.5">
-                              <IconButton icon={FiEdit2} variant="primary" title="Edit Template" onClick={() => handleEditTemplate(template._id)} />
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-
-                <Pagination
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  onPageChange={setCurrentPage}
-                  itemsPerPage={itemsPerPage}
-                  totalItems={templates.length}
-                  onItemsPerPageChange={setItemsPerPage}
-                />
-              </TableWrapper>
+            <div className="p-4 sm:p-5">
+              <DefaultTemplateDesignPanel type="marksheet" onSaved={fetchTemplates} />
             </div>
           )}
         </Card>

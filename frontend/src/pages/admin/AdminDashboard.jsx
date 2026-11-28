@@ -29,7 +29,6 @@ import { getDashboardStats, getRevenueReport, getCoursePopularityReport } from '
 import { getMyNotifications } from '../../api/notificationApi';
 import api from '../../api/axios';
 import Layout from '../../components/Layout';
-import DashboardAiInsights from '../../components/ai/DashboardAiInsights';
 import { Card, CardHeader, StatCard, ChartCard, Button, EmptyState } from '../../components/ui';
 import {
   RevenueTrendChart, RevenueSourceChart, TopCoursesChart, StatusDonut,
@@ -237,9 +236,6 @@ const AdminDashboard = () => {
       }
     >
       <div className="space-y-4">
-        {/* Real-time AI Operational Insights Brief */}
-        <DashboardAiInsights />
-
         {/* Primary KPIs Row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           {primaryKpis.map((k, i) => <StatCard key={i} {...k} />)}

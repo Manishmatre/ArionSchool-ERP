@@ -602,7 +602,29 @@ exports.previewIdCard = async (req, res) => {
 // @access  Private/Student
 exports.getMyIdCard = async (req, res) => {
   try {
-    const student = await Student.findOne({ user: req.user.id }).select('_id');
+    let student = null;
+
+    if (req.user.role === 'parent') {
+      if (req.query.student) {
+        student = await Student.findById(req.query.student).select('_id');
+      } else {
+        const parentCondition = [];
+        if (req.user._id) parentCondition.push({ parent: req.user._id });
+        if (Array.isArray(req.user.linkedStudents) && req.user.linkedStudents.length > 0) {
+          parentCondition.push({ _id: { $in: req.user.linkedStudents } });
+        }
+        if (req.user.mobile) {
+          parentCondition.push({ 'guardianInfo.mobile': req.user.mobile });
+          parentCondition.push({ 'contactInfo.mobile': req.user.mobile });
+          parentCondition.push({ 'personalInfo.fatherMobile': req.user.mobile });
+          parentCondition.push({ 'personalInfo.motherMobile': req.user.mobile });
+        }
+        student = await Student.findOne(parentCondition.length > 0 ? { $or: parentCondition } : { _id: null }).select('_id');
+      }
+    } else {
+      student = await Student.findOne({ user: req.user.id }).select('_id');
+    }
+
     if (!student) {
       return res.status(404).json({
         success: false,

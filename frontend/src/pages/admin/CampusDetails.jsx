@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import Layout from '../../components/Layout';
 import PageHeader from '../../components/PageHeader';
+import SubNavTabs from '../../components/SubNavTabs';
 import { TbCurrencyRupee } from 'react-icons/tb';
 import {
   FiBriefcase, FiUser, FiBookOpen, FiMapPin, FiPhone, FiMail, FiCalendar,
@@ -328,36 +329,18 @@ export default function CampusDetails() {
       <PageHeader />
 
       <div className="space-y-4">
-        {/* Inner Tabs Navigation Strip matching Student Details */}
-        <div className="border-b border-slate-200/90 -mt-1 mb-4">
-          <nav className="flex space-x-6 sm:space-x-8 overflow-x-auto no-scrollbar" aria-label="Tabs">
-            {[
-              { id: 'overview', label: 'Overview', icon: FiBriefcase },
-              { id: 'documents', label: 'Documents & Affiliation', icon: FiFileText },
-              { id: 'financial', label: 'Financials & Ledger', icon: TbCurrencyRupee },
-              { id: 'students', label: `Students (${totalStudents})`, icon: FiUsers },
-              { id: 'settings', label: 'Settings', icon: FiLock }
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`py-2.5 px-1 border-b-2 font-semibold text-xs transition-colors flex items-center gap-2 whitespace-nowrap ${
-                    active
-                      ? 'border-primary-600 text-primary-600 font-bold'
-                      : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
+        {/* Compact Sub-Navigation Tab Bar */}
+        <SubNavTabs
+          tabs={[
+            { id: 'overview', label: 'Overview', icon: FiBriefcase },
+            { id: 'documents', label: 'Documents & Affiliation', icon: FiFileText },
+            { id: 'financial', label: 'Financials & Ledger', icon: TbCurrencyRupee },
+            { id: 'students', label: 'Students', icon: FiUsers, badge: totalStudents },
+            { id: 'settings', label: 'Settings', icon: FiLock }
+          ]}
+          activeTab={activeTab}
+          onChange={setActiveTab}
+        />
 
         {/* 2-Column Split Layout matching Student Details */}
         <div className="flex flex-col lg:flex-row items-start gap-6">

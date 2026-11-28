@@ -56,7 +56,7 @@ const studentSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['active', 'transferred', 'withdrawn', 'alumni'],
+    enum: ['active', 'transferred', 'withdrawn', 'graduated', 'alumni', 'suspended', 'inactive', 'dropped'],
     default: 'active'
   },
   rfidCardId: {
@@ -98,6 +98,97 @@ const studentSchema = new mongoose.Schema({
     aadhaarNumber: String,
     photo: String
   },
+  parents: {
+    father: {
+      name: { type: String, trim: true },
+      mobile: { type: String, trim: true },
+      email: { type: String, trim: true, lowercase: true },
+      occupation: { type: String, trim: true },
+      education: { type: String, trim: true },
+      annualIncome: { type: Number, default: 0 },
+      aadhaarNumber: { type: String, trim: true }
+    },
+    mother: {
+      name: { type: String, trim: true },
+      mobile: { type: String, trim: true },
+      email: { type: String, trim: true, lowercase: true },
+      occupation: { type: String, trim: true },
+      education: { type: String, trim: true },
+      annualIncome: { type: Number, default: 0 },
+      aadhaarNumber: { type: String, trim: true }
+    },
+    primaryGuardian: {
+      name: { type: String, trim: true },
+      relation: { type: String, trim: true, default: 'Parent' },
+      mobile: { type: String, trim: true },
+      email: { type: String, trim: true, lowercase: true },
+      occupation: { type: String, trim: true },
+      address: { type: String, trim: true }
+    }
+  },
+  emergencyContacts: [{
+    name: { type: String, required: true, trim: true },
+    relation: { type: String, required: true, trim: true },
+    phone: { type: String, required: true, trim: true },
+    alternatePhone: { type: String, trim: true },
+    isAuthorizedPickup: { type: Boolean, default: false }
+  }],
+  medicalHistory: {
+    bloodGroup: { type: String, trim: true },
+    allergies: [{ type: String, trim: true }],
+    chronicConditions: [{ type: String, trim: true }],
+    regularMedications: [{ type: String, trim: true }],
+    doctorName: { type: String, trim: true },
+    doctorPhone: { type: String, trim: true },
+    clinicHospital: { type: String, trim: true },
+    emergencyInstructions: { type: String, trim: true },
+    lastHealthCheckupDate: { type: Date }
+  },
+  previousSchool: {
+    schoolName: { type: String, trim: true },
+    board: { type: String, trim: true },
+    lastClassPassed: { type: String, trim: true },
+    tcNumber: { type: String, trim: true },
+    tcIssueDate: { type: Date },
+    percentage: { type: Number },
+    reasonForLeaving: { type: String, trim: true }
+  },
+  studentDocuments: [{
+    docType: {
+      type: String,
+      enum: ['aadhaar', 'birth_certificate', 'transfer_certificate', 'migration_certificate', 'marksheet', 'medical_certificate', 'caste_certificate', 'income_certificate', 'photo', 'other'],
+      default: 'other'
+    },
+    docName: { type: String, trim: true },
+    docUrl: { type: String, trim: true },
+    verified: { type: Boolean, default: false },
+    verifiedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    verifiedAt: { type: Date },
+    expiryDate: { type: Date }
+  }],
+  transferHistory: [{
+    transferDate: { type: Date, default: Date.now },
+    targetSchool: { type: String, trim: true },
+    tcNumber: { type: String, trim: true },
+    reason: { type: String, trim: true },
+    processedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    remarks: { type: String, trim: true }
+  }],
+  profileTimeline: [{
+    type: {
+      type: String,
+      enum: ['academic', 'disciplinary', 'medical', 'attendance', 'fee', 'general'],
+      default: 'general'
+    },
+    title: { type: String, required: true, trim: true },
+    note: { type: String, required: true, trim: true },
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    createdAt: { type: Date, default: Date.now }
+  }],
+  customFields: [{
+    fieldName: { type: String, trim: true },
+    fieldValue: { type: String, trim: true }
+  }],
   contactInfo: {
     email: {
       type: String,
@@ -255,15 +346,6 @@ const studentSchema = new mongoose.Schema({
       reason: String,
       expiresAt: Date
     }]
-  },
-  status: {
-    type: String,
-    enum: ['active', 'inactive', 'graduated', 'dropped'],
-    default: 'active'
-  },
-  admissionDate: {
-    type: Date,
-    default: Date.now
   },
   createdAt: {
     type: Date,

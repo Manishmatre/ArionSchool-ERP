@@ -518,6 +518,73 @@ const paymentToTransactionView = (payment) => ({
   isLegacyPayment: true
 });
 
+const createObligationsFromSchoolClass = async (studentId, schoolClassId, academicSessionId, franchiseId, createdBy) => {
+  const mongoose = require('mongoose');
+  if (mongoose.connection.readyState !== 1) {
+    // When disconnected or in mock testing without database connection, return empty safely
+    return [];
+  }
+
+  const FeePolicy = require('../models/FeePolicy');
+  const FeeObligation = require('../models/FeeObligation');
+
+  const policy = await FeePolicy.findOne({
+    franchise: franchiseId,
+    schoolClass: schoolClassId,
+    academicSession: academicSessionId
+  }) || await FeePolicy.findOne({
+    franchise: franchiseId,
+    schoolClass: schoolClassId
+  });
+
+  if (!policy || !policy.components) return [];
+
+  const components = [
+    { component: 'tuition', amount: policy.components.tuitionFee || 0 },
+    { component: 'admission', amount: policy.components.admissionFee || 0 },
+    { component: 'annual', amount: policy.components.annualCharges || 0 },
+    { component: 'lab', amount: policy.components.labFee || 0 },
+    { component: 'library', amount: policy.components.libraryFee || 0 },
+    { component: 'sports', amount: policy.components.sportsFee || 0 },
+    { component: 'transport', amount: policy.components.transportFee || 0 },
+    { component: 'hostel', amount: policy.components.hostelFee || 0 }
+  ].filter((c) => c.amount > 0);
+
+  const created = [];
+  for (const item of components) {
+    const existing = await FeeObligation.findOne({
+      student: studentId,
+      schoolClass: schoolClassId,
+      academicSession: academicSessionId,
+      component: item.component,
+      status: { $nin: ['cancelled', 'waived'] }
+    });
+
+    if (existing) {
+      created.push(existing);
+      continue;
+    }
+
+    const obligation = await FeeObligation.create({
+      student: studentId,
+      franchise: franchiseId,
+      schoolClass: schoolClassId,
+      academicSession: academicSessionId,
+      feePolicy: policy._id,
+      component: item.component,
+      amountDue: item.amount,
+      amountPaid: 0,
+      amountPending: item.amount,
+      status: 'open',
+      source: 'class_enrollment',
+      description: `${item.component.toUpperCase()} fee for class enrollment`
+    });
+    created.push(obligation);
+  }
+
+  return created;
+};
+
 module.exports = {
   PAYMENT_TYPE_TO_CATEGORY,
   PAYMENT_STATUS_TO_TX_STATUS,
@@ -529,6 +596,7 @@ module.exports = {
   allocateInflowToObligations,
   getOrCreateFeePolicyForCourse,
   createObligationsFromEnrollment,
+  createObligationsFromSchoolClass,
   getFinancialStats,
   normalizeFranchiseId,
   buildFranchiseFilter,

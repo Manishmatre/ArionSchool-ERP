@@ -1,22 +1,25 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import Layout from '../../components/Layout';
 import PageHeader from '../../components/PageHeader';
 import SubNavTabs from '../../components/SubNavTabs';
 import {
   FiDollarSign, FiList, FiAlertTriangle, FiAward,
-  FiCalendar, FiPlus, FiPrinter, FiSearch, FiCheck, FiFilter
+  FiCalendar, FiPlus, FiPrinter, FiSearch, FiCheck, FiFilter, FiShare2
 } from 'react-icons/fi';
 import { TbCurrencyRupee } from 'react-icons/tb';
 import schoolFeeApi from '../../api/schoolFeeApi';
 import academicApi from '../../api/academicApi';
 import RazorpayFeeModal from '../../components/payments/RazorpayFeeModal';
+import ShareFeePaymentLinkModal from '../../components/payments/ShareFeePaymentLinkModal';
 import {
   Button, TableWrapper, Table, TableHead, TableBody, TableRow, TableHeader, TableCell, TableEmpty,
   StatusBadge, IconButton
 } from '../../components/ui';
 
 const SchoolFees = ({ defaultTab = 'structures' }) => {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState(defaultTab);
   const [loading, setLoading] = useState(true);
 
@@ -46,6 +49,11 @@ const SchoolFees = ({ defaultTab = 'structures' }) => {
   const [showRazorpayModal, setShowRazorpayModal] = useState(false);
   const [razorpayTargetStudent, setRazorpayTargetStudent] = useState(null);
   const [razorpayTargetAmount, setRazorpayTargetAmount] = useState(0);
+
+  // Razorpay Payment Link Share Modal
+  const [shareLinkModalOpen, setShareLinkModalOpen] = useState(false);
+  const [shareLinkStudent, setShareLinkStudent] = useState(null);
+  const [shareLinkAmount, setShareLinkAmount] = useState(0);
   const [paymentForm, setPaymentForm] = useState({
     amount: '',
     paymentMethod: 'cash',
@@ -164,9 +172,11 @@ const SchoolFees = ({ defaultTab = 'structures' }) => {
           subtitle="Configure class fee structures, collect student fees, issue receipts, and track defaulters."
         >
           <div className="flex items-center space-x-3">
-            <Button variant="primary" onClick={() => setShowCollectModal(true)}>
-              <TbCurrencyRupee className="w-4 h-4 mr-1 text-emerald-300" />
-              Collect Fee Payment
+            <Button variant="outline" onClick={() => setShowCollectModal(true)}>
+              Quick Modal
+            </Button>
+            <Button variant="primary" icon={TbCurrencyRupee} onClick={() => navigate('/admin/payments')}>
+              Open Fee Collection Desk
             </Button>
           </div>
         </PageHeader>
@@ -315,6 +325,19 @@ const SchoolFees = ({ defaultTab = 'structures' }) => {
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end space-x-2">
+                            <Button
+                              variant="outline"
+                              size="xs"
+                              icon={FiShare2}
+                              onClick={() => {
+                                setShareLinkStudent(item.student);
+                                setShareLinkAmount(item.totalPending);
+                                setShareLinkModalOpen(true);
+                              }}
+                              title="Generate Razorpay link & send via WhatsApp / SMS / Email"
+                            >
+                              Share Link
+                            </Button>
                             <Button
                               variant="outline"
                               className="text-xs text-primary-600 border-primary-300 hover:bg-primary-50"
@@ -658,6 +681,14 @@ const SchoolFees = ({ defaultTab = 'structures' }) => {
             loadTabContent();
             setShowRazorpayModal(false);
           }}
+        />
+
+        {/* Razorpay Payment Link & Share Modal */}
+        <ShareFeePaymentLinkModal
+          isOpen={shareLinkModalOpen}
+          onClose={() => setShareLinkModalOpen(false)}
+          student={shareLinkStudent}
+          defaultAmount={shareLinkAmount}
         />
       </div>
     </Layout>

@@ -22,8 +22,8 @@ import { formatDate } from '../../utils/format';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
-export default function CertificatesScreen({ navigation }) {
-  const { token } = useAuth();
+export default function CertificatesScreen({ route, navigation }) {
+  const { token, selectedChild } = useAuth();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [certificates, setCertificates] = useState([]);
@@ -37,9 +37,12 @@ export default function CertificatesScreen({ navigation }) {
   const [imageLoading, setImageLoading] = useState(true);
   const [imageError, setImageError] = useState(false);
 
+  const targetStudentId = route?.params?.studentId || selectedChild?._id;
+
   const loadCertificates = useCallback(async () => {
     try {
-      const res = await api.get('/student-certificates/my');
+      const endpoint = targetStudentId ? `/student-certificates/my?student=${targetStudentId}` : '/student-certificates/my';
+      const res = await api.get(endpoint);
       if (res.data && res.data.success) {
         const rawCerts = res.data.certificates || res.data.data || [];
         setCertificates(Array.isArray(rawCerts) ? rawCerts : []);

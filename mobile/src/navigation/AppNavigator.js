@@ -26,6 +26,12 @@ import TimetableScreen from '../screens/records/TimetableScreen';
 import BusTrackScreen from '../screens/records/BusTrackScreen';
 import EventsCalendarScreen from '../screens/records/EventsCalendarScreen';
 
+// Teacher & Admin screens
+import TeacherAttendanceScreen from '../screens/teacher/TeacherAttendanceScreen';
+import TeacherHomeworkScreen from '../screens/teacher/TeacherHomeworkScreen';
+import AdminApprovalsScreen from '../screens/admin/AdminApprovalsScreen';
+import AdminGatePassScreen from '../screens/admin/AdminGatePassScreen';
+
 const Stack = createNativeStackNavigator();
 
 export default function AppNavigator() {
@@ -110,7 +116,7 @@ export default function AppNavigator() {
             name="Notices"
             component={NoticesScreen}
             options={{
-              title: 'Notice Board',
+              title: 'School Notice Board',
             }}
           />
 
@@ -138,7 +144,7 @@ export default function AppNavigator() {
             }}
           />
 
-          {/* Separate Individual Record Screens */}
+          {/* Records & Academic Screens */}
           <Stack.Screen
             name="IdCard"
             component={IdCardScreen}
@@ -208,6 +214,40 @@ export default function AppNavigator() {
             component={EventsCalendarScreen}
             options={{
               title: 'Academic & Holiday Calendar',
+            }}
+          />
+
+          {/* Teacher Screens */}
+          <Stack.Screen
+            name="TeacherAttendance"
+            component={TeacherAttendanceScreen}
+            options={{
+              title: 'Mark Class Attendance',
+            }}
+          />
+
+          <Stack.Screen
+            name="TeacherHomework"
+            component={TeacherHomeworkScreen}
+            options={{
+              title: 'Post Homework Assignment',
+            }}
+          />
+
+          {/* Admin & Security Screens */}
+          <Stack.Screen
+            name="AdminApprovals"
+            component={AdminApprovalsScreen}
+            options={{
+              title: 'Approvals Hub',
+            }}
+          />
+
+          <Stack.Screen
+            name="AdminGatePass"
+            component={AdminGatePassScreen}
+            options={{
+              title: 'Gate Pass Security Desk',
             }}
           />
         </>

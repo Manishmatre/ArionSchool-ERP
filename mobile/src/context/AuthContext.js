@@ -8,14 +8,55 @@ import api, {
   setCustomApiHost
 } from '../config/api';
 
+const STORAGE_KEY_SELECTED_CHILD = '@ses_selected_child_id';
+
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [student, setStudent] = useState(null);
+  const [parentChildren, setParentChildren] = useState([]);
+  const [selectedChild, setSelectedChild] = useState(null);
   const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
   const [currentHost, setCurrentHost] = useState('');
+
+  // Fetch children for parent role
+  const fetchParentChildren = async (currentUser) => {
+    if (!currentUser || currentUser.role !== 'parent') {
+      setParentChildren([]);
+      setSelectedChild(null);
+      return [];
+    }
+
+    try {
+      const res = await api.get('/students');
+      if (res.data && res.data.success && Array.isArray(res.data.data)) {
+        const kids = res.data.data;
+        setParentChildren(kids);
+
+        const savedChildId = await AsyncStorage.getItem(STORAGE_KEY_SELECTED_CHILD);
+        const matched = savedChildId ? kids.find(k => k._id === savedChildId) : null;
+        const active = matched || kids[0] || null;
+
+        setSelectedChild(active);
+        setStudent(active);
+        return kids;
+      }
+    } catch (err) {
+      console.warn('Could not load parent children:', err?.message);
+    }
+    return [];
+  };
+
+  const switchChild = async (child) => {
+    if (!child) return;
+    setSelectedChild(child);
+    setStudent(child);
+    if (child._id) {
+      await AsyncStorage.setItem(STORAGE_KEY_SELECTED_CHILD, child._id);
+    }
+  };
 
   // Initial authentication check on app mount
   useEffect(() => {
@@ -33,6 +74,11 @@ export const AuthProvider = ({ children }) => {
           setUser(parsedUser);
           setStudent(parsedUser.studentDetails || null);
 
+          // If parent, load children
+          if (parsedUser.role === 'parent') {
+            await fetchParentChildren(parsedUser);
+          }
+
           // Verify with backend silently
           try {
             const res = await api.get('/auth/me');
@@ -41,6 +87,10 @@ export const AuthProvider = ({ children }) => {
               setUser(freshUser);
               setStudent(freshUser.studentDetails || null);
               await AsyncStorage.setItem(STORAGE_KEY_USER, JSON.stringify(freshUser));
+
+              if (freshUser.role === 'parent') {
+                await fetchParentChildren(freshUser);
+              }
             }
           } catch (verifyErr) {
             console.warn('Could not re-verify token, using cached session:', verifyErr?.message);
@@ -62,17 +112,16 @@ export const AuthProvider = ({ children }) => {
       if (res.data && res.data.success) {
         const { token: receivedToken, user: receivedUser } = res.data;
 
-        // Verify that the user has student permissions or role
-        if (receivedUser.role !== 'student' && !receivedUser.studentDetails) {
-          throw new Error('This app is currently configured for Student accounts. Please log in with your Student credentials.');
-        }
-
         await AsyncStorage.setItem(STORAGE_KEY_TOKEN, receivedToken);
         await AsyncStorage.setItem(STORAGE_KEY_USER, JSON.stringify(receivedUser));
 
         setToken(receivedToken);
         setUser(receivedUser);
         setStudent(receivedUser.studentDetails || null);
+
+        if (receivedUser.role === 'parent') {
+          await fetchParentChildren(receivedUser);
+        }
 
         return { success: true, user: receivedUser };
       } else {
@@ -101,17 +150,16 @@ export const AuthProvider = ({ children }) => {
       if (res.data && res.data.success) {
         const { token: receivedToken, user: receivedUser } = res.data;
 
-        // Verify student permissions or role
-        if (receivedUser.role !== 'student' && !receivedUser.studentDetails) {
-          throw new Error('This mobile app is configured for Student accounts. Please sign in with your student Google account.');
-        }
-
         await AsyncStorage.setItem(STORAGE_KEY_TOKEN, receivedToken);
         await AsyncStorage.setItem(STORAGE_KEY_USER, JSON.stringify(receivedUser));
 
         setToken(receivedToken);
         setUser(receivedUser);
         setStudent(receivedUser.studentDetails || null);
+
+        if (receivedUser.role === 'parent') {
+          await fetchParentChildren(receivedUser);
+        }
 
         return { success: true, user: receivedUser };
       } else {
@@ -134,12 +182,15 @@ export const AuthProvider = ({ children }) => {
     try {
       await AsyncStorage.removeItem(STORAGE_KEY_TOKEN);
       await AsyncStorage.removeItem(STORAGE_KEY_USER);
+      await AsyncStorage.removeItem(STORAGE_KEY_SELECTED_CHILD);
     } catch (e) {
       console.warn('Error clearing credentials:', e);
     }
     setToken(null);
     setUser(null);
     setStudent(null);
+    setParentChildren([]);
+    setSelectedChild(null);
   };
 
   const refreshProfile = async () => {
@@ -150,6 +201,10 @@ export const AuthProvider = ({ children }) => {
         setUser(freshUser);
         setStudent(freshUser.studentDetails || null);
         await AsyncStorage.setItem(STORAGE_KEY_USER, JSON.stringify(freshUser));
+
+        if (freshUser.role === 'parent') {
+          await fetchParentChildren(freshUser);
+        }
         return freshUser;
       }
     } catch (err) {
@@ -163,14 +218,39 @@ export const AuthProvider = ({ children }) => {
     setCurrentHost(getHostUrl());
   };
 
+  // Helper flags
+  const role = user?.role || 'student';
+  const isStudent = role === 'student';
+  const isParent = role === 'parent';
+  const isTeacher = ['teacher', 'class_teacher'].includes(role);
+  const isAdmin = [
+    'school_admin',
+    'school_owner',
+    'principal',
+    'vice_principal',
+    'franchise_admin',
+    'super_admin'
+  ].includes(role);
+  const isStaff = !['student', 'parent'].includes(role);
+
   return (
     <AuthContext.Provider
       value={{
         user,
         student,
+        parentChildren,
+        selectedChild,
+        switchChild,
+        fetchParentChildren,
         token,
         loading,
         currentHost,
+        role,
+        isStudent,
+        isParent,
+        isTeacher,
+        isAdmin,
+        isStaff,
         login,
         googleLogin,
         logout,

@@ -25,6 +25,7 @@ import { toast } from 'react-toastify';
 import { StatCard, PageLoading } from '../../components/ui';
 import { formatCurrency } from '../../utils/dashboard';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
+import CustomReportBuilder from '../../components/reports/CustomReportBuilder';
 
 const reportCategories = [
   {
@@ -235,6 +236,7 @@ function countSnapshotRecords(data) {
 const Reports = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [mainTab, setMainTab] = useState('custom-builder');
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -422,7 +424,39 @@ const Reports = () => {
         </div>
       )}
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      {/* View Switcher: Custom Report Builder vs Standard Catalog */}
+      <div className="bg-white border border-slate-200 rounded-xl p-1.5 flex gap-2 max-w-md shadow-xs">
+        <button
+          type="button"
+          onClick={() => setMainTab('custom-builder')}
+          className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+            mainTab === 'custom-builder'
+              ? 'bg-primary-600 text-white shadow-xs'
+              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+          }`}
+        >
+          <FiFileText className="w-4 h-4" />
+          Advanced Report Builder
+        </button>
+        <button
+          type="button"
+          onClick={() => setMainTab('catalog')}
+          className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+            mainTab === 'catalog'
+              ? 'bg-primary-600 text-white shadow-xs'
+              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+          }`}
+        >
+          <FiList className="w-4 h-4" />
+          Standard Report Catalog
+        </button>
+      </div>
+
+      {mainTab === 'custom-builder' ? (
+        <CustomReportBuilder />
+      ) : (
+        <>
+          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-col gap-4 border-b border-slate-200 p-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className="text-base font-bold text-slate-900">Report library</h2>
@@ -613,6 +647,8 @@ const Reports = () => {
             </div>
           )}
         </section>
+      )}
+      </>
       )}
     </div>
   );

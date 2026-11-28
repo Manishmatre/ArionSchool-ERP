@@ -2,10 +2,19 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import Layout from '../../components/Layout';
-import { FiArrowLeft, FiCheckSquare, FiSquare, FiFileText, FiClipboard, FiList, FiPlus, FiTrash2, FiEdit3, FiCalendar } from 'react-icons/fi';
+import {
+  FiArrowLeft, FiCheckSquare, FiSquare, FiFileText, FiClipboard, FiList,
+  FiPlus, FiTrash2, FiEdit3, FiCalendar, FiUsers, FiUserCheck, FiCheckCircle
+} from 'react-icons/fi';
 import { getAllStudents, getStudentEnrolledCourses } from '../../api/studentApi';
 import { getAllFranchises } from '../../api/campusApi';
-import { getMarksheetTemplates, generateMarksheet, renderMarksheetPreview, getStudentExamResultsByCourse } from '../../api/marksheetApi';
+import {
+  getMarksheetTemplates,
+  generateMarksheet,
+  batchGenerateMarksheets,
+  renderMarksheetPreview,
+  getStudentExamResultsByCourse
+} from '../../api/marksheetApi';
 import { getTemplateAssets } from '../../api/templateAssetApi';
 import CustomFieldsForm from '../../components/template-editor/CustomFieldsForm';
 import { getCustomTextFields } from '../../components/template-editor/templateFieldUtils';
@@ -22,12 +31,15 @@ import {
   SelectField,
   Card,
   Badge,
+  TableWrapper,
   Table,
   TableHead,
   TableBody,
   TableRow,
   TableHeader,
   TableCell,
+  TableEmpty,
+  SearchInput,
   TextField,
 } from '../../components/ui';
 
@@ -36,7 +48,13 @@ const emptyMarkRow = () => ({ subject: '', totalMarks: 100, minMarks: 40, obtain
 const GenerateMarksheet = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+
+  // Mode: 'bulk' | 'single'
+  const [activeMode, setActiveMode] = useState('bulk');
   const [loading, setLoading] = useState(false);
+  const [bulkGenerating, setBulkGenerating] = useState(false);
+
+  // Core Data
   const [students, setStudents] = useState([]);
   const [templates, setTemplates] = useState([]);
   const [franchises, setFranchises] = useState([]);
@@ -44,6 +62,14 @@ const GenerateMarksheet = () => {
   const [filteredTemplates, setFilteredTemplates] = useState([]);
   const [franchiseFilter, setFranchiseFilter] = useState('');
 
+  // Bulk Generation Parameters
+  const [selectedStudentIds, setSelectedStudentIds] = useState([]);
+  const [bulkCourseId, setBulkCourseId] = useState('');
+  const [bulkSession, setBulkSession] = useState('2026 - 2027');
+  const [bulkIssueDate, setBulkIssueDate] = useState(new Date().toISOString().slice(0, 10));
+  const [bulkSearchTerm, setBulkSearchTerm] = useState('');
+
+  // Single Generation Parameters
   const [generationMode, setGenerationMode] = useState('manual');
   const [studentExams, setStudentExams] = useState([]);
   const [selectedExams, setSelectedExams] = useState([]);
@@ -57,7 +83,7 @@ const GenerateMarksheet = () => {
   const [formData, setFormData] = useState({
     studentId: '',
     courseId: '',
-    templateId: '',
+    templateId: 'default',
     issueDate: new Date().toISOString().slice(0, 10),
     marks: [emptyMarkRow()]
   });
@@ -150,6 +176,7 @@ const GenerateMarksheet = () => {
   }, [formData.templateId]);
 
   useEffect(() => {
+    if (activeMode !== 'single') return;
     setIsRenderingPreview(true);
     setPreviewRenderError('');
     let cancelled = false;
@@ -208,7 +235,7 @@ const GenerateMarksheet = () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [formData.studentId, formData.courseId, formData.templateId, formData.issueDate, formData.marks, customFieldValues, selectedStudent, selectedCourse, selectedSession]);
+  }, [activeMode, formData.studentId, formData.courseId, formData.templateId, formData.issueDate, formData.marks, customFieldValues, selectedStudent, selectedCourse, selectedSession]);
 
   useEffect(() => () => {
     if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
@@ -217,13 +244,13 @@ const GenerateMarksheet = () => {
   const fetchInitialData = async () => {
     setLoading(true);
     try {
-      const promises = [getAllStudents({ picker: true, limit: 100 }), getMarksheetTemplates()];
+      const promises = [getAllStudents({ limit: 200 }), getMarksheetTemplates()];
       if (user.role === 'super_admin') {
         promises.push(getAllFranchises());
       }
       const [studentsRes, templatesRes, franchisesRes] = await Promise.all(promises);
       setStudents(studentsRes.data || []);
-      setTemplates(templatesRes.data.data || []);
+      setTemplates(templatesRes.data?.data || templatesRes.data || []);
       if (franchisesRes) {
         setFranchises(franchisesRes.data || []);
       }
@@ -250,75 +277,171 @@ const GenerateMarksheet = () => {
       setStudentCourses((prev) => ({ ...prev, [studentId]: cachedEnrollments }));
       return;
     }
-
     try {
-      const enrolledRes = await getStudentEnrolledCourses(studentId);
-      setStudentCourses((prev) => ({ ...prev, [studentId]: enrolledRes.data || [] }));
+      const res = await getStudentEnrolledCourses(studentId);
+      setStudentCourses((prev) => ({ ...prev, [studentId]: res.data || [] }));
     } catch {
-      setStudentCourses((prev) => ({ ...prev, [studentId]: [] }));
+      toast.error('Failed to fetch student courses');
     }
   };
 
-  const updateMarksFromExams = (exams, selectedIds) => {
-    const selectedExamsData = exams.filter((exam) => selectedIds.includes(exam._id));
-    const marks = selectedExamsData.map((exam) => {
-      const max = exam.maxScore || exam.totalQuestions || 100;
-      return {
-        subject: exam.examTitle,
-        totalMarks: max,
-        minMarks: Math.round(max * 0.4),
-        obtainedMarks: Math.min(Number(exam.score) || 0, Number(max))
-      };
+  // Available unique courses across all students
+  const availableCourses = useMemo(() => {
+    const map = new Map();
+    students.forEach(s => {
+      if (s.enrolledCourses) {
+        s.enrolledCourses.forEach(e => {
+          if (e.course && e.course._id) {
+            map.set(e.course._id, e.course);
+          }
+        });
+      }
+      if (s.course && s.course._id) {
+        map.set(s.course._id, s.course);
+      }
     });
-    setFormData((prev) => ({ ...prev, marks: marks.length ? marks : [emptyMarkRow()] }));
+    return Array.from(map.values());
+  }, [students]);
+
+  // Bulk filtered students
+  const bulkFilteredStudents = useMemo(() => {
+    return students.filter(s => {
+      const searchLower = bulkSearchTerm.toLowerCase();
+      const firstName = s.personalInfo?.firstName?.toLowerCase() || '';
+      const lastName = s.personalInfo?.lastName?.toLowerCase() || '';
+      const stuId = s.studentId?.toLowerCase() || '';
+      const rollNo = s.rollNumber?.toLowerCase() || '';
+
+      const matchesSearch = firstName.includes(searchLower) ||
+        lastName.includes(searchLower) ||
+        stuId.includes(searchLower) ||
+        rollNo.includes(searchLower);
+
+      if (user.role === 'super_admin' && franchiseFilter) {
+        const studentFid = s.franchise?._id || s.franchise;
+        if (studentFid !== franchiseFilter) return false;
+      }
+
+      if (bulkCourseId) {
+        const hasCourse = s.enrolledCourses?.some(e => (e.course?._id || e.course) === bulkCourseId) ||
+          (s.course?._id || s.course) === bulkCourseId;
+        if (!hasCourse) return false;
+      }
+
+      return matchesSearch;
+    });
+  }, [students, bulkSearchTerm, franchiseFilter, bulkCourseId, user.role]);
+
+  // Bulk selection handlers
+  const handleToggleStudent = (id) => {
+    setSelectedStudentIds(prev =>
+      prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
+    );
   };
 
+  const handleSelectAll = () => {
+    const allIds = bulkFilteredStudents.map(s => s._id);
+    if (selectedStudentIds.length === allIds.length && allIds.length > 0) {
+      setSelectedStudentIds([]);
+    } else {
+      setSelectedStudentIds(allIds);
+    }
+  };
+
+  // Bulk Generate Action
+  const handleBulkGenerate = async () => {
+    if (selectedStudentIds.length === 0) {
+      toast.error('Please select at least one student');
+      return;
+    }
+
+    setBulkGenerating(true);
+    try {
+      await batchGenerateMarksheets({
+        studentIds: selectedStudentIds,
+        courseId: bulkCourseId || availableCourses[0]?._id,
+        session: bulkSession,
+        issueDate: bulkIssueDate,
+        templateId: 'default'
+      });
+      toast.success(`Generated marksheets for ${selectedStudentIds.length} students successfully!`);
+      const redirectPath = ['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role)
+        ? '/school/marksheets'
+        : '/admin/marksheets';
+      navigate(redirectPath);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Bulk marksheet generation failed');
+    } finally {
+      setBulkGenerating(false);
+    }
+  };
+
+  // Single submit
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    if (name === 'studentId') {
-      setGenerationMode('manual');
-      setStudentExams([]);
-      setSelectedExams([]);
-      setFormData((prev) => ({ ...prev, studentId: value, courseId: '', templateId: '' }));
-      return;
-    }
-    if (name === 'courseId') {
-      setGenerationMode('manual');
-      setStudentExams([]);
-      setSelectedExams([]);
-      setFormData((prev) => ({ ...prev, courseId: value, templateId: '' }));
-      return;
-    }
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+      ...(name === 'studentId' ? { courseId: '', templateId: 'default', marks: [emptyMarkRow()] } : {}),
+      ...(name === 'courseId' ? { templateId: 'default' } : {})
+    }));
   };
 
-  const switchToExamMode = () => {
-    setGenerationMode('exam');
-    if (studentExams.length > 0) {
-      const allIds = studentExams.map((e) => e._id);
-      setSelectedExams(allIds);
-      updateMarksFromExams(studentExams, allIds);
+  const handleMarkChange = (index, field, value) => {
+    const updated = [...formData.marks];
+    if (field === 'subject') {
+      updated[index][field] = value;
     } else {
-      setSelectedExams([]);
-      setFormData((prev) => ({ ...prev, marks: [emptyMarkRow()] }));
+      const num = Number(value);
+      updated[index][field] = Number.isNaN(num) ? 0 : Math.max(0, num);
     }
+    setFormData((prev) => ({ ...prev, marks: updated }));
+  };
+
+  const addMarkRow = () => {
+    setFormData((prev) => ({ ...prev, marks: [...prev.marks, emptyMarkRow()] }));
+  };
+
+  const removeMarkRow = (index) => {
+    if (formData.marks.length === 1) {
+      toast.error('At least one subject mark row is required');
+      return;
+    }
+    setFormData((prev) => ({ ...prev, marks: prev.marks.filter((_, i) => i !== index) }));
   };
 
   const switchToManualMode = () => {
     setGenerationMode('manual');
-    setSelectedExams([]);
-    setFormData((prev) => ({
-      ...prev,
-      marks: prev.marks.length ? prev.marks : [emptyMarkRow()]
+    if (formData.marks.length === 0) {
+      setFormData((prev) => ({ ...prev, marks: [emptyMarkRow()] }));
+    }
+  };
+
+  const switchToExamMode = () => {
+    setGenerationMode('exam');
+    if (selectedExams.length > 0) {
+      populateMarksFromExams(selectedExams);
+    }
+  };
+
+  const populateMarksFromExams = (examIds) => {
+    const chosen = studentExams.filter((e) => examIds.includes(e._id));
+    if (chosen.length === 0) return;
+    const newMarks = chosen.map((e) => ({
+      subject: e.examTitle || 'Exam Subject',
+      totalMarks: e.totalMarks || 100,
+      minMarks: e.passingMarks || Math.round((e.totalMarks || 100) * 0.4),
+      obtainedMarks: e.obtainedMarks || 0
     }));
+    setFormData((prev) => ({ ...prev, marks: newMarks }));
   };
 
   const toggleExamSelection = (examId) => {
-    const newSelected = selectedExams.includes(examId)
+    const updated = selectedExams.includes(examId)
       ? selectedExams.filter((id) => id !== examId)
       : [...selectedExams, examId];
-    setSelectedExams(newSelected);
-    updateMarksFromExams(studentExams, newSelected);
+    setSelectedExams(updated);
+    populateMarksFromExams(updated);
   };
 
   const selectAllExams = () => {
@@ -328,64 +451,28 @@ const GenerateMarksheet = () => {
     } else {
       const allIds = studentExams.map((e) => e._id);
       setSelectedExams(allIds);
-      updateMarksFromExams(studentExams, allIds);
+      populateMarksFromExams(allIds);
     }
-  };
-
-  const handleMarkChange = (index, field, value) => {
-    setFormData((prev) => ({
-      ...prev,
-      marks: prev.marks.map((mark, markIndex) => {
-        if (markIndex !== index) return mark;
-        if (field === 'subject') return { ...mark, subject: value };
-        const enteredValue = Math.max(0, Number(value) || 0);
-        if (field === 'totalMarks') {
-          return { ...mark, totalMarks: enteredValue, minMarks: Math.round(enteredValue * 0.4), obtainedMarks: Math.min(Number(mark.obtainedMarks) || 0, enteredValue) };
-        }
-        if (field === 'minMarks') {
-          return { ...mark, minMarks: enteredValue };
-        }
-        return { ...mark, obtainedMarks: Math.min(enteredValue, Number(mark.totalMarks) || 0) };
-      })
-    }));
-  };
-
-  const addMarkRow = () => {
-    setFormData((prev) => ({ ...prev, marks: [...prev.marks, emptyMarkRow()] }));
-  };
-
-  const removeMarkRow = (index) => {
-    if (formData.marks.length <= 1) {
-      toast.error('At least one subject row is required');
-      return;
-    }
-    setFormData((prev) => ({
-      ...prev,
-      marks: prev.marks.filter((_, i) => i !== index)
-    }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.studentId || !formData.courseId || !formData.templateId) {
-      toast.error('Please select a student, course, and template');
+    if (!formData.studentId || !formData.courseId) {
+      toast.error('Please select student and course');
       return;
     }
 
-    const validMarks = formData.marks.filter((m) => m.subject?.trim());
+    const validMarks = formData.marks.filter((m) => m.subject.trim());
     if (validMarks.length === 0) {
-      toast.error('Please add at least one subject with marks');
+      toast.error('Please enter at least one subject with marks');
       return;
     }
 
-    if (generationMode === 'exam' && selectedExams.length === 0) {
-      toast.error('Please select at least one exam, or switch to manual entry');
-      return;
-    }
-
-    for (const field of customFields) {
+    for (let i = 0; i < customFields.length; i += 1) {
+      const field = customFields[i];
       if (!customFieldValues[field.fieldName]?.trim()) {
-        toast.error(`Please fill in custom field: ${field.label || field.fieldName}`);
+        const label = customFields.length > 1 ? `custom text field ${i + 1}` : 'value to print';
+        toast.error(`Please enter ${label}`);
         return;
       }
     }
@@ -394,15 +481,16 @@ const GenerateMarksheet = () => {
     try {
       await generateMarksheet(formData.studentId, {
         courseId: formData.courseId,
-        templateId: formData.templateId,
-        session: selectedSession,
-        issueDate: formData.issueDate,
+        templateId: formData.templateId || 'default',
         marks: validMarks,
-        customFieldValues,
-        selectedExams: generationMode === 'exam' ? selectedExams : []
+        issueDate: formData.issueDate,
+        customFieldValues
       });
       toast.success('Marksheet generated successfully!');
-      navigate('/admin/marksheet-templates');
+      const redirectPath = ['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role)
+        ? '/school/marksheets'
+        : '/admin/marksheets';
+      navigate(redirectPath);
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to generate marksheet');
     } finally {
@@ -410,375 +498,586 @@ const GenerateMarksheet = () => {
     }
   };
 
-  const filteredStudents = students.filter((student) => {
-    if (user.role === 'super_admin' && franchiseFilter) {
-      return student.franchise?._id === franchiseFilter;
-    }
-    return true;
-  });
-
-  const totalMarks = formData.marks.reduce((acc, mark) => acc + (Number(mark.totalMarks) || 0), 0);
-  const totalMinMarks = formData.marks.reduce((acc, mark) => acc + (mark.minMarks != null ? Number(mark.minMarks) : Math.round((Number(mark.totalMarks) || 100) * 0.4)), 0);
-  const totalObtained = formData.marks.reduce((acc, mark) => acc + (Number(mark.obtainedMarks) || 0), 0);
+  const totalMarks = formData.marks.reduce((sum, m) => sum + (Number(m.totalMarks) || 0), 0);
+  const totalMinMarks = formData.marks.reduce((sum, m) => sum + (Number(m.minMarks) || 0), 0);
+  const totalObtained = formData.marks.reduce((sum, m) => sum + (Number(m.obtainedMarks) || 0), 0);
   const percentage = totalMarks > 0 ? ((totalObtained / totalMarks) * 100).toFixed(2) : 0;
+  const canSubmit = formData.studentId && formData.courseId && formData.marks.some((m) => m.subject.trim());
 
-  const canSubmit =
-    formData.studentId &&
-    formData.courseId &&
-    formData.templateId &&
-    formData.marks.some((m) => m.subject?.trim()) &&
-    (generationMode === 'manual' || selectedExams.length > 0);
+  const backTo = ['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role)
+    ? '/school/marksheets'
+    : '/admin/marksheets';
 
   if (loading && students.length === 0) {
     return (
       <Layout>
-        <PageHeader
-          title="Generate Marksheet"
-          subtitle="Create a marksheet manually or from exam results"
-          icon={FiFileText}
-        />
-        <PageLoading message="Loading students and templates..." />
+        <PageHeader title="Generate Student Marksheet" subtitle="Create official academic marksheets" icon={FiFileText} />
+        <PageLoading message="Loading students and classes..." />
       </Layout>
     );
   }
 
   return (
     <Layout>
-      <PageHeader
-        title="Generate Marksheet"
-        subtitle="Create a marksheet manually or from exam results — supports Hindi/English custom fields"
-        icon={FiFileText}
-        actions={(
-          <Button variant="secondary" icon={FiArrowLeft} onClick={() => navigate('/admin/marksheet-templates')}>
-            Back to Management
-          </Button>
-        )}
-      />
-
-      <form onSubmit={handleSubmit}>
-        <FormPageLayout
-          footer={(
-            <Button type="submit" loading={loading} disabled={loading || !canSubmit}>
-              {loading ? 'Generating...' : 'Generate Marksheet'}
+      <div className="space-y-5">
+        <PageHeader
+          title="Issue Student Marksheets"
+          subtitle="Generate high-definition academic grade cards using your school's official default template design."
+          icon={FiFileText}
+          actions={(
+            <Button variant="secondary" icon={FiArrowLeft} onClick={() => navigate(backTo)}>
+              Back to Management
             </Button>
           )}
-        >
-          <FormSection title="Marksheet Details" icon={FiClipboard}>
-            <FormGrid cols={2}>
-              {user.role === 'super_admin' && (
+        />
+
+        {/* Mode Selector Tabs */}
+        <div className="bg-white border border-slate-200 rounded-xl p-1.5 flex gap-2 max-w-md shadow-xs">
+          <button
+            type="button"
+            onClick={() => setActiveMode('bulk')}
+            className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+              activeMode === 'bulk'
+                ? 'bg-primary-600 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+            }`}
+          >
+            <FiUsers className="w-4 h-4" />
+            Bulk Class Marksheets
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveMode('single')}
+            className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+              activeMode === 'single'
+                ? 'bg-primary-600 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+            }`}
+          >
+            <FiUserCheck className="w-4 h-4" />
+            Single Student Marksheet
+          </button>
+        </div>
+
+        {activeMode === 'bulk' ? (
+          /* BULK CLASS MARKSHEET MODE */
+          <div className="space-y-4">
+            <Card className="p-4 sm:p-5 border-slate-200 bg-white">
+              <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+                {user.role === 'super_admin' && (
+                  <SelectField
+                    label="School Campus"
+                    value={franchiseFilter}
+                    onChange={(e) => setFranchiseFilter(e.target.value)}
+                  >
+                    <option value="">All Campuses</option>
+                    {franchises.map((f) => (
+                      <option key={f._id} value={f._id}>{f.name}</option>
+                    ))}
+                  </SelectField>
+                )}
+
                 <SelectField
-                  label="Filter by Campus"
-                  value={franchiseFilter}
-                  onChange={(e) => setFranchiseFilter(e.target.value)}
+                  label="Target Class / Course"
+                  value={bulkCourseId}
+                  onChange={(e) => setBulkCourseId(e.target.value)}
                 >
-                  <option value="">All Campuses</option>
-                  {franchises.map((f) => (
-                    <option key={f._id} value={f._id}>{f.name}</option>
+                  <option value="">All Classes / Courses</option>
+                  {availableCourses.map((c) => (
+                    <option key={c._id} value={c._id}>{c.title || c.name}</option>
                   ))}
                 </SelectField>
-              )}
-              <SelectField
-                label="Student *"
-                name="studentId"
-                value={formData.studentId}
-                onChange={handleInputChange}
-                required
-                className={['school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role) ? 'md:col-span-2' : ''}
-              >
-                <option value="">Select a Student</option>
-                {filteredStudents.map((s) => (
-                  <option key={s._id} value={s._id}>
-                    {s.personalInfo?.firstName} {s.personalInfo?.lastName} ({s.studentId})
-                  </option>
-                ))}
-              </SelectField>
-            </FormGrid>
 
-            <SelectField
-              label="Course *"
-              name="courseId"
-              value={formData.courseId}
-              onChange={handleInputChange}
-              required
-              disabled={!formData.studentId}
-              className="mt-4"
-            >
-              <option value="">Select a Course</option>
-              {(studentCourses[formData.studentId] || []).map((e) => (
-                <option key={e.course?._id} value={e.course?._id}>{e.course?.title}</option>
-              ))}
-            </SelectField>
+                <TextField
+                  label="Academic Session"
+                  value={bulkSession}
+                  onChange={(e) => setBulkSession(e.target.value)}
+                  placeholder="e.g. 2026 - 2027"
+                />
 
-            <SelectField
-              label="Template *"
-              name="templateId"
-              value={formData.templateId}
-              onChange={handleInputChange}
-              required
-              disabled={!formData.courseId}
-              className="mt-4"
-            >
-              <option value="">Select a Template</option>
-              <option value="default">⭐ Official Default Marksheet Template (Automatically matched to student branch)</option>
-              {filteredTemplates.map((t) => (
-                <option key={t._id} value={t._id}>
-                  {t.name} ({t.courseType}) - {t.targetType === 'main_branch' ? 'Main Branch' : 'Franchise'}
-                </option>
-              ))}
-            </SelectField>
-
-            <div className="mt-4">
-              <label htmlFor="marksheet-issue-date" className="block text-sm font-medium text-slate-700 mb-1">
-                Marksheet Date *
-              </label>
-              <div className="relative">
-                <FiCalendar className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  id="marksheet-issue-date"
+                <TextField
+                  label="Marksheet Date"
                   type="date"
-                  name="issueDate"
-                  value={formData.issueDate}
-                  onChange={handleInputChange}
-                  required
-                  className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-3 text-slate-800 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100"
+                  value={bulkIssueDate}
+                  onChange={(e) => setBulkIssueDate(e.target.value)}
                 />
-              </div>
-              <p className="mt-1 text-xs text-slate-500">Choose an earlier date when issuing a back-dated marksheet.</p>
-            </div>
 
-            {selectedTemplate && (
-              <div className="mt-4">
-                <CustomFieldsForm
-                  template={selectedTemplate}
-                  values={customFieldValues}
-                  onChange={setCustomFieldValues}
-                  documentType="marksheet"
-                />
-              </div>
-            )}
-          </FormSection>
-
-          {formData.courseId && (
-            <FormSection
-              title="Marks Entry"
-              subtitle="Enter marks manually or pull from completed exams"
-              icon={FiList}
-            >
-              <div className="flex flex-wrap gap-2 mb-4">
-                <Button
-                  type="button"
-                  variant={generationMode === 'manual' ? 'primary' : 'secondary'}
-                  icon={FiEdit3}
-                  onClick={switchToManualMode}
-                >
-                  Manual Entry
-                </Button>
-                <Button
-                  type="button"
-                  variant={generationMode === 'exam' ? 'primary' : 'secondary'}
-                  icon={FiList}
-                  onClick={switchToExamMode}
-                  disabled={studentExams.length === 0}
-                >
-                  From Exams {studentExams.length > 0 ? `(${studentExams.length})` : ''}
-                </Button>
+                <div className="flex flex-col">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Quick Search</label>
+                  <SearchInput
+                    placeholder="Search by student name or roll..."
+                    value={bulkSearchTerm}
+                    onChange={(e) => setBulkSearchTerm(e.target.value)}
+                  />
+                </div>
               </div>
 
-              {generationMode === 'exam' && studentExams.length > 0 && (
-                <>
-                  <div className="flex justify-end mb-4">
-                    <Button type="button" variant="ghost" className="text-sm" onClick={selectAllExams}>
-                      {selectedExams.length === studentExams.length ? 'Deselect All' : 'Select All'}
-                    </Button>
-                  </div>
-                  <div className="space-y-3 mb-6">
-                    {studentExams.map((exam) => {
-                      const isSelected = selectedExams.includes(exam._id);
-                      return (
-                        <Card
-                          key={exam._id}
-                          hover
-                          className={`cursor-pointer transition-all ${isSelected ? 'ring-2 ring-primary-500 bg-primary-50/50' : ''
-                            }`}
-                          onClick={() => toggleExamSelection(exam._id)}
-                        >
-                          <div className="flex items-center justify-between gap-4">
-                            <div className="flex items-center gap-3 min-w-0">
-                              {isSelected ? (
-                                <FiCheckSquare className="text-primary-600 w-5 h-5 flex-shrink-0" />
-                              ) : (
-                                <FiSquare className="text-slate-400 w-5 h-5 flex-shrink-0" />
-                              )}
-                              <div className="min-w-0">
-                                <p className="font-medium text-slate-800 truncate">{exam.examTitle}</p>
-                                <p className="text-sm text-slate-500">
-                                  Completed: {new Date(exam.completedAt).toLocaleDateString()}
-                                </p>
-                              </div>
-                            </div>
-                            <div className="text-right flex-shrink-0">
-                              <p className="font-semibold text-slate-800">
-                                {exam.score}/{exam.maxScore || exam.totalQuestions}
-                              </p>
-                              <Badge variant={exam.isPassed ? 'success' : 'danger'}>
-                                {exam.isPassed ? 'Passed' : 'Failed'}
-                              </Badge>
-                            </div>
-                          </div>
-                        </Card>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
+              {/* Action Ribbon */}
+              <div className="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-bold text-slate-700">
+                    Showing <span className="text-primary-600">{bulkFilteredStudents.length}</span> students
+                  </span>
+                  {selectedStudentIds.length > 0 && (
+                    <Badge variant="success" className="px-2.5 py-1 text-xs font-bold">
+                      <FiCheckCircle className="w-3.5 h-3.5 mr-1 inline" />
+                      {selectedStudentIds.length} Students Selected for Generation
+                    </Badge>
+                  )}
+                </div>
 
-              {generationMode === 'manual' && (
-                <Card className="bg-primary-50/40 border border-primary-100 mb-4" padded>
-                  <p className="text-sm text-primary-800">
-                    Enter subject names and marks manually. No exam is required. You can type subject names in Hindi or English.
-                  </p>
-                </Card>
-              )}
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleSelectAll}
+                  >
+                    {selectedStudentIds.length === bulkFilteredStudents.length && bulkFilteredStudents.length > 0
+                      ? 'Deselect All'
+                      : 'Select All Filtered'}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    icon={FiFileText}
+                    loading={bulkGenerating}
+                    disabled={bulkGenerating || selectedStudentIds.length === 0}
+                    onClick={handleBulkGenerate}
+                  >
+                    {bulkGenerating
+                      ? 'Generating Marksheets...'
+                      : `Bulk Generate Marksheets (${selectedStudentIds.length})`}
+                  </Button>
+                </div>
+              </div>
+            </Card>
 
-              {generationMode === 'exam' && studentExams.length === 0 && (
-                <Card className="bg-warning-50 border border-warning-200 mb-4" padded>
-                  <p className="text-sm font-medium text-warning-800">No exams found for this student in the selected course.</p>
-                  <p className="text-sm text-warning-700 mt-1">Use <strong>Manual Entry</strong> to generate a marksheet without exams.</p>
-                </Card>
-              )}
-
-              <div className="overflow-x-auto rounded-lg border border-slate-200">
+            {/* Students Table */}
+            <Card className="border-slate-200 overflow-hidden bg-white">
+              <TableWrapper>
                 <Table>
                   <TableHead>
                     <TableRow>
-                      <TableHeader className="w-16 text-center">SR. NO.</TableHeader>
-                      <TableHeader>SUBJECT</TableHeader>
-                      <TableHeader className="text-center w-24">MAX.</TableHeader>
-                      <TableHeader className="text-center w-24">MIN.</TableHeader>
-                      <TableHeader className="text-center w-40 whitespace-nowrap">OBTAINED MARKS</TableHeader>
-                      {generationMode === 'manual' && <TableHeader className="w-16" />}
+                      <TableHeader className="w-12 text-center">
+                        <button
+                          type="button"
+                          onClick={handleSelectAll}
+                          className="p-1 hover:text-primary-600"
+                        >
+                          {selectedStudentIds.length > 0 && selectedStudentIds.length === bulkFilteredStudents.length ? (
+                            <FiCheckSquare className="w-4 h-4 text-primary-600" />
+                          ) : (
+                            <FiSquare className="w-4 h-4 text-slate-400" />
+                          )}
+                        </button>
+                      </TableHeader>
+                      <TableHeader>Student Name</TableHeader>
+                      <TableHeader>Student ID / Roll No</TableHeader>
+                      <TableHeader>Class / Stream</TableHeader>
+                      <TableHeader>Father / Guardian</TableHeader>
+                      <TableHeader>Contact</TableHeader>
+                      <TableHeader className="text-right">Action</TableHeader>
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {formData.marks.map((mark, index) => {
-                      const minScore = mark.minMarks != null ? mark.minMarks : Math.round((Number(mark.totalMarks) || 100) * 0.4);
-                      return (
-                        <TableRow key={index}>
-                          <TableCell className="text-center font-medium text-slate-500">
-                            {index + 1}
-                          </TableCell>
-                          <TableCell>
-                            {generationMode === 'manual' ? (
-                              <TextField
-                                value={mark.subject}
-                                onChange={(e) => handleMarkChange(index, 'subject', e.target.value)}
-                                placeholder="Subject name (Hindi / English)"
-                                className="min-w-[200px]"
-                              />
-                            ) : (
-                              mark.subject || '—'
-                            )}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {generationMode === 'manual' ? (
-                              <TextField
-                                type="number"
-                                min="0"
-                                value={mark.totalMarks}
-                                onChange={(e) => handleMarkChange(index, 'totalMarks', e.target.value)}
-                                className="w-24 mx-auto text-center"
-                              />
-                            ) : (
-                              mark.totalMarks
-                            )}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {generationMode === 'manual' ? (
-                              <TextField
-                                type="number"
-                                min="0"
-                                value={mark.minMarks != null ? mark.minMarks : minScore}
-                                onChange={(e) => handleMarkChange(index, 'minMarks', e.target.value)}
-                                className="w-24 mx-auto text-center"
-                              />
-                            ) : (
-                              minScore
-                            )}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {generationMode === 'manual' ? (
-                              <TextField
-                                type="number"
-                                min="0"
-                                max={mark.totalMarks}
-                                value={mark.obtainedMarks}
-                                onChange={(e) => handleMarkChange(index, 'obtainedMarks', e.target.value)}
-                                className="w-24 mx-auto text-center"
-                              />
-                            ) : (
-                              mark.obtainedMarks
-                            )}
-                          </TableCell>
-                          {generationMode === 'manual' && (
-                            <TableCell>
-                              <Button
+                    {bulkFilteredStudents.length === 0 ? (
+                      <TableEmpty
+                        colSpan={7}
+                        title="No students found"
+                        message="Try adjusting your class filter or search criteria."
+                      />
+                    ) : (
+                      bulkFilteredStudents.map((student) => {
+                        const isSelected = selectedStudentIds.includes(student._id);
+                        const courseName = student.enrolledCourses?.[0]?.course?.title ||
+                          student.course?.title ||
+                          student.academicInfo?.className ||
+                          'Enrolled';
+
+                        return (
+                          <TableRow
+                            key={student._id}
+                            className={`cursor-pointer transition-colors ${isSelected ? 'bg-primary-50/40' : 'hover:bg-slate-50'}`}
+                            onClick={() => handleToggleStudent(student._id)}
+                          >
+                            <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
+                              <button
                                 type="button"
-                                variant="ghost"
-                                className="text-danger-600 hover:text-danger-700 p-1"
-                                onClick={() => removeMarkRow(index)}
-                                aria-label="Remove row"
+                                onClick={() => handleToggleStudent(student._id)}
+                                className="p-1"
                               >
-                                <FiTrash2 />
+                                {isSelected ? (
+                                  <FiCheckSquare className="w-4 h-4 text-primary-600" />
+                                ) : (
+                                  <FiSquare className="w-4 h-4 text-slate-300" />
+                                )}
+                              </button>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-3">
+                                <div className="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center font-bold text-slate-600 text-xs">
+                                  {student.user?.profilePicture ? (
+                                    <img src={student.user.profilePicture} alt="" className="w-full h-full object-cover" />
+                                  ) : (
+                                    `${student.personalInfo?.firstName?.[0] || 'S'}`
+                                  )}
+                                </div>
+                                <div>
+                                  <p className="font-semibold text-slate-900 text-xs">
+                                    {student.personalInfo?.firstName} {student.personalInfo?.lastName}
+                                  </p>
+                                  <p className="text-[11px] text-slate-500">
+                                    {student.personalInfo?.gender || 'Student'}
+                                  </p>
+                                </div>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <p className="font-mono text-xs font-semibold text-slate-800">{student.studentId}</p>
+                              {student.rollNumber && (
+                                <p className="text-[11px] text-slate-500">Roll: {student.rollNumber}</p>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="text-xs">
+                                {courseName}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-xs text-slate-700">
+                              {student.parentInfo?.fatherName || student.parentInfo?.guardianName || '—'}
+                            </TableCell>
+                            <TableCell className="text-xs text-slate-600">
+                              {student.personalInfo?.phone || student.parentInfo?.phone || '—'}
+                            </TableCell>
+                            <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                              <Button
+                                size="xs"
+                                variant={isSelected ? 'outline' : 'primary'}
+                                onClick={() => handleToggleStudent(student._id)}
+                              >
+                                {isSelected ? 'Selected' : 'Select'}
                               </Button>
                             </TableCell>
-                          )}
-                        </TableRow>
-                      );
-                    })}
-                    <TableRow className="bg-slate-50 font-semibold">
-                      <TableCell className="text-center"></TableCell>
-                      <TableCell>TOTAL</TableCell>
-                      <TableCell className="text-center">{totalMarks}</TableCell>
-                      <TableCell className="text-center">{totalMinMarks}</TableCell>
-                      <TableCell className="text-center">{totalObtained}</TableCell>
-                      {generationMode === 'manual' && <TableCell />}
-                    </TableRow>
-                    <TableRow className="bg-slate-100 font-bold">
-                      <TableCell colSpan={2}>Percentage</TableCell>
-                      <TableCell className="text-center" colSpan={generationMode === 'manual' ? 4 : 3}>
-                        <Badge variant="primary">{percentage}%</Badge>
-                      </TableCell>
-                    </TableRow>
+                          </TableRow>
+                        );
+                      })
+                    )}
                   </TableBody>
                 </Table>
-              </div>
-
-              {generationMode === 'manual' && (
-                <div className="mt-3">
-                  <Button type="button" variant="secondary" icon={FiPlus} onClick={addMarkRow}>
-                    Add Subject Row
-                  </Button>
-                </div>
+              </TableWrapper>
+            </Card>
+          </div>
+        ) : (
+          /* SINGLE STUDENT MANUAL MODE WITH LIVE PREVIEW */
+          <form onSubmit={handleSubmit}>
+            <FormPageLayout
+              footer={(
+                <Button type="submit" loading={loading} disabled={loading || !canSubmit} icon={FiFileText}>
+                  {loading ? 'Generating Marksheet...' : 'Generate Single Marksheet'}
+                </Button>
               )}
-            </FormSection>
-          )}
+            >
+              <FormSection title="Student & Academic Details" icon={FiClipboard}>
+                <FormGrid cols={2}>
+                  {user.role === 'super_admin' && (
+                    <SelectField
+                      label="School Campus"
+                      value={franchiseFilter}
+                      onChange={(e) => setFranchiseFilter(e.target.value)}
+                    >
+                      <option value="">All Campuses</option>
+                      {franchises.map((f) => (
+                        <option key={f._id} value={f._id}>{f.name}</option>
+                      ))}
+                    </SelectField>
+                  )}
+                  <SelectField
+                    label="Select Student *"
+                    name="studentId"
+                    value={formData.studentId}
+                    onChange={handleInputChange}
+                    required
+                    className={['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role) ? 'md:col-span-2' : ''}
+                  >
+                    <option value="">Select a Student</option>
+                    {students.map((s) => (
+                      <option key={s._id} value={s._id}>
+                        {s.personalInfo?.firstName} {s.personalInfo?.lastName} ({s.studentId})
+                      </option>
+                    ))}
+                  </SelectField>
+                </FormGrid>
 
-          <FormSection title="Live A4 Print Preview" subtitle="Updates as you select the student and edit marks" icon={FiFileText}>
-            <MarksheetLivePreview
-              student={selectedStudent}
-              course={selectedCourse}
-              template={selectedTemplate}
-              marks={formData.marks}
-              issueDate={formData.issueDate}
-              assets={previewAssets}
-              renderedImageUrl={renderedPreviewUrl}
-              serverRendered
-              isRendering={isRenderingPreview}
-              renderError={previewRenderError}
-            />
-          </FormSection>
-        </FormPageLayout>
-      </form>
+                <SelectField
+                  label="Enrolled Course / Class *"
+                  name="courseId"
+                  value={formData.courseId}
+                  onChange={handleInputChange}
+                  required
+                  disabled={!formData.studentId}
+                  className="mt-4"
+                >
+                  <option value="">Select a Course</option>
+                  {(studentCourses[formData.studentId] || []).map((e) => (
+                    <option key={e.course?._id} value={e.course?._id}>{e.course?.title}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Marksheet Design *"
+                  name="templateId"
+                  value={formData.templateId}
+                  onChange={handleInputChange}
+                  required
+                  disabled={!formData.courseId}
+                  className="mt-4"
+                >
+                  <option value="default">⭐ Official School Default Marksheet Design (Dual Front &amp; Back)</option>
+                  {filteredTemplates.map((t) => (
+                    <option key={t._id} value={t._id}>
+                      {t.name} ({t.courseType}) - {t.targetType === 'main_branch' ? 'Main Campus' : 'Branch Campus'}
+                    </option>
+                  ))}
+                </SelectField>
+
+                <div className="mt-4">
+                  <label htmlFor="marksheet-issue-date" className="block text-sm font-medium text-slate-700 mb-1">
+                    Issue Date *
+                  </label>
+                  <div className="relative">
+                    <FiCalendar className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                      id="marksheet-issue-date"
+                      type="date"
+                      name="issueDate"
+                      value={formData.issueDate}
+                      onChange={handleInputChange}
+                      required
+                      className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-3 text-slate-800 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100"
+                    />
+                  </div>
+                </div>
+
+                {selectedTemplate && (
+                  <div className="mt-4">
+                    <CustomFieldsForm
+                      template={selectedTemplate}
+                      values={customFieldValues}
+                      onChange={setCustomFieldValues}
+                      documentType="marksheet"
+                    />
+                  </div>
+                )}
+              </FormSection>
+
+              {formData.courseId && (
+                <FormSection
+                  title="Marks Entry"
+                  subtitle="Enter marks manually or pull directly from completed online exams"
+                  icon={FiList}
+                >
+                  <div className="flex flex-wrap gap-2 mb-4">
+                    <Button
+                      type="button"
+                      variant={generationMode === 'manual' ? 'primary' : 'secondary'}
+                      icon={FiEdit3}
+                      onClick={switchToManualMode}
+                    >
+                      Manual Entry
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={generationMode === 'exam' ? 'primary' : 'secondary'}
+                      icon={FiList}
+                      onClick={switchToExamMode}
+                      disabled={studentExams.length === 0}
+                    >
+                      From Exams {studentExams.length > 0 ? `(${studentExams.length})` : ''}
+                    </Button>
+                  </div>
+
+                  {generationMode === 'exam' && studentExams.length > 0 && (
+                    <>
+                      <div className="flex justify-end mb-4">
+                        <Button type="button" variant="ghost" className="text-sm" onClick={selectAllExams}>
+                          {selectedExams.length === studentExams.length ? 'Deselect All' : 'Select All'}
+                        </Button>
+                      </div>
+                      <div className="space-y-3 mb-6">
+                        {studentExams.map((exam) => {
+                          const isSelected = selectedExams.includes(exam._id);
+                          return (
+                            <Card
+                              key={exam._id}
+                              hover
+                              className={`cursor-pointer transition-all ${isSelected ? 'ring-2 ring-primary-500 bg-primary-50/50' : ''}`}
+                              onClick={() => toggleExamSelection(exam._id)}
+                            >
+                              <div className="flex items-center justify-between gap-4">
+                                <div className="flex items-center gap-3 min-w-0">
+                                  {isSelected ? (
+                                    <FiCheckSquare className="text-primary-600 w-5 h-5 flex-shrink-0" />
+                                  ) : (
+                                    <FiSquare className="text-slate-400 w-5 h-5 flex-shrink-0" />
+                                  )}
+                                  <div className="min-w-0">
+                                    <p className="font-medium text-slate-800 truncate">{exam.examTitle}</p>
+                                    <p className="text-sm text-slate-500">
+                                      Completed: {new Date(exam.completedAt).toLocaleDateString()}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="text-right flex-shrink-0">
+                                  <p className="font-semibold text-slate-800">
+                                    {exam.obtainedMarks} / {exam.totalMarks}
+                                  </p>
+                                  <Badge variant={exam.percentage >= 40 ? 'success' : 'danger'}>
+                                    {exam.percentage}%
+                                  </Badge>
+                                </div>
+                              </div>
+                            </Card>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
+
+                  <div className="overflow-x-auto rounded-lg border border-slate-200">
+                    <Table>
+                      <TableHead>
+                        <TableRow>
+                          <TableHeader className="w-12 text-center">#</TableHeader>
+                          <TableHeader>Subject Name</TableHeader>
+                          <TableHeader className="w-32 text-center">Total Marks</TableHeader>
+                          <TableHeader className="w-32 text-center">Min Passing</TableHeader>
+                          <TableHeader className="w-32 text-center">Obtained Marks</TableHeader>
+                          {generationMode === 'manual' && <TableHeader className="w-16" />}
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        {formData.marks.map((mark, index) => {
+                          const minScore = mark.minMarks != null ? mark.minMarks : Math.round((mark.totalMarks || 100) * 0.4);
+                          return (
+                            <TableRow key={index}>
+                              <TableCell className="text-center font-medium text-slate-500">{index + 1}</TableCell>
+                              <TableCell>
+                                {generationMode === 'manual' ? (
+                                  <TextField
+                                    placeholder="e.g. Mathematics, Science"
+                                    value={mark.subject}
+                                    onChange={(e) => handleMarkChange(index, 'subject', e.target.value)}
+                                    className="min-w-[180px]"
+                                  />
+                                ) : (
+                                  <span className="font-medium text-slate-800">{mark.subject}</span>
+                                )}
+                              </TableCell>
+                              <TableCell className="text-center">
+                                {generationMode === 'manual' ? (
+                                  <TextField
+                                    type="number"
+                                    min="1"
+                                    value={mark.totalMarks}
+                                    onChange={(e) => handleMarkChange(index, 'totalMarks', e.target.value)}
+                                    className="w-24 mx-auto text-center"
+                                  />
+                                ) : (
+                                  mark.totalMarks
+                                )}
+                              </TableCell>
+                              <TableCell className="text-center">
+                                {generationMode === 'manual' ? (
+                                  <TextField
+                                    type="number"
+                                    min="0"
+                                    max={mark.totalMarks}
+                                    value={mark.minMarks != null ? mark.minMarks : minScore}
+                                    onChange={(e) => handleMarkChange(index, 'minMarks', e.target.value)}
+                                    className="w-24 mx-auto text-center"
+                                  />
+                                ) : (
+                                  minScore
+                                )}
+                              </TableCell>
+                              <TableCell className="text-center">
+                                {generationMode === 'manual' ? (
+                                  <TextField
+                                    type="number"
+                                    min="0"
+                                    max={mark.totalMarks}
+                                    value={mark.obtainedMarks}
+                                    onChange={(e) => handleMarkChange(index, 'obtainedMarks', e.target.value)}
+                                    className="w-24 mx-auto text-center"
+                                  />
+                                ) : (
+                                  mark.obtainedMarks
+                                )}
+                              </TableCell>
+                              {generationMode === 'manual' && (
+                                <TableCell>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    className="text-danger-600 hover:text-danger-700 p-1"
+                                    onClick={() => removeMarkRow(index)}
+                                    aria-label="Remove row"
+                                  >
+                                    <FiTrash2 />
+                                  </Button>
+                                </TableCell>
+                              )}
+                            </TableRow>
+                          );
+                        })}
+                        <TableRow className="bg-slate-50 font-semibold">
+                          <TableCell className="text-center"></TableCell>
+                          <TableCell>TOTAL</TableCell>
+                          <TableCell className="text-center">{totalMarks}</TableCell>
+                          <TableCell className="text-center">{totalMinMarks}</TableCell>
+                          <TableCell className="text-center">{totalObtained}</TableCell>
+                          {generationMode === 'manual' && <TableCell />}
+                        </TableRow>
+                        <TableRow className="bg-slate-100 font-bold">
+                          <TableCell colSpan={2}>Percentage</TableCell>
+                          <TableCell className="text-center" colSpan={generationMode === 'manual' ? 4 : 3}>
+                            <Badge variant="primary">{percentage}%</Badge>
+                          </TableCell>
+                        </TableRow>
+                      </TableBody>
+                    </Table>
+                  </div>
+
+                  {generationMode === 'manual' && (
+                    <div className="mt-3">
+                      <Button type="button" variant="secondary" icon={FiPlus} onClick={addMarkRow}>
+                        Add Subject Row
+                      </Button>
+                    </div>
+                  )}
+                </FormSection>
+              )}
+
+              <FormSection title="Live A4 Print Preview" subtitle="Updates automatically as you edit marks and select parameters" icon={FiFileText}>
+                <MarksheetLivePreview
+                  student={selectedStudent}
+                  course={selectedCourse}
+                  template={selectedTemplate}
+                  marks={formData.marks}
+                  issueDate={formData.issueDate}
+                  assets={previewAssets}
+                  renderedImageUrl={renderedPreviewUrl}
+                  serverRendered
+                  isRendering={isRenderingPreview}
+                  renderError={previewRenderError}
+                />
+              </FormSection>
+            </FormPageLayout>
+          </form>
+        )}
+      </div>
     </Layout>
   );
 };

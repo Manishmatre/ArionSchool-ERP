@@ -5,6 +5,7 @@ export const createMarksheetTemplate = (templateData) => api.post('/marksheets/t
 export const updateMarksheetTemplate = (id, templateData) => api.put(`/marksheets/templates/${id}`, templateData);
 export const deleteMarksheetTemplate = (id) => api.delete(`/marksheets/templates/${id}`);
 export const generateMarksheet = (studentId, marksheetData) => api.post(`/marksheets/generate/${studentId}`, marksheetData);
+export const batchGenerateMarksheets = (batchData) => api.post('/marksheets/batch-generate', batchData);
 export const renderMarksheetPreview = (previewData) => api.post('/marksheets/render-preview', previewData, { responseType: 'blob' });
 
 export const getGeneratedMarksheets = (params = {}) => api.get('/marksheets/generated', { params });

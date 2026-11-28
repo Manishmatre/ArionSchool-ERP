@@ -15,7 +15,11 @@ const {
   getStudentResults,
   getStudentEnrolledCourses,
   getStudentExamAccess,
-  updateStudentExamAccess
+  updateStudentExamAccess,
+  addProfileTimelineEntry,
+  recordStudentTransfer,
+  convertToAlumni,
+  getStudentLifecycle
 } = require('../controllers/studentController');
 const { protect } = require('../middlewares/auth');
 const authorize = require('../middlewares/roleCheck');
@@ -75,7 +79,13 @@ router.get('/:id/results', authorize('super_admin', 'franchise_admin'), authoriz
 router.get('/:id/enrolled-courses', authorize('super_admin', 'franchise_admin'), authorizeStudentAccess, getStudentEnrolledCourses);
 
 // Exam access permissions (allow exam despite pending fees)
-router.get('/:id/exam-access', authorize('super_admin', 'franchise_admin'), authorizeStudentAccess, getStudentExamAccess);
-router.patch('/:id/exam-access', authorize('super_admin', 'franchise_admin'), authorizeStudentAccess, updateStudentExamAccess);
+router.get('/:id/exam-access', authorize('super_admin', 'school_admin', 'franchise_admin', 'principal'), authorizeStudentAccess, getStudentExamAccess);
+router.patch('/:id/exam-access', authorize('super_admin', 'school_admin', 'franchise_admin', 'principal'), authorizeStudentAccess, updateStudentExamAccess);
+
+// Lifecycle & Administrative Actions
+router.get('/:id/lifecycle', authorizeStudentAccess, getStudentLifecycle);
+router.post('/:id/timeline', authorize(...studentManageRoles), addProfileTimelineEntry);
+router.post('/:id/transfer', authorize('super_admin', 'school_admin', 'franchise_admin', 'principal'), recordStudentTransfer);
+router.post('/:id/alumni', authorize('super_admin', 'school_admin', 'franchise_admin', 'principal'), convertToAlumni);
 
 module.exports = router;

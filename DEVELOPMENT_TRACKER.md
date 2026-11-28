@@ -21,6 +21,8 @@ This tracker records repository evidence, not planned functionality. A module is
 
 ## Current work item
 
+**Dashboard name and AI panel placement (v2.0.134):** The school dashboard greeting now removes a leading honorific before selecting the user's first name, so it no longer displays only “Dr.”. The AI Operational Intelligence panel has been removed from both dashboards and is available through dedicated AI Insights routes and sidebar links. The insights page now gives an actionable retry state when the AI endpoint cannot return data. Frontend production build is the current verification; the live AI service response still depends on valid server-side AI configuration.
+
 **Attendance tenant isolation and daily register** remains the active P1 slice. The browser flow verified mark → save → reload → edit, the management page now displays the persisted percentage and includes a confirmed delete action, and live API+Mongo checks cover same-school delete plus cross-school denial. The UI delete confirmation was intentionally cancelled during browser verification, so the UI’s final delete submission is not yet verified. Reports, QR poster workflow, filters, pagination, and remaining attendance edge cases are also open. Authentication registration was exercised in-browser; Google OAuth, forgot-password email delivery, rate limiting, and browser login/logout remain unaudited. The adjacent student profile/dashboard tenant slice is VERIFIED COMPLETE.
 
 ## Next recommended work

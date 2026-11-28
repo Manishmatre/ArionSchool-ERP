@@ -25,7 +25,7 @@ export default function StudentWatermark({ customId = '', variant = 'video' }) {
     const cleanStr = String(rawId).trim();
     const digitsOnly = cleanStr.replace(/[^a-zA-Z0-9]/g, '');
     const l4 = digitsOnly.length >= 4 ? digitsOnly.slice(-4) : digitsOnly.padStart(4, '0');
-    return `SES • ****-${l4}`;
+    return `ARN • ****-${l4}`;
   }, [user, customId]);
 
   return (

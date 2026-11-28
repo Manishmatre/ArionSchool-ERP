@@ -98,7 +98,7 @@ export default function ProfileScreen({ navigation }) {
   const studyCenter =
     user?.franchise?.name ||
     student?.franchise?.name ||
-    'SES Educare School Campus';
+    'ArionSchool Campus';
   const batchName =
     student?.batch?.name ||
     student?.academicInfo?.batch?.name ||
@@ -120,7 +120,7 @@ export default function ProfileScreen({ navigation }) {
   const gender = student?.personalInfo?.gender || user?.personalInfo?.gender || user?.gender || 'Not Specified';
 
   const handleLogout = () => {
-    Alert.alert('Sign Out', 'Are you sure you want to log out of your student account?', [
+    Alert.alert('Sign Out', 'Are you sure you want to log out of your account?', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Log Out', style: 'destructive', onPress: () => logout() },
     ]);

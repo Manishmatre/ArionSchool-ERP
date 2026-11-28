@@ -120,7 +120,7 @@ export default function LoginScreen() {
 
   const handleLogin = async () => {
     if (!identifier.trim() || !password) {
-      setErrorMsg('Please enter your Student ID / Email and Password.');
+      setErrorMsg('Please enter your School ID, Mobile Number, or Email, and Password.');
       return;
     }
 
@@ -185,16 +185,25 @@ export default function LoginScreen() {
               style={styles.officialLogo}
               resizeMode="contain"
             />
-            <Text style={{ fontSize: 24, fontWeight: '800', color: '#ffffff', letterSpacing: 0.5, marginTop: 4 }}>The Vits School</Text>
-            <Text style={styles.brandTagline}>Official Student & Parent Portal • Jabalpur (M.P.)</Text>
+            <Text style={{ fontSize: 24, fontWeight: '800', color: '#ffffff', letterSpacing: 0.5, marginTop: 4 }}>ArionSchool ERP</Text>
+            <Text style={styles.brandTagline}>SES Educare • Unified Campus Operating System</Text>
           </View>
 
           {/* Login Card */}
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>Student & Parent Login</Text>
+            <Text style={styles.cardTitle}>Campus Mobile Login</Text>
             <Text style={styles.cardSubtitle}>
-              Sign in with your Email, Roll Number or Mobile
+              Access for Students, Parents, Teachers & Administrators
             </Text>
+
+            {/* Role indicator badges */}
+            <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, marginVertical: 8 }}>
+              {['Student', 'Parent', 'Teacher', 'Admin'].map(r => (
+                <View key={r} style={{ backgroundColor: colors.surface, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, borderWidth: 1, borderColor: colors.border }}>
+                  <Text style={{ fontSize: 10, fontWeight: '700', color: colors.primary }}>{r}</Text>
+                </View>
+              ))}
+            </View>
 
             {errorMsg ? (
               <View style={styles.errorBox}>
@@ -205,12 +214,12 @@ export default function LoginScreen() {
 
             {/* Input Identifier */}
             <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Student ID / Mobile / Email</Text>
+              <Text style={styles.inputLabel}>ID / Mobile / Email</Text>
               <View style={styles.inputWrapper}>
                 <Ionicons name="person-outline" size={20} color={colors.textSecondary} style={styles.inputIcon} />
                 <TextInput
                   style={styles.input}
-                  placeholder="e.g. student@thevitsschool.edu.in or 9893012345"
+                  placeholder="Student ID, Roll No, Mobile or Email"
                   placeholderTextColor={colors.textMuted}
                   value={identifier}
                   onChangeText={(val) => {

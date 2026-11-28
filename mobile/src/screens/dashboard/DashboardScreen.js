@@ -18,6 +18,9 @@ import { colors, spacing, shadows } from '../../config/theme';
 import { useAuth } from '../../context/AuthContext';
 import api, { getHostUrl } from '../../config/api';
 import { formatTime } from '../../utils/format';
+import ParentDashboardView from './ParentDashboardView';
+import TeacherDashboardView from './TeacherDashboardView';
+import AdminDashboardView from './AdminDashboardView';
 
 const DAILY_TIPS = [
   'Consistency beats intensity: 30 minutes of daily study and practice builds lifelong mastery.',
@@ -28,7 +31,18 @@ const DAILY_TIPS = [
 ];
 
 export default function DashboardScreen({ navigation }) {
-  const { user, student, refreshProfile } = useAuth();
+  const {
+    user,
+    student,
+    parentChildren,
+    selectedChild,
+    switchChild,
+    isStudent,
+    isParent,
+    isTeacher,
+    isAdmin,
+    refreshProfile
+  } = useAuth();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [dashboardData, setDashboardData] = useState(null);
@@ -439,6 +453,39 @@ export default function DashboardScreen({ navigation }) {
     student?.academicInfo?.enrollmentNo ||
     user?.studentDetails?.enrollmentNumber ||
     user?.studentDetails?.enrollmentNo;
+
+  if (isParent) {
+    return (
+      <ParentDashboardView
+        navigation={navigation}
+        user={user}
+        children={parentChildren}
+        selectedChild={selectedChild}
+        switchChild={switchChild}
+        unreadNotifs={unreadNotifs}
+      />
+    );
+  }
+
+  if (isTeacher) {
+    return (
+      <TeacherDashboardView
+        navigation={navigation}
+        user={user}
+        unreadNotifs={unreadNotifs}
+      />
+    );
+  }
+
+  if (isAdmin) {
+    return (
+      <AdminDashboardView
+        navigation={navigation}
+        user={user}
+        unreadNotifs={unreadNotifs}
+      />
+    );
+  }
 
   const isTodayPunched = Boolean(todayPunch?.punched || todayPunch?.status === 'present');
 

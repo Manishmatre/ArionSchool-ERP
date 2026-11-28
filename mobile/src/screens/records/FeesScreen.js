@@ -16,15 +16,15 @@ import { useAuth } from '../../context/AuthContext';
 import api from '../../config/api';
 import { formatDate, formatCurrency } from '../../utils/format';
 
-export default function FeesScreen({ navigation }) {
-  const { user, student } = useAuth();
+export default function FeesScreen({ route, navigation }) {
+  const { user, student, selectedChild } = useAuth();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [summary, setSummary] = useState(null);
   const [obligations, setObligations] = useState([]);
   const [transactions, setTransactions] = useState([]);
 
-  const studentId = student?._id || user?.studentDetails?._id || user?._id || user?.id;
+  const studentId = route?.params?.studentId || selectedChild?._id || student?._id || user?.studentDetails?._id || user?._id || user?.id;
 
   const loadFeesAndTransactions = useCallback(async () => {
     if (!studentId) {

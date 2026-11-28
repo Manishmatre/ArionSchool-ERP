@@ -13,9 +13,11 @@ export default function DashboardAiInsights() {
   const [insights, setInsights] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   const fetchInsights = async (showToast = false) => {
     try {
+      setLoadError('');
       if (showToast) setRefreshing(true);
       const res = await getDashboardAiInsights({
         schoolName: schoolName || branding?.schoolName || 'Arion School'
@@ -23,9 +25,12 @@ export default function DashboardAiInsights() {
       if (res.data?.success) {
         setInsights(res.data.data);
         if (showToast) toast.success('AI Insights updated successfully');
+      } else {
+        setLoadError(res.data?.message || 'AI insights are not available right now.');
       }
     } catch (err) {
       console.error('Failed to load AI Insights:', err);
+      setLoadError(err.response?.data?.message || 'AI insights could not be loaded. Check the AI service configuration and try again.');
       if (showToast) toast.error('Could not refresh AI insights');
     } finally {
       setLoading(false);
@@ -52,7 +57,21 @@ export default function DashboardAiInsights() {
     );
   }
 
-  if (!insights) return null;
+  if (!insights) {
+    return (
+      <section className="rounded-xl border border-amber-200 bg-amber-50 p-5" role="status">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-semibold text-slate-900">AI insights unavailable</h2>
+            <p className="mt-1 text-sm text-slate-700">{loadError || 'The insight service did not return any data.'}</p>
+          </div>
+          <button type="button" onClick={() => fetchInsights(true)} disabled={refreshing} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-amber-100 disabled:opacity-60">
+            <FiRefreshCw className={refreshing ? 'animate-spin' : ''} />Try again
+          </button>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <div className="bg-gradient-to-br from-white to-slate-50/60 rounded-xl border border-slate-200/90 shadow-xs p-5 mb-6">

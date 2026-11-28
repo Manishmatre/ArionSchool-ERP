@@ -22,12 +22,13 @@ web-build/
 # Build & logs
 build/
 *.apk
-!backend/public/SES-Educare-v*.apk
-!frontend/public/SES-Educare-v*.apk
+# Binaries are distributed via releases/hosting, not committed to git
+# !backend/public/SES-Educare-v*.apk
+# !frontend/public/SES-Educare-v*.apk
 *.aab
 *.ipa
-!backend/public/SES-Educare-v*.ipa
-!frontend/public/SES-Educare-v*.ipa
+# !backend/public/SES-Educare-v*.ipa
+# !frontend/public/SES-Educare-v*.ipa
 *.zip
 *.tar.gz
 local.properties

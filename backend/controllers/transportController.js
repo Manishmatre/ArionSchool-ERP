@@ -1,6 +1,8 @@
 const Vehicle = require('../models/Vehicle');
 const TransportRoute = require('../models/TransportRoute');
 const VehicleTelemetry = require('../models/VehicleTelemetry');
+const StudentTransportAllocation = require('../models/StudentTransportAllocation');
+const Student = require('../models/Student');
 const { getIO } = require('../utils/socket');
 
 const getTenantFranchise = (req) => {
@@ -155,6 +157,92 @@ exports.getLiveFleet = async (req, res, next) => {
     }
 
     res.status(200).json({ success: true, count: fleetStatus.length, data: fleetStatus });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ==========================================
+// 4. STUDENT TRANSPORT ALLOCATIONS
+// ==========================================
+exports.getAllocations = async (req, res, next) => {
+  try {
+    const franchiseId = getTenantFranchise(req);
+    const query = franchiseId ? { franchise: franchiseId } : {};
+
+    if (req.query.status) query.status = req.query.status;
+    if (req.query.route) query.route = req.query.route;
+    if (req.query.student) query.student = req.query.student;
+
+    const allocations = await StudentTransportAllocation.find(query)
+      .populate('student', 'personalInfo.firstName personalInfo.lastName studentId rollNumber')
+      .populate('route', 'routeName monthlyFee stops')
+      .populate('vehicle', 'busNumber vehicleNumber driverName driverMobile')
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({ success: true, count: allocations.length, data: allocations });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.allocateStudent = async (req, res, next) => {
+  try {
+    const franchiseId = getTenantFranchise(req);
+    const { studentId, routeId, vehicleId, stopName, pickupTime, dropTime, monthlyFee, academicSession, notes } = req.body;
+
+    if (!studentId || !routeId || !stopName) {
+      return res.status(400).json({ success: false, message: 'studentId, routeId, and stopName are required' });
+    }
+
+    const route = await TransportRoute.findById(routeId);
+    if (!route) return res.status(404).json({ success: false, message: 'Transport route not found' });
+
+    // Cancel any existing active transport allocation for this student
+    await StudentTransportAllocation.updateMany(
+      { student: studentId, status: 'active' },
+      { status: 'inactive', endDate: new Date() }
+    );
+
+    const allocation = await StudentTransportAllocation.create({
+      student: studentId,
+      route: routeId,
+      vehicle: vehicleId || route.vehicle,
+      stopName,
+      pickupTime: pickupTime || '07:30 AM',
+      dropTime: dropTime || '02:30 PM',
+      monthlyFee: monthlyFee !== undefined ? Number(monthlyFee) : (route.monthlyFee || 0),
+      academicSession,
+      notes,
+      franchise: franchiseId || route.franchise,
+      status: 'active'
+    });
+
+    const populated = await StudentTransportAllocation.findById(allocation._id)
+      .populate('student', 'personalInfo.firstName personalInfo.lastName studentId')
+      .populate('route', 'routeName monthlyFee')
+      .populate('vehicle', 'busNumber vehicleNumber driverName driverMobile');
+
+    res.status(201).json({
+      success: true,
+      message: 'Student successfully allocated to transport route',
+      data: populated
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.cancelAllocation = async (req, res, next) => {
+  try {
+    const allocation = await StudentTransportAllocation.findByIdAndUpdate(
+      req.params.id,
+      { status: 'cancelled', endDate: new Date() },
+      { new: true }
+    );
+    if (!allocation) return res.status(404).json({ success: false, message: 'Allocation not found' });
+
+    res.status(200).json({ success: true, message: 'Transport allocation cancelled', data: allocation });
   } catch (error) {
     next(error);
   }

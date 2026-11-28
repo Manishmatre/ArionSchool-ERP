@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import Layout from '../../components/Layout';
 import PageHeader from '../../components/PageHeader';
+import SubNavTabs from '../../components/SubNavTabs';
 import {
   FiClock, FiCalendar, FiPlus, FiTrash2, FiEdit2, FiCpu, FiUser, FiLayers, FiFilter
 } from 'react-icons/fi';
@@ -238,32 +239,19 @@ const SchoolTimetable = () => {
         subtitle="Constraint-based automated scheduler, teacher conflict resolution, and interactive weekly class timetables."
       />
 
+      {/* Compact Sub-Navigation Tab Bar */}
+      <SubNavTabs
+        tabs={[
+          { id: 'class', label: 'Class Timetable', icon: FiLayers },
+          { id: 'teacher', label: 'Teacher Schedule', icon: FiUser }
+        ]}
+        activeTab={viewMode}
+        onChange={setViewMode}
+      />
+
       {/* Control Bar */}
       <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 mb-6 flex flex-wrap justify-between items-center gap-4">
         <div className="flex items-center space-x-3">
-          <div className="flex bg-gray-100 p-1 rounded-lg">
-            <button
-              onClick={() => setViewMode('class')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors ${
-                viewMode === 'class'
-                  ? 'bg-white text-indigo-600 shadow-sm'
-                  : 'text-gray-500 hover:text-gray-900'
-              }`}
-            >
-              Class Timetable
-            </button>
-            <button
-              onClick={() => setViewMode('teacher')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors ${
-                viewMode === 'teacher'
-                  ? 'bg-white text-indigo-600 shadow-sm'
-                  : 'text-gray-500 hover:text-gray-900'
-              }`}
-            >
-              Teacher Schedule
-            </button>
-          </div>
-
           {viewMode === 'class' ? (
             <div className="flex items-center space-x-2">
               <select

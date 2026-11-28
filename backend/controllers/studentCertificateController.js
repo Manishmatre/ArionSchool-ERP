@@ -1220,15 +1220,40 @@ exports.deleteStudentCertificate = async (req, res) => {
 // @access  Private/Student
 exports.getMyCertificates = async (req, res) => {
   try {
-    const student = await Student.findOne({ user: req.user.id }).select('_id');
-    if (!student) {
-      return res.status(404).json({
-        success: false,
-        message: 'Student profile not found'
+    let studentIds = [];
+
+    if (req.user.role === 'parent') {
+      if (req.query.student) {
+        studentIds = [req.query.student];
+      } else {
+        const parentCondition = [];
+        if (req.user._id) parentCondition.push({ parent: req.user._id });
+        if (Array.isArray(req.user.linkedStudents) && req.user.linkedStudents.length > 0) {
+          parentCondition.push({ _id: { $in: req.user.linkedStudents } });
+        }
+        if (req.user.mobile) {
+          parentCondition.push({ 'guardianInfo.mobile': req.user.mobile });
+          parentCondition.push({ 'contactInfo.mobile': req.user.mobile });
+          parentCondition.push({ 'personalInfo.fatherMobile': req.user.mobile });
+          parentCondition.push({ 'personalInfo.motherMobile': req.user.mobile });
+        }
+        const students = await Student.find(parentCondition.length > 0 ? { $or: parentCondition } : { _id: null }).select('_id').lean();
+        studentIds = students.map(s => s._id);
+      }
+    } else {
+      const student = await Student.findOne({ user: req.user.id }).select('_id');
+      if (student) studentIds = [student._id];
+    }
+
+    if (studentIds.length === 0) {
+      return res.status(200).json({
+        success: true,
+        count: 0,
+        data: []
       });
     }
 
-    const certificates = await StudentCertificate.find({ student: student._id })
+    const certificates = await StudentCertificate.find({ student: { $in: studentIds } })
       .populate('template', 'name')
       .populate('course', 'title')
       .sort({ createdAt: -1, _id: -1 });
