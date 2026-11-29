@@ -1,27 +1,32 @@
-import { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import { FiUsers, FiAward, FiArrowLeft, FiFilter, FiCheckSquare, FiCalendar, FiBook } from 'react-icons/fi';
 import Layout from '../../components/Layout';
 import PageHeader from '../../components/PageHeader';
-import {
-  FiAward, FiArrowLeft, FiCalendar, FiCheckSquare, FiSquare,
-  FiUsers, FiUserCheck, FiFilter, FiCheckCircle, FiFileText
-} from 'react-icons/fi';
-import { getAllStudents, getStudentEnrolledCourses } from '../../api/studentApi';
-import { getAllFranchises } from '../../api/campusApi';
 import {
   getStudentCertificateTemplates,
   generateStudentCertificate,
   batchGenerateStudentCertificates
 } from '../../api/studentCertificateApi';
-import CustomFieldsForm from '../../components/template-editor/CustomFieldsForm';
-import { getCustomTextFields } from '../../components/template-editor/templateFieldUtils';
+import { getAllStudents } from '../../api/studentApi';
+import { getAllFranchises } from '../../api/campusApi';
+import academicApi from '../../api/academicApi';
 import { useAuth } from '../../context/AuthContext';
 import {
   Button, FormPageLayout, FormSection, FormGrid, SelectField,
   Card, TableWrapper, Table, TableHead, TableBody, TableRow, TableHeader, TableCell, TableEmpty,
   SearchInput, Badge
 } from '../../components/ui';
+
+const CERTIFICATE_TYPES = [
+  { id: 'Academic Excellence', label: 'Academic Excellence Award' },
+  { id: 'Course / Grade Completion', label: 'Annual Grade / Class Completion' },
+  { id: 'Merit Honor', label: 'Merit Honor Certificate' },
+  { id: 'Character & Conduct', label: 'Character & Conduct Certificate' },
+  { id: 'Sports & Cultural', label: 'Sports & Cultural Achievement' },
+  { id: 'Transfer Certificate', label: 'Transfer / School Leaving Certificate' },
+];
 
 const GenerateStudentCertificate = () => {
   const { user } = useAuth();
@@ -36,18 +41,22 @@ const GenerateStudentCertificate = () => {
   const [students, setStudents] = useState([]);
   const [templates, setTemplates] = useState([]);
   const [franchises, setFranchises] = useState([]);
-  const [studentCourses, setStudentCourses] = useState({});
-  const [filteredTemplates, setFilteredTemplates] = useState([]);
+  const [classes, setClasses] = useState([]);
+  const [sections, setSections] = useState([]);
 
   // Filters & Selection
   const [searchTerm, setSearchTerm] = useState('');
   const [franchiseFilter, setFranchiseFilter] = useState('');
+  const [selectedClassFilter, setSelectedClassFilter] = useState('');
+  const [selectedSectionFilter, setSelectedSectionFilter] = useState('');
   const [selectedCourseFilter, setSelectedCourseFilter] = useState('');
   const [selectedStudentIds, setSelectedStudentIds] = useState([]);
 
   // Certificate Parameters
   const [certificateGrade, setCertificateGrade] = useState('A+ / Distinction');
   const [certificateType, setCertificateType] = useState('Academic Excellence');
+  const [certificateTitle, setCertificateTitle] = useState('Academic Excellence Award');
+  const [certificateRemarks, setCertificateRemarks] = useState('Awarded for outstanding scholastic performance');
   const [issueDate, setIssueDate] = useState(new Date().toISOString().slice(0, 10));
 
   // Single mode form data
@@ -55,8 +64,11 @@ const GenerateStudentCertificate = () => {
     studentId: '',
     courseId: '',
     templateId: 'default',
+    title: 'Academic Excellence Award',
+    certificateType: 'Academic Excellence',
+    grade: 'A+ / Distinction',
+    remarks: ''
   });
-  const [customFieldValues, setCustomFieldValues] = useState({});
 
   useEffect(() => {
     fetchInitialData();
@@ -67,49 +79,30 @@ const GenerateStudentCertificate = () => {
       setLoading(true);
       const isTenantRole = ['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role);
 
-      const requests = [
-        getAllStudents({ limit: 200 }),
-        getStudentCertificateTemplates()
-      ];
+      const [stuRes, tplRes, classRes, secRes, franRes] = await Promise.all([
+        getAllStudents({ limit: 300 }),
+        getStudentCertificateTemplates().catch(() => ({ data: [] })),
+        academicApi.getClasses().catch(() => ({ data: { data: [] } })),
+        academicApi.getSections().catch(() => ({ data: { data: [] } })),
+        !isTenantRole ? getAllFranchises().catch(() => ({ data: [] })) : Promise.resolve({ data: [] })
+      ]);
 
+      setStudents(stuRes.data || []);
+      setTemplates(tplRes.data || []);
+      setClasses(classRes.data?.data || classRes.data || []);
+      setSections(secRes.data?.data || secRes.data || []);
       if (!isTenantRole) {
-        requests.push(getAllFranchises());
-      }
-
-      const results = await Promise.all(requests);
-      setStudents(results[0].data || []);
-      setTemplates(results[1].data || []);
-      if (!isTenantRole) {
-        setFranchises(results[2].data || []);
+        setFranchises(franRes.data || []);
       }
     } catch (error) {
-      toast.error('Failed to load students and templates');
+      toast.error('Failed to load students and school academic masters');
       console.error(error);
     } finally {
       setLoading(false);
     }
   };
 
-  const fetchStudentCourses = async (studentId) => {
-    if (!studentId) return;
-    try {
-      const enrolledRes = await getStudentEnrolledCourses(studentId);
-      setStudentCourses(prev => ({
-        ...prev,
-        [studentId]: enrolledRes.data || []
-      }));
-    } catch (error) {
-      console.warn('Error fetching student courses:', error);
-    }
-  };
-
-  useEffect(() => {
-    if (singleData.studentId) {
-      fetchStudentCourses(singleData.studentId);
-    }
-  }, [singleData.studentId]);
-
-  // Extract unique courses from students
+  // Available courses if present in system
   const availableCourses = useMemo(() => {
     const map = new Map();
     students.forEach(s => {
@@ -127,7 +120,7 @@ const GenerateStudentCertificate = () => {
     return Array.from(map.values());
   }, [students]);
 
-  // Filtered student roster
+  // Filtered student roster based on Class, Section, Search
   const filteredStudents = useMemo(() => {
     return students.filter(s => {
       const searchLower = searchTerm.toLowerCase();
@@ -141,20 +134,35 @@ const GenerateStudentCertificate = () => {
         stuId.includes(searchLower) ||
         rollNo.includes(searchLower);
 
+      if (!matchesSearch) return false;
+
       if (user.role === 'super_admin' && franchiseFilter) {
         const studentFid = s.franchise?._id || s.franchise;
         if (studentFid !== franchiseFilter) return false;
       }
 
+      // Filter by Class
+      if (selectedClassFilter) {
+        const studentClassId = s.schoolClass?._id || s.schoolClass;
+        if (studentClassId !== selectedClassFilter) return false;
+      }
+
+      // Filter by Section
+      if (selectedSectionFilter) {
+        const studentSecId = s.section?._id || s.section;
+        if (studentSecId !== selectedSectionFilter) return false;
+      }
+
+      // Filter by Course if specified
       if (selectedCourseFilter) {
         const hasCourse = s.enrolledCourses?.some(e => (e.course?._id || e.course) === selectedCourseFilter) ||
           (s.course?._id || s.course) === selectedCourseFilter;
         if (!hasCourse) return false;
       }
 
-      return matchesSearch;
+      return true;
     });
-  }, [students, searchTerm, franchiseFilter, selectedCourseFilter, user.role]);
+  }, [students, searchTerm, franchiseFilter, selectedClassFilter, selectedSectionFilter, selectedCourseFilter, user.role]);
 
   // Selection handlers
   const handleToggleStudent = (id) => {
@@ -182,20 +190,25 @@ const GenerateStudentCertificate = () => {
     setGenerating(true);
     try {
       const payload = {
+        schoolClassId: selectedClassFilter || undefined,
+        sectionId: selectedSectionFilter || undefined,
+        title: certificateTitle,
+        certificateType,
+        remarks: certificateRemarks,
         grade: certificateGrade,
         issueDate,
         templateId: 'default'
       };
 
-      const res = await batchGenerateStudentCertificates(
+      await batchGenerateStudentCertificates(
         selectedStudentIds,
-        selectedCourseFilter || availableCourses[0]?._id,
+        selectedCourseFilter || undefined,
         payload
       );
 
-      toast.success(`Generated certificates for ${selectedStudentIds.length} students successfully!`);
+      toast.success(`Generated official certificates for ${selectedStudentIds.length} students successfully!`);
       const redirectPath = ['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role)
-        ? '/school/certificates'
+        ? '/school/student-certificates'
         : '/admin/student-certificates';
       navigate(redirectPath);
     } catch (err) {
@@ -215,16 +228,22 @@ const GenerateStudentCertificate = () => {
 
     setGenerating(true);
     try {
+      const selStu = students.find(s => s._id === singleData.studentId);
       await generateStudentCertificate(singleData.studentId, {
-        courseId: singleData.courseId || availableCourses[0]?._id,
+        courseId: singleData.courseId || undefined,
+        schoolClassId: selStu?.schoolClass?._id || selStu?.schoolClass || undefined,
+        sectionId: selStu?.section?._id || selStu?.section || undefined,
+        title: singleData.title || certificateTitle,
+        certificateType: singleData.certificateType,
+        grade: singleData.grade,
+        remarks: singleData.remarks,
         templateId: singleData.templateId || 'default',
-        issueDate,
-        customFieldValues
+        issueDate
       });
 
       toast.success('Certificate generated successfully!');
       const redirectPath = ['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role)
-        ? '/school/certificates'
+        ? '/school/student-certificates'
         : '/admin/student-certificates';
       navigate(redirectPath);
     } catch (err) {
@@ -235,19 +254,19 @@ const GenerateStudentCertificate = () => {
   };
 
   const backTo = ['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role)
-    ? '/school/certificates'
+    ? '/school/student-certificates'
     : '/admin/student-certificates';
 
   return (
     <Layout>
       <div className="space-y-5">
         <PageHeader
-          title="Issue Student Certificates"
-          subtitle="Generate high-definition academic and completion certificates using your school's default template."
+          title="Issue Student Certificates & Honors"
+          subtitle="Generate high-definition K-12 academic awards, sports, character, and completion certificates."
           icon={FiAward}
           actions={(
             <Button variant="secondary" icon={FiArrowLeft} onClick={() => navigate(backTo)}>
-              Back to Management
+              Back to Certificates
             </Button>
           )}
         />
@@ -264,7 +283,7 @@ const GenerateStudentCertificate = () => {
             }`}
           >
             <FiUsers />
-            Bulk Class Generation (Recommended)
+            Bulk Class Generation
           </button>
           <button
             type="button"
@@ -281,42 +300,62 @@ const GenerateStudentCertificate = () => {
         </div>
 
         {activeMode === 'bulk' ? (
-          /* ── 1. BULK GENERATION INTERFACE ── */
+          /* ── 1. BULK CLASS GENERATION INTERFACE ── */
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             {/* Student Roster Table (8 Cols) */}
             <div className="lg:col-span-8 space-y-4">
               <Card padded={false}>
                 <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50 rounded-t-xl">
-                  <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+                  <div className="flex items-center gap-2 flex-1 min-w-[180px]">
                     <SearchInput
                       className="w-full"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
-                      placeholder="Search student by name, roll no, or ID..."
+                      placeholder="Search by name, roll no, or ID..."
                     />
                   </div>
 
-                  {availableCourses.length > 0 && (
-                    <div className="min-w-[180px]">
+                  {/* Class Filter */}
+                  <div className="min-w-[140px]">
+                    <select
+                      value={selectedClassFilter}
+                      onChange={(e) => {
+                        setSelectedClassFilter(e.target.value);
+                        setSelectedSectionFilter('');
+                      }}
+                      className="w-full text-xs font-semibold border border-slate-300 rounded-lg p-2 bg-white text-slate-700"
+                    >
+                      <option value="">All Classes</option>
+                      {classes.map(c => (
+                        <option key={c._id} value={c._id}>{c.className}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Section Filter */}
+                  {selectedClassFilter && (
+                    <div className="min-w-[130px]">
                       <select
-                        value={selectedCourseFilter}
-                        onChange={(e) => setSelectedCourseFilter(e.target.value)}
-                        className="w-full text-xs font-medium border border-slate-300 rounded-lg p-2 bg-white text-slate-700"
+                        value={selectedSectionFilter}
+                        onChange={(e) => setSelectedSectionFilter(e.target.value)}
+                        className="w-full text-xs font-semibold border border-slate-300 rounded-lg p-2 bg-white text-slate-700"
                       >
-                        <option value="">All Academic Programs</option>
-                        {availableCourses.map(c => (
-                          <option key={c._id} value={c._id}>{c.title}</option>
-                        ))}
+                        <option value="">All Sections</option>
+                        {sections
+                          .filter(s => (s.schoolClass?._id || s.schoolClass) === selectedClassFilter)
+                          .map(s => (
+                            <option key={s._id} value={s._id}>{s.sectionName}</option>
+                          ))}
                       </select>
                     </div>
                   )}
 
                   {user.role === 'super_admin' && franchises.length > 0 && (
-                    <div className="min-w-[160px]">
+                    <div className="min-w-[140px]">
                       <select
                         value={franchiseFilter}
                         onChange={(e) => setFranchiseFilter(e.target.value)}
-                        className="w-full text-xs font-medium border border-slate-300 rounded-lg p-2 bg-white text-slate-700"
+                        className="w-full text-xs font-semibold border border-slate-300 rounded-lg p-2 bg-white text-slate-700"
                       >
                         <option value="">All Campuses</option>
                         {franchises.map(f => (
@@ -341,22 +380,24 @@ const GenerateStudentCertificate = () => {
                         </TableHeader>
                         <TableHeader>Student Name</TableHeader>
                         <TableHeader>Roll / ID</TableHeader>
-                        <TableHeader>Class / Course</TableHeader>
+                        <TableHeader>Class & Section</TableHeader>
+                        <TableHeader>Parent Contact</TableHeader>
                         <TableHeader>Status</TableHeader>
                       </tr>
                     </TableHead>
                     <TableBody>
                       {filteredStudents.length === 0 ? (
                         <TableEmpty
-                          colSpan={5}
+                          colSpan={6}
                           title="No students found"
-                          description="Try adjusting your search query or filters above."
+                          description="Try selecting a different class or clearing your search filter."
                         />
                       ) : (
                         filteredStudents.map((s) => {
                           const isSelected = selectedStudentIds.includes(s._id);
                           const name = `${s.personalInfo?.firstName || ''} ${s.personalInfo?.lastName || ''}`.trim() || 'Student';
-                          const courseTitle = s.schoolClass?.name || s.course?.title || s.enrolledCourses?.[0]?.course?.title || 'General';
+                          const className = s.schoolClass?.className || s.academicInfo?.className || 'Class N/A';
+                          const secName = s.section?.sectionName ? ` - ${s.section.sectionName}` : '';
 
                           return (
                             <TableRow
@@ -378,8 +419,11 @@ const GenerateStudentCertificate = () => {
                               <TableCell className="text-xs text-slate-600">
                                 #{s.rollNumber || '—'} • {s.studentId}
                               </TableCell>
-                              <TableCell className="text-xs text-slate-600">
-                                {courseTitle}
+                              <TableCell className="text-xs font-medium text-slate-700">
+                                {className}{secName}
+                              </TableCell>
+                              <TableCell className="text-xs text-slate-500">
+                                {s.parents?.father?.mobile || s.contactInfo?.mobile || '—'}
                               </TableCell>
                               <TableCell>
                                 <Badge variant="success">Active</Badge>
@@ -409,19 +453,34 @@ const GenerateStudentCertificate = () => {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Certificate Type / Purpose
+                    Certificate Type / Category
                   </label>
                   <select
                     value={certificateType}
-                    onChange={(e) => setCertificateType(e.target.value)}
+                    onChange={(e) => {
+                      setCertificateType(e.target.value);
+                      const matching = CERTIFICATE_TYPES.find(t => t.id === e.target.value);
+                      if (matching) setCertificateTitle(matching.label);
+                    }}
                     className="w-full text-xs font-medium border border-slate-300 rounded-lg p-2.5 bg-white text-slate-800"
                   >
-                    <option value="Academic Excellence">Academic Excellence</option>
-                    <option value="Course Completion">Course / Grade Completion</option>
-                    <option value="Merit Honor">Merit Honor Certificate</option>
-                    <option value="Character & Conduct">Character & Conduct Certificate</option>
-                    <option value="Sports & Extracurricular">Sports & Cultural Award</option>
+                    {CERTIFICATE_TYPES.map(t => (
+                      <option key={t.id} value={t.id}>{t.label}</option>
+                    ))}
                   </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Certificate Official Title / Heading
+                  </label>
+                  <input
+                    type="text"
+                    value={certificateTitle}
+                    onChange={(e) => setCertificateTitle(e.target.value)}
+                    placeholder="e.g. Academic Excellence Award"
+                    className="w-full text-xs font-medium border border-slate-300 rounded-lg p-2.5 bg-white text-slate-800"
+                  />
                 </div>
 
                 <div>
@@ -442,6 +501,19 @@ const GenerateStudentCertificate = () => {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Remarks / Citation Text
+                  </label>
+                  <input
+                    type="text"
+                    value={certificateRemarks}
+                    onChange={(e) => setCertificateRemarks(e.target.value)}
+                    placeholder="e.g. For exemplary dedication to academics"
+                    className="w-full text-xs font-medium border border-slate-300 rounded-lg p-2.5 bg-white text-slate-800"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
                     Date of Issue
                   </label>
                   <input
@@ -452,8 +524,8 @@ const GenerateStudentCertificate = () => {
                   />
                 </div>
 
-                <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-[11px] text-amber-800">
-                  <b>Auto-Design Engine:</b> Certificates will automatically render using your school's customized background frame, crest, and principal signature saved in the Design tab.
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-[11px] text-blue-800">
+                  <b>Official Template Design:</b> Certificates render using your school's official template, crest, seal, and authorized signatory signatures.
                 </div>
 
                 <Button
@@ -464,7 +536,7 @@ const GenerateStudentCertificate = () => {
                 >
                   {generating
                     ? 'Generating Batch...'
-                    : `Bulk Generate Certificates (${selectedStudentIds.length})`}
+                    : `Generate Official Certificates (${selectedStudentIds.length})`}
                 </Button>
               </div>
             </div>
@@ -479,7 +551,7 @@ const GenerateStudentCertificate = () => {
                 </Button>
               )}
             >
-              <FormSection title="Certificate Details" icon={FiAward}>
+              <FormSection title="Student & Award Details" icon={FiAward}>
                 <FormGrid cols={2}>
                   <SelectField
                     label="Select Student *"
@@ -491,26 +563,63 @@ const GenerateStudentCertificate = () => {
                     <option value="">Select a Student</option>
                     {students.map(s => (
                       <option key={s._id} value={s._id}>
-                        {s.personalInfo?.firstName} {s.personalInfo?.lastName} ({s.studentId})
+                        {s.personalInfo?.firstName} {s.personalInfo?.lastName} — #{s.rollNumber || 'No Roll'} ({s.schoolClass?.className || 'Class N/A'})
                       </option>
                     ))}
                   </SelectField>
 
                   <SelectField
-                    label="Academic Program / Course"
-                    name="courseId"
-                    value={singleData.courseId}
-                    onChange={(e) => setSingleData(prev => ({ ...prev, courseId: e.target.value }))}
+                    label="Certificate Type"
+                    name="certificateType"
+                    value={singleData.certificateType}
+                    onChange={(e) => setSingleData(prev => ({ ...prev, certificateType: e.target.value, title: e.target.value }))}
                   >
-                    <option value="">Select Course</option>
-                    {(studentCourses[singleData.studentId] || availableCourses).map(e => {
-                      const c = e.course || e;
-                      return (
-                        <option key={c._id} value={c._id}>{c.title}</option>
-                      );
-                    })}
+                    {CERTIFICATE_TYPES.map(t => (
+                      <option key={t.id} value={t.id}>{t.label}</option>
+                    ))}
                   </SelectField>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Certificate Official Title
+                    </label>
+                    <input
+                      type="text"
+                      value={singleData.title}
+                      onChange={(e) => setSingleData(prev => ({ ...prev, title: e.target.value }))}
+                      className="w-full text-xs font-medium border border-slate-300 rounded-lg p-2.5 bg-white text-slate-800"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Grade / Division
+                    </label>
+                    <select
+                      value={singleData.grade}
+                      onChange={(e) => setSingleData(prev => ({ ...prev, grade: e.target.value }))}
+                      className="w-full text-xs font-medium border border-slate-300 rounded-lg p-2.5 bg-white text-slate-800"
+                    >
+                      <option value="A+ / Distinction">A+ / Distinction (Meritorious)</option>
+                      <option value="A / First Division">A / First Division</option>
+                      <option value="B / Second Division">B / Second Division</option>
+                      <option value="Passed with Honor">Passed with Honor</option>
+                    </select>
+                  </div>
                 </FormGrid>
+
+                <div className="mt-4">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Citation / Remarks
+                  </label>
+                  <input
+                    type="text"
+                    value={singleData.remarks}
+                    onChange={(e) => setSingleData(prev => ({ ...prev, remarks: e.target.value }))}
+                    placeholder="e.g. Awarded for academic dedication in session 2026-2027"
+                    className="w-full text-xs font-medium border border-slate-300 rounded-lg p-2.5 bg-white text-slate-800"
+                  />
+                </div>
 
                 <div className="mt-4">
                   <label className="block text-xs font-bold text-slate-700 mb-1">

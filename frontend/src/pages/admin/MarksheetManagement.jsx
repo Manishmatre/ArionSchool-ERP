@@ -282,7 +282,9 @@ const MarksheetManagement = () => {
                   <TableHead>
                     <tr>
                       <TableHeader>Student</TableHeader>
-                      <TableHeader>Course</TableHeader>
+                      <TableHeader>Class & Section</TableHeader>
+                      <TableHeader>Examination</TableHeader>
+                      <TableHeader>Result / Grade</TableHeader>
                       <TableHeader>Marksheet No.</TableHeader>
                       <TableHeader>Issue Date</TableHeader>
                       <TableHeader>Actions</TableHeader>
@@ -291,7 +293,7 @@ const MarksheetManagement = () => {
                   <TableBody>
                     {tableLoading ? (
                       <TableRow>
-                        <TableCell colSpan={5} className="py-12 text-center">
+                        <TableCell colSpan={7} className="py-12 text-center">
                           <div className="flex flex-col items-center justify-center gap-2">
                             <LoadingSpinner size="md" />
                             <span className="text-xs text-slate-500">Loading marksheets...</span>
@@ -299,49 +301,76 @@ const MarksheetManagement = () => {
                         </TableCell>
                       </TableRow>
                     ) : generatedMarksheets.length === 0 ? (
-                      <TableEmpty colSpan={5} title="No marksheets found" description="Generate a marksheet to get started." />
+                      <TableEmpty colSpan={7} title="No marksheets found" description="Generate an official marksheet to get started." />
                     ) : (
-                      generatedMarksheets.map((marksheet) => (
-                        <TableRow key={marksheet._id}>
-                          <TableCell className="!whitespace-normal">
-                            <div className="text-sm font-medium text-slate-800">
-                              {marksheet.student?.personalInfo?.firstName || 'Unknown'} {marksheet.student?.personalInfo?.lastName || ''}
-                            </div>
-                            <div className="text-xs text-slate-500">{marksheet.student?.studentId || 'N/A'}</div>
-                          </TableCell>
-                          <TableCell>{marksheet.course?.title || 'N/A'}</TableCell>
-                          <TableCell>
-                            <span className="font-mono text-xs bg-slate-100 text-slate-700 px-2 py-1 rounded">
-                              {marksheet.marksheetNumber || 'N/A'}
-                            </span>
-                          </TableCell>
-                          <TableCell>{marksheet.issueDate ? new Date(marksheet.issueDate).toLocaleDateString() : 'N/A'}</TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-1">
-                              <IconButton 
-                                icon={FiEye} 
-                                variant="primary" 
-                                title="Preview" 
-                                disabled={previewLoadingId === marksheet._id}
-                                onClick={() => handlePreviewMarksheet(marksheet)} 
-                              />
-                              <IconButton
-                                icon={FiDownload}
-                                variant="success"
-                                title={downloadingId === marksheet._id ? 'Downloading...' : 'Download'}
-                                disabled={downloadingId === marksheet._id}
-                                onClick={() => handleDownloadMarksheet(marksheet._id, marksheet.marksheetNumber)}
-                              />
-                              <IconButton
-                                icon={FiTrash2}
-                                variant="danger"
-                                title="Delete"
-                                onClick={() => handleDeleteMarksheet(marksheet._id)}
-                              />
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))
+                      generatedMarksheets.map((marksheet) => {
+                        const studentName = `${marksheet.student?.personalInfo?.firstName || 'Unknown'} ${marksheet.student?.personalInfo?.lastName || ''}`.trim();
+                        const className = marksheet.schoolClass?.className || marksheet.student?.schoolClass?.className || 'Class N/A';
+                        const sectionName = marksheet.section?.sectionName ? ` - ${marksheet.section.sectionName}` : '';
+                        const examName = marksheet.exam?.title || marksheet.course?.title || 'Annual Board Examination';
+
+                        return (
+                          <TableRow key={marksheet._id}>
+                            <TableCell className="!whitespace-normal">
+                              <div className="text-sm font-medium text-slate-800">
+                                {studentName}
+                              </div>
+                              <div className="text-xs text-slate-500">
+                                #{marksheet.student?.rollNumber || '—'} • {marksheet.student?.studentId || 'N/A'}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <span className="font-semibold text-slate-700 text-xs">
+                                {className}{sectionName}
+                              </span>
+                            </TableCell>
+                            <TableCell>
+                              <span className="font-medium text-slate-800 text-xs">
+                                {examName}
+                              </span>
+                            </TableCell>
+                            <TableCell>
+                              {marksheet.percentage != null ? (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  {marksheet.percentage}% ({marksheet.grade})
+                                </span>
+                              ) : (
+                                <span className="text-xs text-slate-400">—</span>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              <span className="font-mono text-xs bg-slate-100 text-slate-700 px-2 py-1 rounded">
+                                {marksheet.marksheetNumber || 'N/A'}
+                              </span>
+                            </TableCell>
+                            <TableCell>{marksheet.issueDate ? new Date(marksheet.issueDate).toLocaleDateString() : 'N/A'}</TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-1">
+                                <IconButton 
+                                  icon={FiEye} 
+                                  variant="primary" 
+                                  title="Preview" 
+                                  disabled={previewLoadingId === marksheet._id}
+                                  onClick={() => handlePreviewMarksheet(marksheet)} 
+                                />
+                                <IconButton
+                                  icon={FiDownload}
+                                  variant="success"
+                                  title={downloadingId === marksheet._id ? 'Downloading...' : 'Download'}
+                                  disabled={downloadingId === marksheet._id}
+                                  onClick={() => handleDownloadMarksheet(marksheet._id, marksheet.marksheetNumber)}
+                                />
+                                <IconButton
+                                  icon={FiTrash2}
+                                  variant="danger"
+                                  title="Delete"
+                                  onClick={() => handleDeleteMarksheet(marksheet._id)}
+                                />
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })
                     )}
                   </TableBody>
                 </Table>

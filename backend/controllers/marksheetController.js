@@ -189,9 +189,31 @@ exports.generateMarksheet = async (req, res) => {
 
     const student = await Student.findById(studentId)
       .populate('franchise', 'name code logo address owner.ownerSignature isMainBranch')
+      .populate('schoolClass', 'className')
+      .populate('section', 'sectionName')
       .populate('user', 'profilePicture');
-    const course = await Course.findById(courseId);
     
+    let course = null;
+    if (courseId && mongoose.Types.ObjectId.isValid(courseId)) {
+      course = await Course.findById(courseId);
+    }
+    if (!course) {
+      const clsName = student?.schoolClass?.className || 'Class';
+      const secName = student?.section?.sectionName ? ` - ${student.section.sectionName}` : '';
+      const examName = req.body.examTitle || 'Term Final Examination';
+      course = {
+        _id: null,
+        title: `${clsName}${secName} (${examName})`,
+        name: `${clsName}${secName}`,
+        duration: '1 Academic Year',
+        courseCode: 'SCH-EXAM'
+      };
+    }
+
+    if (!student) {
+      return res.status(404).json({ success: false, message: 'Student not found.' });
+    }
+
     // Auto-select template if templateId is provided and valid
     let template = null;
     if (templateId === 'default') {
@@ -201,10 +223,6 @@ exports.generateMarksheet = async (req, res) => {
     } else if (!templateId) {
       const targetType = student.franchise?.isMainBranch ? 'main_branch' : 'franchise';
       template = await MarksheetTemplate.getDefaultTemplate(course.title, targetType, course._id);
-    }
-
-    if (!student || !course) {
-      return res.status(404).json({ success: false, message: 'Student or course not found.' });
     }
 
     const certificateNumber = await getCertificateNumberForStudentCourse(student._id, course._id);
@@ -259,7 +277,11 @@ exports.generateMarksheet = async (req, res) => {
 
     const marksheetData = {
       student: student._id, 
-      course: course._id, 
+      course: course?._id || null,
+      schoolClass: req.body.schoolClassId || student.schoolClass?._id || student.schoolClass || null,
+      section: req.body.sectionId || student.section?._id || student.section || null,
+      exam: req.body.examId || null,
+      remarks: req.body.remarks || 'Passed and Promoted',
       marks: validMarks,
       totalMarks, 
       totalObtainedMarks, 
@@ -287,10 +309,10 @@ exports.generateMarksheet = async (req, res) => {
       customFieldValues: customFieldValues || {}
     });
 
-    let marksheet = await Marksheet.findOne({ student: student._id, course: course._id }).sort({ createdAt: -1 });
-    if (marksheet) {
-      await Marksheet.deleteMany({ student: student._id, course: course._id, _id: { $ne: marksheet._id } });
-    }
+    const marksheetLookup = { student: student._id };
+    if (course?._id) marksheetLookup.course = course._id;
+    if (req.body.examId) marksheetLookup.exam = req.body.examId;
+    let marksheet = await Marksheet.findOne(marksheetLookup).sort({ createdAt: -1 });
     if (marksheet) {
       Object.assign(marksheet, marksheetData);
       await marksheet.save();
@@ -460,9 +482,9 @@ exports.renderMarksheetPreview = async (req, res) => {
           enrollmentNumber: 'SES-ENR-2026-0000',
           personalInfo: { firstName: 'Student', lastName: 'Name', fatherName: '—', motherName: '—', gender: '—' }
         });
-    const course = req.body.previewCourse || (req.body.courseId
+    const course = req.body.previewCourse || (req.body.courseId && mongoose.Types.ObjectId.isValid(req.body.courseId)
       ? await Course.findById(req.body.courseId)
-      : { title: req.body.courseTitle || 'Course Name', duration: req.body.courseDuration || '' });
+      : { title: req.body.courseTitle || 'Class Academic Curriculum', duration: req.body.courseDuration || '1 Year' });
     if (!student || !course) {
       return res.status(404).json({ success: false, message: 'Student or course not found.' });
     }
@@ -563,7 +585,10 @@ exports.getGeneratedMarksheets = async (req, res) => {
 
     let marksheetsQuery = Marksheet.find(query)
       .select('-file -marks')
-      .populate('student', 'personalInfo.firstName personalInfo.lastName studentId')
+      .populate('student', 'personalInfo.firstName personalInfo.lastName studentId rollNumber schoolClass')
+      .populate('schoolClass', 'className')
+      .populate('section', 'sectionName')
+      .populate('exam', 'title examType')
       .populate('course', 'title name')
       .sort('-createdAt');
 

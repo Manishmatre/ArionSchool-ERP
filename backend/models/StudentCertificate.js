@@ -14,7 +14,33 @@ const StudentCertificateSchema = new mongoose.Schema({
   course: {
     type: mongoose.Schema.ObjectId,
     ref: 'Course',
-    required: true
+    required: false
+  },
+  schoolClass: {
+    type: mongoose.Schema.ObjectId,
+    ref: 'SchoolClass',
+    index: true
+  },
+  section: {
+    type: mongoose.Schema.ObjectId,
+    ref: 'Section'
+  },
+  academicSession: {
+    type: String,
+    default: ''
+  },
+  title: {
+    type: String,
+    default: 'Academic Excellence Award'
+  },
+  certificateType: {
+    type: String,
+    enum: ['merit', 'achievement', 'completion', 'character', 'transfer', 'sports', 'general'],
+    default: 'merit'
+  },
+  remarks: {
+    type: String,
+    default: ''
   },
   template: {
     type: mongoose.Schema.ObjectId,

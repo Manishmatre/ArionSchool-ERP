@@ -25,8 +25,10 @@ const BATCH_CONCURRENCY = 3;
 
 const loadStudentForIdCard = (studentId) =>
   Student.findById(studentId)
-    .select('studentId enrollmentNumber personalInfo contactInfo franchise enrolledCourses admissionDate expiryDate batch user')
+    .select('studentId enrollmentNumber rollNumber personalInfo contactInfo franchise enrolledCourses admissionDate expiryDate batch user schoolClass section')
     .populate('franchise', 'name logo address isMainBranch')
+    .populate('schoolClass', 'className')
+    .populate('section', 'sectionName')
     .populate({
       path: 'enrolledCourses',
       populate: { path: 'course', model: 'Course', select: 'title name' }
@@ -161,8 +163,10 @@ exports.batchGenerateIdCards = async (req, res) => {
     const results = [];
     const templateCache = {};
     const students = await Student.find({ _id: { $in: studentIds } })
-      .select('studentId personalInfo franchise enrolledCourses admissionDate expiryDate batch contactInfo enrollmentNumber')
+      .select('studentId enrollmentNumber rollNumber personalInfo franchise enrolledCourses admissionDate expiryDate batch contactInfo schoolClass section')
       .populate('franchise', 'name logo')
+      .populate('schoolClass', 'className')
+      .populate('section', 'sectionName')
       .populate({
         path: 'enrolledCourses',
         populate: { path: 'course', model: 'Course', select: 'title' }
@@ -403,7 +407,8 @@ exports.getGeneratedIdCards = async (req, res) => {
         $or: [
           { 'personalInfo.firstName': { $regex: search, $options: 'i' } },
           { 'personalInfo.lastName': { $regex: search, $options: 'i' } },
-          { studentId: { $regex: search, $options: 'i' } }
+          { studentId: { $regex: search, $options: 'i' } },
+          { rollNumber: { $regex: search, $options: 'i' } }
         ]
       };
       if (isSchoolTenantUser(req.user)) {
@@ -417,7 +422,11 @@ exports.getGeneratedIdCards = async (req, res) => {
       .select('-file') // Exclude heavy raw image buffer
       .populate({
         path: 'student',
-        select: 'personalInfo studentId'
+        select: 'personalInfo studentId rollNumber schoolClass section',
+        populate: [
+          { path: 'schoolClass', select: 'className' },
+          { path: 'section', select: 'sectionName' }
+        ]
       })
       .populate({ path: 'template', select: 'name' })
       .sort('-issueDate')

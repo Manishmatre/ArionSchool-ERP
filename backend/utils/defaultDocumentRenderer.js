@@ -408,13 +408,16 @@ exports.renderDefaultIdCardCanvas = async function(student, customFieldValues = 
   const fullName = `${firstName} ${lastName}`.trim().toUpperCase() || 'STUDENT NAME';
 
   const courseTitle = (
+    (student.schoolClass?.className ? `${student.schoolClass.className}${student.section?.sectionName ? ` - ${student.section.sectionName}` : ''}` : '') ||
     student.enrolledCourses?.[0]?.course?.title ||
     student.enrolledCourses?.[0]?.course?.name ||
     customFieldValues.course ||
-    'CERTIFIED IT & VOCATIONAL SKILLS'
+    'PRIMARY & SECONDARY EDUCATION'
   ).toUpperCase();
 
-  const studentId = student.studentId || customFieldValues.studentId || 'SES-STU-2026-0001';
+  const studentId = student.rollNumber
+    ? `ROLL: ${student.rollNumber} | ID: ${student.studentId || customFieldValues.studentId || 'SES-STU'}`
+    : (student.studentId || customFieldValues.studentId || 'SES-STU-2026-0001');
   const fatherName = (student.personalInfo?.fatherName || customFieldValues.fatherName || '—').toUpperCase();
 
   let dob = '—';

@@ -14,6 +14,7 @@ import {
   generateIdCard,
   batchGenerateIdCards
 } from '../../api/idCardApi';
+import academicApi from '../../api/academicApi';
 import CustomFieldsForm from '../../components/template-editor/CustomFieldsForm';
 import { getCustomTextFields } from '../../components/template-editor/templateFieldUtils';
 import { useAuth } from '../../context/AuthContext';
@@ -37,10 +38,14 @@ const GenerateIdCard = () => {
   const [students, setStudents] = useState([]);
   const [templates, setTemplates] = useState([]);
   const [franchises, setFranchises] = useState([]);
+  const [classes, setClasses] = useState([]);
+  const [sections, setSections] = useState([]);
 
   // Filters & Selection
   const [searchTerm, setSearchTerm] = useState('');
   const [franchiseFilter, setFranchiseFilter] = useState('');
+  const [selectedClassFilter, setSelectedClassFilter] = useState('');
+  const [selectedSectionFilter, setSelectedSectionFilter] = useState('');
   const [selectedCourseFilter, setSelectedCourseFilter] = useState('');
   const [selectedStudentIds, setSelectedStudentIds] = useState([]);
   const [selectedTemplateId, setSelectedTemplateId] = useState('default');
@@ -55,7 +60,7 @@ const GenerateIdCard = () => {
   const fetchStudents = useCallback(async (search = '', franchise = '') => {
     setStudentsLoading(true);
     try {
-      const params = { limit: 200, search };
+      const params = { limit: 300, search };
       if (user.role === 'super_admin' && franchise) {
         params.franchise = franchise;
       }
@@ -74,19 +79,20 @@ const GenerateIdCard = () => {
       try {
         setInitialLoading(true);
         const isTenant = ['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role);
-        if (isTenant) {
-          const [templatesRes] = await Promise.all([
-            getIdCardTemplates(),
-            fetchStudents('', '')
-          ]);
-          setTemplates(templatesRes.data || []);
-        } else {
-          const [templatesRes, franchisesRes] = await Promise.all([
-            getIdCardTemplates(),
-            getAllFranchises(),
-            fetchStudents('', '')
-          ]);
-          setTemplates(templatesRes.data || []);
+        const promises = [
+          getIdCardTemplates(),
+          academicApi.getClasses().catch(() => ({ data: { data: [] } })),
+          academicApi.getSections().catch(() => ({ data: { data: [] } })),
+          fetchStudents('', '')
+        ];
+        if (!isTenant) {
+          promises.push(getAllFranchises());
+        }
+        const [templatesRes, classesRes, sectionsRes, _, franchisesRes] = await Promise.all(promises);
+        setTemplates(templatesRes.data || []);
+        setClasses(classesRes.data?.data || classesRes.data || []);
+        setSections(sectionsRes.data?.data || sectionsRes.data || []);
+        if (franchisesRes) {
           setFranchises(franchisesRes.data || []);
         }
       } catch (error) {
@@ -138,9 +144,23 @@ const GenerateIdCard = () => {
         stuId.includes(searchLower) ||
         rollNo.includes(searchLower);
 
+      if (!matchesSearch) return false;
+
       if (user.role === 'super_admin' && franchiseFilter) {
         const studentFid = s.franchise?._id || s.franchise;
         if (studentFid !== franchiseFilter) return false;
+      }
+
+      // Filter by Class
+      if (selectedClassFilter) {
+        const studentClassId = s.schoolClass?._id || s.schoolClass;
+        if (studentClassId !== selectedClassFilter) return false;
+      }
+
+      // Filter by Section
+      if (selectedSectionFilter) {
+        const studentSecId = s.section?._id || s.section;
+        if (studentSecId !== selectedSectionFilter) return false;
       }
 
       if (selectedCourseFilter) {
@@ -149,9 +169,9 @@ const GenerateIdCard = () => {
         if (!hasCourse) return false;
       }
 
-      return matchesSearch;
+      return true;
     });
-  }, [students, searchTerm, franchiseFilter, selectedCourseFilter, user.role]);
+  }, [students, searchTerm, franchiseFilter, selectedClassFilter, selectedSectionFilter, selectedCourseFilter, user.role]);
 
   // Selection handlers
   const handleToggleStudent = (id) => {
@@ -282,7 +302,7 @@ const GenerateIdCard = () => {
           /* BULK GENERATION MODE */
           <div className="space-y-4">
             <Card className="p-4 sm:p-5 border-slate-200 bg-white">
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+              <div className="grid grid-cols-1 md:grid-cols-5 gap-3.5 items-end">
                 {user.role === 'super_admin' && (
                   <SelectField
                     label="School Campus"
@@ -297,14 +317,30 @@ const GenerateIdCard = () => {
                 )}
 
                 <SelectField
-                  label="Filter by Class / Course"
-                  value={selectedCourseFilter}
-                  onChange={(e) => setSelectedCourseFilter(e.target.value)}
+                  label="Filter Class"
+                  value={selectedClassFilter}
+                  onChange={(e) => {
+                    setSelectedClassFilter(e.target.value);
+                    setSelectedSectionFilter('');
+                  }}
                 >
-                  <option value="">All Classes / Courses</option>
-                  {availableCourses.map((c) => (
-                    <option key={c._id} value={c._id}>{c.title || c.name}</option>
+                  <option value="">All Classes</option>
+                  {classes.map((c) => (
+                    <option key={c._id} value={c._id}>{c.className}</option>
                   ))}
+                </SelectField>
+
+                <SelectField
+                  label="Filter Section"
+                  value={selectedSectionFilter}
+                  onChange={(e) => setSelectedSectionFilter(e.target.value)}
+                >
+                  <option value="">All Sections</option>
+                  {sections
+                    .filter((s) => !selectedClassFilter || (s.class?._id || s.class) === selectedClassFilter)
+                    .map((s) => (
+                      <option key={s._id} value={s._id}>{s.sectionName}</option>
+                    ))}
                 </SelectField>
 
                 <SelectField
@@ -391,7 +427,7 @@ const GenerateIdCard = () => {
                       </TableHeader>
                       <TableHeader>Student Name</TableHeader>
                       <TableHeader>Student ID / Roll No</TableHeader>
-                      <TableHeader>Class / Course</TableHeader>
+                      <TableHeader>Class &amp; Section</TableHeader>
                       <TableHeader>Father / Guardian</TableHeader>
                       <TableHeader>Contact</TableHeader>
                       <TableHeader className="text-right">Action</TableHeader>
@@ -413,10 +449,9 @@ const GenerateIdCard = () => {
                     ) : (
                       filteredStudents.map((student) => {
                         const isSelected = selectedStudentIds.includes(student._id);
-                        const courseName = student.enrolledCourses?.[0]?.course?.title ||
-                          student.course?.title ||
-                          student.academicInfo?.className ||
-                          'Enrolled';
+                        const classLabel = student.schoolClass?.className
+                          ? `${student.schoolClass.className}${student.section?.sectionName ? ` - ${student.section.sectionName}` : ''}`
+                          : (student.enrolledCourses?.[0]?.course?.title || student.course?.title || student.academicInfo?.className || 'General Class');
 
                         return (
                           <TableRow
@@ -464,7 +499,7 @@ const GenerateIdCard = () => {
                             </TableCell>
                             <TableCell>
                               <Badge variant="outline" className="text-xs">
-                                {courseName}
+                                {classLabel}
                               </Badge>
                             </TableCell>
                             <TableCell className="text-xs text-slate-700">
@@ -535,7 +570,7 @@ const GenerateIdCard = () => {
                       </option>
                       {students.map((student) => (
                         <option key={student._id} value={student._id}>
-                          {student.personalInfo?.firstName} {student.personalInfo?.lastName} ({student.studentId})
+                          {student.personalInfo?.firstName} {student.personalInfo?.lastName} ({student.rollNumber ? `Roll ${student.rollNumber} | ` : ''}{student.studentId}{student.schoolClass?.className ? ` - ${student.schoolClass.className}` : ''})
                         </option>
                       ))}
                     </SelectField>

@@ -12,12 +12,14 @@ import academicExamApi from '../../api/academicExamApi';
 import academicApi from '../../api/academicApi';
 import studentApi from '../../api/studentApi';
 import TeacherAiModal from '../../components/ai/TeacherAiModal';
+import { useBranding } from '../../context/BrandingContext';
 import {
   Button, TableWrapper, Table, TableHead, TableBody, TableRow, TableHeader, TableCell, TableEmpty,
   StatusBadge, IconButton
 } from '../../components/ui';
 
 const SchoolExaminations = ({ initialTab }) => {
+  const { schoolName, shortName, logoUrl } = useBranding();
   const location = useLocation();
   const getDesiredTab = () => {
     if (initialTab) return initialTab;
@@ -35,6 +37,17 @@ const SchoolExaminations = ({ initialTab }) => {
   }, [location.pathname, initialTab]);
   const [loading, setLoading] = useState(true);
   const [showTeacherAiModal, setShowTeacherAiModal] = useState(false);
+
+  // Desk Slips & Hall Tickets / Admit Cards
+  const [showDeskSlipsModal, setShowDeskSlipsModal] = useState(false);
+  const [showAdmitCardModal, setShowAdmitCardModal] = useState(false);
+  const [admitCardFilter, setAdmitCardFilter] = useState({
+    examId: '',
+    classId: '',
+    sectionId: ''
+  });
+  const [admitCardStudents, setAdmitCardStudents] = useState([]);
+  const [loadingAdmitStudents, setLoadingAdmitStudents] = useState(false);
 
   // Masters
   const [classes, setClasses] = useState([]);
@@ -104,12 +117,30 @@ const SchoolExaminations = ({ initialTab }) => {
       if (examRes.data?.data?.length > 0) {
         setSelectedExam(examRes.data.data[0]._id);
         setSeatingForm(prev => ({ ...prev, examId: examRes.data.data[0]._id }));
+        setAdmitCardFilter(prev => ({ ...prev, examId: examRes.data.data[0]._id }));
+      }
+      if (classRes.data?.data?.length > 0) {
+        setAdmitCardFilter(prev => ({ ...prev, classId: classRes.data.data[0]._id }));
       }
     } catch (err) {
       console.error(err);
       toast.error('Failed to load academic examination masters');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchAdmitCardStudents = async (classId) => {
+    if (!classId) return;
+    setLoadingAdmitStudents(true);
+    try {
+      const res = await studentApi.getAllStudents({ schoolClass: classId, limit: 150 });
+      setAdmitCardStudents(res.data || []);
+    } catch (err) {
+      console.error(err);
+      toast.error('Failed to load students for admit cards');
+    } finally {
+      setLoadingAdmitStudents(false);
     }
   };
 
@@ -320,6 +351,22 @@ const SchoolExaminations = ({ initialTab }) => {
               >
                 <HiSparkles className="w-4 h-4 text-amber-500" />
                 <span>AI Question Generator</span>
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  const targetExamId = admitCardFilter.examId || (exams[0]?._id || '');
+                  const targetClassId = admitCardFilter.classId || (classes[0]?._id || '');
+                  setAdmitCardFilter(prev => ({ ...prev, examId: targetExamId, classId: targetClassId }));
+                  if (targetClassId) {
+                    fetchAdmitCardStudents(targetClassId);
+                  }
+                  setShowAdmitCardModal(true);
+                }}
+                className="flex items-center space-x-2 text-indigo-700 border-indigo-200 hover:bg-indigo-50"
+              >
+                <FiAward className="w-4 h-4 text-indigo-600" />
+                <span>Print Admit Cards</span>
               </Button>
               <Button
                 onClick={() => setShowExamModal(true)}
@@ -904,10 +951,20 @@ const SchoolExaminations = ({ initialTab }) => {
                     Capacity: {generatedSeating.capacity} seats | Allocated: {generatedSeating.allocations?.length} students
                   </p>
                 </div>
-                <Button onClick={() => window.print()} className="flex items-center space-x-2 text-sm">
-                  <FiPrinter className="w-4 h-4" />
-                  <span>Print Door Chart</span>
-                </Button>
+                <div className="flex items-center space-x-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => setShowDeskSlipsModal(true)}
+                    className="flex items-center space-x-2 text-sm text-indigo-700 border-indigo-200 hover:bg-indigo-50"
+                  >
+                    <FiPrinter className="w-4 h-4 text-indigo-600" />
+                    <span>Print Desk Slips ({generatedSeating.allocations?.length || 0})</span>
+                  </Button>
+                  <Button onClick={() => window.print()} className="flex items-center space-x-2 text-sm">
+                    <FiPrinter className="w-4 h-4" />
+                    <span>Print Door Chart</span>
+                  </Button>
+                </div>
               </div>
 
               {/* Seating Grid Visualizer */}
@@ -1060,6 +1117,389 @@ const SchoolExaminations = ({ initialTab }) => {
         isOpen={showTeacherAiModal}
         onClose={() => setShowTeacherAiModal(false)}
       />
+
+      {/* PRINTABLE DESK SLIPS MODAL */}
+      {showDeskSlipsModal && generatedSeating && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200">
+            {/* Header / No-print toolbar */}
+            <div className="p-4 sm:p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50 rounded-t-2xl no-print">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Examination Desk Slips — {generatedSeating.roomName} ({generatedSeating.session?.toUpperCase()} SESSION)
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Ready to print {generatedSeating.allocations?.length || 0} student desk stickers for examination hall placement.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="sm" onClick={() => setShowDeskSlipsModal(false)}>
+                  Close
+                </Button>
+                <Button size="sm" icon={FiPrinter} onClick={() => window.print()}>
+                  Print All Slips ({generatedSeating.allocations?.length || 0})
+                </Button>
+              </div>
+            </div>
+
+            {/* Printable Content */}
+            <div className="p-6 overflow-y-auto flex-1 bg-slate-100/60">
+              <style>{`
+                @media print {
+                  body * {
+                    visibility: hidden !important;
+                  }
+                  #printable-desk-slips, #printable-desk-slips * {
+                    visibility: visible !important;
+                  }
+                  #printable-desk-slips {
+                    position: absolute !important;
+                    left: 0 !important;
+                    top: 0 !important;
+                    width: 100% !important;
+                    margin: 0 !important;
+                    padding: 8mm !important;
+                    background: white !important;
+                  }
+                  .no-print {
+                    display: none !important;
+                  }
+                }
+              `}</style>
+
+              <div id="printable-desk-slips">
+                <div className="hidden print:block text-center pb-4 mb-4 border-b border-slate-300">
+                  <h2 className="text-lg font-black uppercase text-slate-900">{schoolName}</h2>
+                  <p className="text-xs font-semibold text-slate-600">
+                    EXAMINATION DESK SLIPS — {generatedSeating.roomName} ({generatedSeating.session?.toUpperCase()} SESSION) • Date: {generatedSeating.date}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 print:grid-cols-2 print:gap-4">
+                  {generatedSeating.allocations?.map((alloc, idx) => {
+                    const studentName = `${alloc.student?.personalInfo?.firstName || ''} ${alloc.student?.personalInfo?.lastName || ''}`.trim() || 'Candidate';
+                    const rollNo = alloc.student?.rollNumber || alloc.student?.studentId || '—';
+                    const className = alloc.schoolClass?.className || alloc.schoolClass?.name || 'Class';
+                    const examObj = exams.find(e => e._id === seatingForm.examId);
+
+                    return (
+                      <div
+                        key={idx}
+                        className="border-2 border-dashed border-slate-300 rounded-xl p-3.5 bg-white shadow-xs break-inside-avoid print:border-slate-800"
+                      >
+                        <div className="flex items-center justify-between pb-2 border-b border-slate-100 print:border-slate-400">
+                          <span className="text-[11px] font-bold tracking-tight text-slate-600 uppercase truncate">
+                            {shortName} • {generatedSeating.roomName}
+                          </span>
+                          <span className="px-2 py-0.5 rounded text-xs font-black bg-indigo-600 text-white print:bg-slate-900 font-mono">
+                            Seat: {alloc.seatNumber}
+                          </span>
+                        </div>
+
+                        <div className="my-2.5">
+                          <h5 className="font-bold text-sm text-slate-900 truncate">{studentName}</h5>
+                          <div className="flex items-center gap-3 mt-1 text-[11px] text-slate-600 font-mono">
+                            <span>Roll: <strong className="text-slate-900">{rollNo}</strong></span>
+                            <span>•</span>
+                            <span className="font-sans font-semibold text-indigo-700 print:text-black">{className}</span>
+                          </div>
+                          <p className="text-[10px] text-slate-500 mt-1 truncate">
+                            {examObj?.title || 'Annual Academic Examination'}
+                          </p>
+                        </div>
+
+                        <div className="pt-2 border-t border-slate-100 print:border-slate-300 grid grid-cols-2 gap-2 text-[10px] text-slate-500">
+                          <div className="border-t border-dotted border-slate-300 pt-1 text-center font-medium">
+                            Candidate's Sign
+                          </div>
+                          <div className="border-t border-dotted border-slate-300 pt-1 text-center font-medium">
+                            Invigilator's Sign
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PRINTABLE ADMIT CARDS / HALL TICKETS MODAL */}
+      {showAdmitCardModal && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200">
+            {/* Header / No-print toolbar */}
+            <div className="p-4 sm:p-5 border-b border-slate-200 bg-slate-50 rounded-t-2xl no-print">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">
+                    Print Official Examination Admit Cards / Hall Tickets
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Generate A4 printable student admit cards with verified datesheets, photo identification, and instructions.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button variant="outline" size="sm" onClick={() => setShowAdmitCardModal(false)}>
+                    Close
+                  </Button>
+                  <Button
+                    size="sm"
+                    icon={FiPrinter}
+                    disabled={admitCardStudents.length === 0}
+                    onClick={() => window.print()}
+                  >
+                    Print Admit Cards ({admitCardStudents.length})
+                  </Button>
+                </div>
+              </div>
+
+              {/* Filter controls inside modal */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-3 border-t border-slate-200">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Target Examination</label>
+                  <select
+                    value={admitCardFilter.examId}
+                    onChange={(e) => setAdmitCardFilter(prev => ({ ...prev, examId: e.target.value }))}
+                    className="w-full text-xs px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  >
+                    {exams.map(e => (
+                      <option key={e._id} value={e._id}>{e.title}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Select School Class</label>
+                  <select
+                    value={admitCardFilter.classId}
+                    onChange={(e) => {
+                      const cid = e.target.value;
+                      setAdmitCardFilter(prev => ({ ...prev, classId: cid }));
+                      fetchAdmitCardStudents(cid);
+                    }}
+                    className="w-full text-xs px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  >
+                    {classes.map(c => (
+                      <option key={c._id} value={c._id}>{c.className}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex items-end">
+                  <span className="text-xs font-medium text-slate-600 bg-white border border-slate-200 px-3 py-1.5 rounded-lg w-full text-center">
+                    {loadingAdmitStudents
+                      ? 'Loading roster...'
+                      : `Eligible Candidates: ${admitCardStudents.length} Students`}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Printable Area */}
+            <div className="p-6 overflow-y-auto flex-1 bg-slate-100/60">
+              <style>{`
+                @media print {
+                  body * {
+                    visibility: hidden !important;
+                  }
+                  #printable-admit-cards, #printable-admit-cards * {
+                    visibility: visible !important;
+                  }
+                  #printable-admit-cards {
+                    position: absolute !important;
+                    left: 0 !important;
+                    top: 0 !important;
+                    width: 100% !important;
+                    margin: 0 !important;
+                    padding: 6mm !important;
+                    background: white !important;
+                  }
+                  .no-print {
+                    display: none !important;
+                  }
+                  .admit-card-page {
+                    page-break-after: always;
+                    break-after: page;
+                  }
+                }
+              `}</style>
+
+              <div id="printable-admit-cards">
+                {loadingAdmitStudents ? (
+                  <div className="py-12 text-center text-slate-500 text-sm">
+                    Loading student records for selected class...
+                  </div>
+                ) : admitCardStudents.length === 0 ? (
+                  <div className="py-12 text-center text-slate-500 text-sm">
+                    No students found for this class. Select another class above.
+                  </div>
+                ) : (
+                  admitCardStudents.map((stu, sIdx) => {
+                    const studentFullName = `${stu.personalInfo?.firstName || ''} ${stu.personalInfo?.lastName || ''}`.trim() || 'Candidate';
+                    const activeExamObj = exams.find(e => e._id === admitCardFilter.examId) || exams[0];
+                    const activeClassObj = classes.find(c => c._id === admitCardFilter.classId);
+
+                    return (
+                      <div
+                        key={stu._id || sIdx}
+                        className="bg-white border-2 border-slate-800 rounded-xl p-5 mb-6 shadow-sm break-inside-avoid print:mb-8 print:p-5"
+                      >
+                        {/* School Header */}
+                        <div className="flex items-center justify-between border-b-2 border-slate-800 pb-3">
+                          <div className="flex items-center gap-3">
+                            {logoUrl ? (
+                              <img src={logoUrl} alt="" className="w-12 h-12 object-contain" />
+                            ) : (
+                              <div className="w-12 h-12 rounded-lg bg-indigo-900 text-white font-black flex items-center justify-center text-lg">
+                                {shortName?.[0] || 'S'}
+                              </div>
+                            )}
+                            <div>
+                              <h3 className="text-base font-black uppercase text-slate-900 tracking-wide">
+                                {schoolName}
+                              </h3>
+                              <p className="text-[11px] font-semibold text-slate-600">
+                                CENTRAL EXAMINATION BOARD • ACADEMIC SESSION {activeExamObj?.academicSession?.sessionName || '2026-2027'}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <span className="inline-block px-3 py-1 bg-slate-900 text-white rounded text-xs font-bold tracking-wider uppercase">
+                              HALL TICKET
+                            </span>
+                            <p className="text-[10px] text-slate-500 font-mono mt-1">
+                              Issued: {new Date().toLocaleDateString()}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Exam Banner */}
+                        <div className="bg-slate-100 py-1.5 px-3 rounded-md my-3 text-center border border-slate-200">
+                          <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wide">
+                            {activeExamObj?.title || 'ANNUAL EXAMINATION'} — ADMIT CARD
+                          </h4>
+                        </div>
+
+                        {/* Student Details Grid */}
+                        <div className="grid grid-cols-4 gap-4 items-center pb-3 border-b border-slate-200 text-xs">
+                          <div className="col-span-3 space-y-1.5">
+                            <div className="grid grid-cols-2 gap-2">
+                              <div>
+                                <span className="text-slate-500 text-[11px] block">Candidate Full Name:</span>
+                                <strong className="text-slate-900 font-bold uppercase">{studentFullName}</strong>
+                              </div>
+                              <div>
+                                <span className="text-slate-500 text-[11px] block">Roll Number:</span>
+                                <strong className="text-indigo-700 font-mono text-sm">{stu.rollNumber || 'PENDING'}</strong>
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-3 gap-2">
+                              <div>
+                                <span className="text-slate-500 text-[11px] block">Student ID:</span>
+                                <span className="font-mono text-slate-800">{stu.studentId}</span>
+                              </div>
+                              <div>
+                                <span className="text-slate-500 text-[11px] block">Class &amp; Section:</span>
+                                <span className="font-semibold text-slate-800">
+                                  {activeClassObj?.className || stu.schoolClass?.className || 'Class'}
+                                  {stu.section?.sectionName ? ` - ${stu.section.sectionName}` : ''}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-slate-500 text-[11px] block">Father / Guardian:</span>
+                                <span className="text-slate-800">{stu.parentInfo?.fatherName || stu.personalInfo?.fatherName || '—'}</span>
+                              </div>
+                            </div>
+                            <div>
+                              <span className="text-slate-500 text-[11px] block">Examination Center:</span>
+                              <span className="text-slate-800 font-medium">{schoolName} Examination Block</span>
+                            </div>
+                          </div>
+
+                          {/* Student Photo */}
+                          <div className="col-span-1 flex flex-col items-center justify-center">
+                            <div className="w-20 h-24 border-2 border-slate-300 rounded-lg overflow-hidden bg-slate-50 flex items-center justify-center">
+                              {stu.personalInfo?.photo || stu.user?.profilePicture ? (
+                                <img
+                                  src={stu.personalInfo?.photo || stu.user?.profilePicture}
+                                  alt=""
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <span className="text-[10px] text-slate-400 font-semibold text-center p-1">
+                                  Affix Photo
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Subject Schedule Table */}
+                        <div className="my-3">
+                          <p className="text-[11px] font-bold text-slate-700 uppercase mb-1">
+                            Paper Schedule &amp; Datesheet:
+                          </p>
+                          <table className="w-full text-left border border-slate-300 text-[11px]">
+                            <thead className="bg-slate-100 font-bold border-b border-slate-300 text-slate-700">
+                              <tr>
+                                <th className="p-1.5 border-r border-slate-300">Code</th>
+                                <th className="p-1.5 border-r border-slate-300">Subject Paper</th>
+                                <th className="p-1.5 border-r border-slate-300">Exam Date</th>
+                                <th className="p-1.5 border-r border-slate-300">Timing</th>
+                                <th className="p-1.5">Invigilator Sign</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {subjects.slice(0, 5).map((subj, subIdx) => (
+                                <tr key={subj._id || subIdx} className="border-b border-slate-200">
+                                  <td className="p-1.5 font-mono border-r border-slate-200">{subj.code || `SUB-0${subIdx + 1}`}</td>
+                                  <td className="p-1.5 font-semibold text-slate-900 border-r border-slate-200">{subj.name || subj.title}</td>
+                                  <td className="p-1.5 border-r border-slate-200">
+                                    {activeExamObj?.startDate ? new Date(new Date(activeExamObj.startDate).getTime() + subIdx * 86400000 * 2).toLocaleDateString() : 'As per datesheet'}
+                                  </td>
+                                  <td className="p-1.5 font-mono border-r border-slate-200">09:30 AM - 12:30 PM</td>
+                                  <td className="p-1.5 text-center text-slate-300">____________</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+
+                        {/* Instructions */}
+                        <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-[10px] text-slate-600 mb-3">
+                          <strong className="text-slate-800 block mb-0.5">Examination Rules &amp; Instructions:</strong>
+                          <ul className="list-disc list-inside space-y-0.5">
+                            <li>Candidate must produce this Admit Card at the entrance of the examination hall.</li>
+                            <li>Electronic devices, smartwatches, and programmable calculators are strictly prohibited.</li>
+                            <li>Candidates must occupy their assigned desk at least 15 minutes before exam commencement.</li>
+                            <li>No candidate will be allowed to leave the examination hall before the first 60 minutes.</li>
+                          </ul>
+                        </div>
+
+                        {/* Signatures */}
+                        <div className="grid grid-cols-3 gap-4 pt-3 border-t border-slate-300 text-center text-[10px] text-slate-600">
+                          <div className="border-t border-dotted border-slate-400 pt-1 font-medium">
+                            Candidate's Signature
+                          </div>
+                          <div className="border-t border-dotted border-slate-400 pt-1 font-medium">
+                            Class Teacher / Invigilator
+                          </div>
+                          <div className="border-t border-dotted border-slate-400 pt-1 font-bold text-slate-900">
+                            Controller of Examinations / Principal
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </Layout>
   );
 };

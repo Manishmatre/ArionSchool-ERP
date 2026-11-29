@@ -8,6 +8,8 @@ import {
 } from 'react-icons/fi';
 import { getAllStudents, getStudentEnrolledCourses } from '../../api/studentApi';
 import { getAllFranchises } from '../../api/campusApi';
+import academicApi from '../../api/academicApi';
+import academicExamApi from '../../api/academicExamApi';
 import {
   getMarksheetTemplates,
   generateMarksheet,
@@ -62,8 +64,16 @@ const GenerateMarksheet = () => {
   const [filteredTemplates, setFilteredTemplates] = useState([]);
   const [franchiseFilter, setFranchiseFilter] = useState('');
 
+  // Academic K-12 Masters
+  const [classes, setClasses] = useState([]);
+  const [sections, setSections] = useState([]);
+  const [exams, setExams] = useState([]);
+
   // Bulk Generation Parameters
   const [selectedStudentIds, setSelectedStudentIds] = useState([]);
+  const [bulkExamId, setBulkExamId] = useState('');
+  const [bulkClassId, setBulkClassId] = useState('');
+  const [bulkSectionId, setBulkSectionId] = useState('');
   const [bulkCourseId, setBulkCourseId] = useState('');
   const [bulkSession, setBulkSession] = useState('2026 - 2027');
   const [bulkIssueDate, setBulkIssueDate] = useState(new Date().toISOString().slice(0, 10));
@@ -97,7 +107,10 @@ const GenerateMarksheet = () => {
     () => studentCourses[formData.studentId]?.find((enrollment) => enrollment.course?._id === formData.courseId),
     [studentCourses, formData.studentId, formData.courseId]
   );
-  const selectedCourse = selectedEnrollment?.course;
+  const selectedCourse = selectedEnrollment?.course || (formData.courseId === 'school_class' || (!formData.courseId && selectedStudent?.schoolClass) ? {
+    title: selectedStudent?.schoolClass?.className ? `${selectedStudent.schoolClass.className}${selectedStudent.section?.sectionName ? ` - ${selectedStudent.section.sectionName}` : ''}` : 'School Academic Curriculum',
+    duration: '1 Academic Year'
+  } : null);
   const selectedSession = selectedEnrollment?.session || selectedEnrollment?.academicYear || selectedEnrollment?.batch?.batchName || selectedEnrollment?.batch?.name || selectedCourse?.session || selectedStudent?.session || selectedStudent?.academicInfo?.session || (() => {
     const d = selectedStudent?.admissionDate || selectedStudent?.createdAt || new Date();
     const yr = new Date(d).getFullYear();
@@ -129,6 +142,13 @@ const GenerateMarksheet = () => {
   }, [formData.studentId]);
 
   useEffect(() => {
+    if (formData.courseId === 'school_class') {
+      setFilteredTemplates(templates);
+      if (!formData.templateId) {
+        setFormData((prev) => ({ ...prev, templateId: 'default' }));
+      }
+      return;
+    }
     if (formData.courseId) {
       const enrollment = studentCourses[formData.studentId]?.find((e) => e.course?._id === formData.courseId);
       const student = students.find((s) => s._id === formData.studentId);
@@ -244,18 +264,31 @@ const GenerateMarksheet = () => {
   const fetchInitialData = async () => {
     setLoading(true);
     try {
-      const promises = [getAllStudents({ limit: 200 }), getMarksheetTemplates()];
+      const promises = [
+        getAllStudents({ limit: 300 }),
+        getMarksheetTemplates(),
+        academicApi.getClasses().catch(() => ({ data: { data: [] } })),
+        academicApi.getSections().catch(() => ({ data: { data: [] } })),
+        academicExamApi.getExams().catch(() => ({ data: { data: [] } }))
+      ];
       if (user.role === 'super_admin') {
         promises.push(getAllFranchises());
       }
-      const [studentsRes, templatesRes, franchisesRes] = await Promise.all(promises);
+      const [studentsRes, templatesRes, classesRes, sectionsRes, examsRes, franchisesRes] = await Promise.all(promises);
       setStudents(studentsRes.data || []);
       setTemplates(templatesRes.data?.data || templatesRes.data || []);
+      setClasses(classesRes.data?.data || classesRes.data || []);
+      setSections(sectionsRes.data?.data || sectionsRes.data || []);
+      const loadedExams = examsRes.data?.data || examsRes.data || [];
+      setExams(loadedExams);
+      if (loadedExams.length > 0) {
+        setBulkExamId(loadedExams[0]._id);
+      }
       if (franchisesRes) {
         setFranchises(franchisesRes.data || []);
       }
     } catch {
-      toast.error('Failed to fetch data');
+      toast.error('Failed to fetch school data and classes');
     } finally {
       setLoading(false);
     }
@@ -303,7 +336,7 @@ const GenerateMarksheet = () => {
     return Array.from(map.values());
   }, [students]);
 
-  // Bulk filtered students
+  // Bulk filtered students based on Class, Section, and Search
   const bulkFilteredStudents = useMemo(() => {
     return students.filter(s => {
       const searchLower = bulkSearchTerm.toLowerCase();
@@ -317,9 +350,23 @@ const GenerateMarksheet = () => {
         stuId.includes(searchLower) ||
         rollNo.includes(searchLower);
 
+      if (!matchesSearch) return false;
+
       if (user.role === 'super_admin' && franchiseFilter) {
         const studentFid = s.franchise?._id || s.franchise;
         if (studentFid !== franchiseFilter) return false;
+      }
+
+      // Filter by Class
+      if (bulkClassId) {
+        const studentClassId = s.schoolClass?._id || s.schoolClass;
+        if (studentClassId !== bulkClassId) return false;
+      }
+
+      // Filter by Section
+      if (bulkSectionId) {
+        const studentSecId = s.section?._id || s.section;
+        if (studentSecId !== bulkSectionId) return false;
       }
 
       if (bulkCourseId) {
@@ -328,9 +375,9 @@ const GenerateMarksheet = () => {
         if (!hasCourse) return false;
       }
 
-      return matchesSearch;
+      return true;
     });
-  }, [students, bulkSearchTerm, franchiseFilter, bulkCourseId, user.role]);
+  }, [students, bulkSearchTerm, franchiseFilter, bulkClassId, bulkSectionId, bulkCourseId, user.role]);
 
   // Bulk selection handlers
   const handleToggleStudent = (id) => {
@@ -357,17 +404,22 @@ const GenerateMarksheet = () => {
 
     setBulkGenerating(true);
     try {
+      const selectedExamObj = exams.find(e => e._id === bulkExamId);
       await batchGenerateMarksheets({
         studentIds: selectedStudentIds,
-        courseId: bulkCourseId || availableCourses[0]?._id,
+        schoolClassId: bulkClassId || undefined,
+        sectionId: bulkSectionId || undefined,
+        examId: bulkExamId || undefined,
+        examTitle: selectedExamObj?.title || 'School Annual Examination',
+        courseId: bulkCourseId || undefined,
         session: bulkSession,
         issueDate: bulkIssueDate,
         templateId: 'default'
       });
-      toast.success(`Generated marksheets for ${selectedStudentIds.length} students successfully!`);
+      toast.success(`Generated official marksheets for ${selectedStudentIds.length} students successfully!`);
       const redirectPath = ['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role)
-        ? '/school/marksheets'
-        : '/admin/marksheets';
+        ? '/school/marksheet-templates'
+        : '/admin/marksheet-templates';
       navigate(redirectPath);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Bulk marksheet generation failed');
@@ -379,10 +431,21 @@ const GenerateMarksheet = () => {
   // Single submit
   const handleInputChange = (e) => {
     const { name, value } = e.target;
+    if (name === 'studentId') {
+      const stu = students.find((s) => s._id === value);
+      const defaultCourse = stu?.schoolClass ? 'school_class' : '';
+      setFormData((prev) => ({
+        ...prev,
+        studentId: value,
+        courseId: defaultCourse,
+        templateId: 'default',
+        marks: [emptyMarkRow()]
+      }));
+      return;
+    }
     setFormData((prev) => ({
       ...prev,
       [name]: value,
-      ...(name === 'studentId' ? { courseId: '', templateId: 'default', marks: [emptyMarkRow()] } : {}),
       ...(name === 'courseId' ? { templateId: 'default' } : {})
     }));
   };
@@ -457,8 +520,8 @@ const GenerateMarksheet = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.studentId || !formData.courseId) {
-      toast.error('Please select student and course');
+    if (!formData.studentId || (!formData.courseId && !selectedStudent?.schoolClass)) {
+      toast.error('Please select student and academic program/class');
       return;
     }
 
@@ -479,17 +542,22 @@ const GenerateMarksheet = () => {
 
     setLoading(true);
     try {
+      const selectedExamObj = exams.find((ex) => ex._id === bulkExamId);
       await generateMarksheet(formData.studentId, {
-        courseId: formData.courseId,
+        courseId: formData.courseId === 'school_class' ? undefined : (formData.courseId || undefined),
+        schoolClassId: selectedStudent?.schoolClass?._id || selectedStudent?.schoolClass || undefined,
+        sectionId: selectedStudent?.section?._id || selectedStudent?.section || undefined,
+        examId: bulkExamId || undefined,
+        examTitle: selectedExamObj?.title || 'Annual Board Examination',
         templateId: formData.templateId || 'default',
         marks: validMarks,
         issueDate: formData.issueDate,
         customFieldValues
       });
-      toast.success('Marksheet generated successfully!');
+      toast.success('Official marksheet generated successfully!');
       const redirectPath = ['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role)
-        ? '/school/marksheets'
-        : '/admin/marksheets';
+        ? '/school/marksheet-templates'
+        : '/admin/marksheet-templates';
       navigate(redirectPath);
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to generate marksheet');
@@ -502,7 +570,7 @@ const GenerateMarksheet = () => {
   const totalMinMarks = formData.marks.reduce((sum, m) => sum + (Number(m.minMarks) || 0), 0);
   const totalObtained = formData.marks.reduce((sum, m) => sum + (Number(m.obtainedMarks) || 0), 0);
   const percentage = totalMarks > 0 ? ((totalObtained / totalMarks) * 100).toFixed(2) : 0;
-  const canSubmit = formData.studentId && formData.courseId && formData.marks.some((m) => m.subject.trim());
+  const canSubmit = formData.studentId && (formData.courseId || selectedStudent?.schoolClass) && formData.marks.some((m) => m.subject.trim());
 
   const backTo = ['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role)
     ? '/school/marksheets'
@@ -563,7 +631,7 @@ const GenerateMarksheet = () => {
           /* BULK CLASS MARKSHEET MODE */
           <div className="space-y-4">
             <Card className="p-4 sm:p-5 border-slate-200 bg-white">
-              <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
                 {user.role === 'super_admin' && (
                   <SelectField
                     label="School Campus"
@@ -578,14 +646,41 @@ const GenerateMarksheet = () => {
                 )}
 
                 <SelectField
-                  label="Target Class / Course"
-                  value={bulkCourseId}
-                  onChange={(e) => setBulkCourseId(e.target.value)}
+                  label="Select Examination"
+                  value={bulkExamId}
+                  onChange={(e) => setBulkExamId(e.target.value)}
                 >
-                  <option value="">All Classes / Courses</option>
-                  {availableCourses.map((c) => (
-                    <option key={c._id} value={c._id}>{c.title || c.name}</option>
+                  <option value="">All Examinations</option>
+                  {exams.map((ex) => (
+                    <option key={ex._id} value={ex._id}>{ex.title} ({ex.examType})</option>
                   ))}
+                </SelectField>
+
+                <SelectField
+                  label="School Class"
+                  value={bulkClassId}
+                  onChange={(e) => {
+                    setBulkClassId(e.target.value);
+                    setBulkSectionId('');
+                  }}
+                >
+                  <option value="">All Classes</option>
+                  {classes.map((c) => (
+                    <option key={c._id} value={c._id}>{c.className}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Section"
+                  value={bulkSectionId}
+                  onChange={(e) => setBulkSectionId(e.target.value)}
+                >
+                  <option value="">All Sections</option>
+                  {sections
+                    .filter((s) => !bulkClassId || (s.schoolClass?._id || s.schoolClass) === bulkClassId)
+                    .map((s) => (
+                      <option key={s._id} value={s._id}>{s.sectionName}</option>
+                    ))}
                 </SelectField>
 
                 <TextField
@@ -596,20 +691,19 @@ const GenerateMarksheet = () => {
                 />
 
                 <TextField
-                  label="Marksheet Date"
+                  label="Issue Date"
                   type="date"
                   value={bulkIssueDate}
                   onChange={(e) => setBulkIssueDate(e.target.value)}
                 />
+              </div>
 
-                <div className="flex flex-col">
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Quick Search</label>
-                  <SearchInput
-                    placeholder="Search by student name or roll..."
-                    value={bulkSearchTerm}
-                    onChange={(e) => setBulkSearchTerm(e.target.value)}
-                  />
-                </div>
+              <div className="mt-3">
+                <SearchInput
+                  placeholder="Quick search by student name, roll number, or admission ID..."
+                  value={bulkSearchTerm}
+                  onChange={(e) => setBulkSearchTerm(e.target.value)}
+                />
               </div>
 
               {/* Action Ribbon */}
@@ -691,10 +785,13 @@ const GenerateMarksheet = () => {
                     ) : (
                       bulkFilteredStudents.map((student) => {
                         const isSelected = selectedStudentIds.includes(student._id);
-                        const courseName = student.enrolledCourses?.[0]?.course?.title ||
-                          student.course?.title ||
+                        const className = student.schoolClass?.className ||
                           student.academicInfo?.className ||
-                          'Enrolled';
+                          student.enrolledCourses?.[0]?.course?.title ||
+                          student.course?.title ||
+                          'Class N/A';
+                        const secName = student.section?.sectionName ? ` - ${student.section.sectionName}` : '';
+                        const courseName = `${className}${secName}`;
 
                         return (
                           <TableRow
@@ -811,7 +908,7 @@ const GenerateMarksheet = () => {
                 </FormGrid>
 
                 <SelectField
-                  label="Enrolled Course / Class *"
+                  label="Academic Class / Curriculum *"
                   name="courseId"
                   value={formData.courseId}
                   onChange={handleInputChange}
@@ -819,10 +916,19 @@ const GenerateMarksheet = () => {
                   disabled={!formData.studentId}
                   className="mt-4"
                 >
-                  <option value="">Select a Course</option>
+                  <option value="">Select Class / Course</option>
+                  {selectedStudent?.schoolClass && (
+                    <option value="school_class">
+                      🏫 {selectedStudent.schoolClass?.className || 'Standard Class Curriculum'}
+                      {selectedStudent.section?.sectionName ? ` - Section ${selectedStudent.section.sectionName}` : ''} (Official Class)
+                    </option>
+                  )}
                   {(studentCourses[formData.studentId] || []).map((e) => (
                     <option key={e.course?._id} value={e.course?._id}>{e.course?.title}</option>
                   ))}
+                  {!selectedStudent?.schoolClass && (studentCourses[formData.studentId] || []).length === 0 && (
+                    <option value="school_class">🏫 General Academic Curriculum</option>
+                  )}
                 </SelectField>
 
                 <SelectField

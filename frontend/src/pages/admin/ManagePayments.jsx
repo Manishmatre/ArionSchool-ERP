@@ -16,6 +16,7 @@ import schoolFeeApi from '../../api/schoolFeeApi';
 import academicApi from '../../api/academicApi';
 import { getAllStudents } from '../../api/studentApi';
 import { useAuth } from '../../context/AuthContext';
+import { useBranding } from '../../context/BrandingContext';
 import {
   Button, TableWrapper, Table, TableHead, TableBody, TableRow, TableHeader,
   TableCell, TableEmpty, Badge, Card, StatCard, SearchInput, SelectField,
@@ -26,11 +27,13 @@ import useAutoRefresh from '../../hooks/useAutoRefresh';
 
 const ManagePayments = ({ isFranchise = false }) => {
   const { user } = useAuth();
+  const { schoolName, shortName } = useBranding();
   const navigate = useNavigate();
 
   // Active view tab: 'counter' | 'ledger' | 'defaulters' | 'daily'
   const [activeTab, setActiveTab] = useState('counter');
   const [loading, setLoading] = useState(false);
+  const [showDayBookModal, setShowDayBookModal] = useState(false);
 
   // Masters
   const [classes, setClasses] = useState([]);
@@ -916,9 +919,20 @@ const ManagePayments = ({ isFranchise = false }) => {
               </div>
 
               {dailyData && (
-                <div className="flex items-center gap-4 text-xs">
-                  <span>Transactions: <strong>{dailyData.count || 0}</strong></span>
-                  <span className="text-emerald-700 font-bold">Total Inflow: <strong>{formatCurrency(dailyData.totalCollected || 0)}</strong></span>
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-4 text-xs bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg">
+                    <span>Transactions: <strong>{dailyData.count || 0}</strong></span>
+                    <span className="text-emerald-700 font-bold">Total Inflow: <strong>{formatCurrency(dailyData.totalCollected || 0)}</strong></span>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    icon={FiPrinter}
+                    disabled={!dailyData?.receipts?.length}
+                    onClick={() => setShowDayBookModal(true)}
+                  >
+                    Export &amp; Print Day-Book
+                  </Button>
                 </div>
               )}
             </Card>
@@ -999,6 +1013,146 @@ const ManagePayments = ({ isFranchise = false }) => {
           student={targetStudentForShareModal}
           defaultAmount={targetStudentForShareModal?.fees?.pendingAmount || 0}
         />
+
+        {/* Official School Cash Drawer Day-Book Register Modal */}
+        {showDayBookModal && (
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+            <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200">
+              {/* Header / No-print toolbar */}
+              <div className="p-4 sm:p-5 border-b border-slate-200 bg-slate-50 rounded-t-2xl flex items-center justify-between no-print">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">
+                    Daily Cash Drawer &amp; Collection Register (Day-Book)
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Audit Date: <strong>{dailyDate}</strong> • Total Collections: <strong>{dailyData?.count || 0} Receipts</strong>
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button variant="outline" size="sm" onClick={() => setShowDayBookModal(false)}>
+                    Close
+                  </Button>
+                  <Button size="sm" icon={FiPrinter} onClick={() => window.print()}>
+                    Print Day-Book Report
+                  </Button>
+                </div>
+              </div>
+
+              {/* Printable Body */}
+              <div className="p-6 overflow-y-auto flex-1 bg-slate-50/50">
+                <style>{`
+                  @media print {
+                    body * {
+                      visibility: hidden !important;
+                    }
+                    #printable-daybook, #printable-daybook * {
+                      visibility: visible !important;
+                    }
+                    #printable-daybook {
+                      position: absolute !important;
+                      left: 0 !important;
+                      top: 0 !important;
+                      width: 100% !important;
+                      margin: 0 !important;
+                      padding: 8mm !important;
+                      background: white !important;
+                    }
+                    .no-print {
+                      display: none !important;
+                    }
+                  }
+                `}</style>
+
+                <div id="printable-daybook" className="bg-white p-6 rounded-xl border border-slate-200 print:border-none print:p-0">
+                  {/* Header */}
+                  <div className="text-center pb-4 border-b-2 border-slate-800 mb-4">
+                    <h2 className="text-lg font-black uppercase tracking-wider text-slate-900">{schoolName}</h2>
+                    <p className="text-xs font-bold text-slate-700 uppercase mt-0.5">
+                      DAILY CASH REGISTER &amp; COLLECTION DAY-BOOK
+                    </p>
+                    <div className="flex items-center justify-between mt-3 text-xs text-slate-600 font-mono">
+                      <span>Audit Date: <strong className="text-slate-900">{dailyDate}</strong></span>
+                      <span>Printed: {new Date().toLocaleString('en-IN')}</span>
+                      <span>Total Inflow: <strong className="text-emerald-700 text-sm">{formatCurrency(dailyData?.totalCollected || 0)}</strong></span>
+                    </div>
+                  </div>
+
+                  {/* Payment Mode Breakdown */}
+                  <div className="mb-4">
+                    <p className="text-[11px] font-bold text-slate-700 uppercase mb-1.5">Collection Breakdown by Payment Instrument:</p>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+                      {Object.entries(dailyData?.byPaymentMethod || {}).map(([mode, amt]) => (
+                        <div key={mode} className="p-2 border border-slate-200 rounded-lg bg-slate-50 text-center">
+                          <span className="text-[10px] font-bold text-slate-500 uppercase block">{mode.replace('_', ' ')}</span>
+                          <strong className="text-xs font-mono text-slate-900">{formatCurrency(amt)}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Receipts Itemized Table */}
+                  <table className="w-full text-left border border-slate-300 text-xs">
+                    <thead className="bg-slate-100 font-bold border-b border-slate-300 text-slate-700">
+                      <tr>
+                        <th className="p-2 border-r border-slate-300 w-10 text-center">#</th>
+                        <th className="p-2 border-r border-slate-300">Receipt No</th>
+                        <th className="p-2 border-r border-slate-300">Student Name &amp; ID</th>
+                        <th className="p-2 border-r border-slate-300">Class</th>
+                        <th className="p-2 border-r border-slate-300">Mode</th>
+                        <th className="p-2 border-r border-slate-300 text-right">Amount (₹)</th>
+                        <th className="p-2">Cashier</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {dailyData?.receipts?.map((r, idx) => (
+                        <tr key={r._id || idx} className="border-b border-slate-200 hover:bg-slate-50/50">
+                          <td className="p-2 text-center text-slate-400 font-mono border-r border-slate-200">{idx + 1}</td>
+                          <td className="p-2 font-mono font-bold text-slate-900 border-r border-slate-200">{r.receiptNumber}</td>
+                          <td className="p-2 border-r border-slate-200">
+                            <span className="font-semibold text-slate-900 block">{r.student?.name || 'Student'}</span>
+                            <span className="text-[10px] font-mono text-slate-500">{r.student?.studentId}</span>
+                          </td>
+                          <td className="p-2 border-r border-slate-200 text-slate-700">{r.student?.className || 'Class'}</td>
+                          <td className="p-2 border-r border-slate-200">
+                            <span className="uppercase text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200">
+                              {r.paymentMethod || 'cash'}
+                            </span>
+                          </td>
+                          <td className="p-2 text-right font-mono font-bold text-emerald-800 border-r border-slate-200">
+                            {formatCurrency(r.amount)}
+                          </td>
+                          <td className="p-2 text-slate-600 text-[11px]">{r.collectedBy?.name || 'Cashier'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot className="bg-slate-100 font-bold border-t-2 border-slate-800">
+                      <tr>
+                        <td colSpan={5} className="p-2 text-right uppercase">Net Total Daily Collection:</td>
+                        <td className="p-2 text-right font-mono text-sm text-emerald-900">
+                          {formatCurrency(dailyData?.totalCollected || 0)}
+                        </td>
+                        <td></td>
+                      </tr>
+                    </tfoot>
+                  </table>
+
+                  {/* Signatures & Seal */}
+                  <div className="grid grid-cols-3 gap-6 pt-10 mt-8 border-t border-slate-300 text-center text-xs text-slate-600">
+                    <div className="border-t border-dotted border-slate-400 pt-2 font-medium">
+                      Cashier's Signature
+                    </div>
+                    <div className="border-t border-dotted border-slate-400 pt-2 font-medium">
+                      Accountant / Bursar
+                    </div>
+                    <div className="border-t border-dotted border-slate-400 pt-2 font-bold text-slate-900">
+                      Principal / Head of Institution
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </Layout>
   );

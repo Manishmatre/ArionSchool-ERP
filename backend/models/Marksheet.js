@@ -14,8 +14,34 @@ const marksheetSchema = new mongoose.Schema({
   course: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Course',
-    required: true
+    required: false
   },
+  schoolClass: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'SchoolClass',
+    index: true
+  },
+  section: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Section'
+  },
+  exam: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'SchoolExam',
+    index: true
+  },
+  academicSession: {
+    type: String,
+    default: ''
+  },
+  remarks: {
+    type: String,
+    default: 'Passed and Promoted'
+  },
+  coScholastic: [{
+    domain: { type: String },
+    grade: { type: String, default: 'A' }
+  }],
   template: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'MarksheetTemplate',

@@ -257,7 +257,8 @@ const StudentCertificateManagement = () => {
                   <TableHead>
                     <tr>
                       <TableHeader>Student</TableHeader>
-                      <TableHeader>Course</TableHeader>
+                      <TableHeader>Class & Section</TableHeader>
+                      <TableHeader>Award Title</TableHeader>
                       <TableHeader>Certificate ID</TableHeader>
                       <TableHeader>Issue Date</TableHeader>
                       <TableHeader>Actions</TableHeader>
@@ -266,7 +267,7 @@ const StudentCertificateManagement = () => {
                   <TableBody>
                     {certsLoading ? (
                       <TableRow>
-                        <TableCell colSpan={5} className="py-12 text-center">
+                        <TableCell colSpan={6} className="py-12 text-center">
                           <div className="flex flex-col items-center justify-center gap-2">
                             <LoadingSpinner size="md" />
                             <span className="text-sm text-slate-500">Loading certificates...</span>
@@ -275,20 +276,33 @@ const StudentCertificateManagement = () => {
                       </TableRow>
                     ) : generatedCertificates.length === 0 ? (
                       <TableEmpty
-                        colSpan={5}
+                        colSpan={6}
                         title="No certificates found"
                         description="Try adjusting your filters or generate a new student certificate."
                       />
                     ) : (
                       generatedCertificates.map((cert) => {
                         const studentName = `${cert.student?.personalInfo?.firstName || ''} ${cert.student?.personalInfo?.lastName || ''}`.trim() || 'Student';
+                        const className = cert.schoolClass?.className || cert.student?.schoolClass?.className || 'Class N/A';
+                        const sectionName = cert.section?.sectionName ? ` - ${cert.section.sectionName}` : '';
+                        const awardTitle = cert.title || cert.course?.title || 'Academic Excellence Award';
+
                         return (
                           <TableRow key={cert._id}>
                             <TableCell className="!whitespace-normal">
                               <div className="text-sm font-medium text-slate-800">{studentName}</div>
-                              <div className="text-xs text-slate-500">{cert.student?.studentId}</div>
+                              <div className="text-xs text-slate-500">#{cert.student?.rollNumber || '—'} • {cert.student?.studentId}</div>
                             </TableCell>
-                            <TableCell>{cert.course?.title || 'N/A'}</TableCell>
+                            <TableCell>
+                              <span className="font-semibold text-slate-700 text-xs">
+                                {className}{sectionName}
+                              </span>
+                            </TableCell>
+                            <TableCell>
+                              <span className="font-medium text-slate-800 text-xs">
+                                {awardTitle}
+                              </span>
+                            </TableCell>
                             <TableCell>
                               <span className="font-mono text-xs font-semibold text-primary-600">
                                 {cert.certificateNumber || cert.certificateId || cert._id?.slice(-8)}

@@ -74,21 +74,37 @@ const renderStudentCertificate = async ({
   companyInfo,
   studentId,
   courseId,
+  schoolClassId,
+  sectionId,
+  academicSession,
+  title,
+  certificateType,
+  remarks,
   grade,
   percentage,
   issueDate,
   frontendUrl,
   customFieldValues = {}
 }) => {
-  // Ensure only the latest certificate per student per course exists; delete previous certificates
-  await StudentCertificate.deleteMany({
-    student: studentId,
-    course: courseId
-  });
+  // Delete previous certificate for same student and course/title to avoid duplicate clutter
+  const deleteFilter = { student: studentId };
+  if (courseId) {
+    deleteFilter.course = courseId;
+  } else if (title) {
+    deleteFilter.title = title;
+  }
+  await StudentCertificate.deleteMany(deleteFilter);
 
   const certificate = await StudentCertificate.create({
     student: studentId,
-    course: courseId,
+    course: courseId || null,
+    schoolClass: schoolClassId || student.schoolClass?._id || student.schoolClass || null,
+    section: sectionId || student.section?._id || student.section || null,
+    academicSession: academicSession || student.academicSession || '',
+    title: title || course?.title || 'Academic Excellence Award',
+    certificateType: certificateType || 'merit',
+    remarks: remarks || '',
+    franchise: student.franchise?._id || student.franchise || null,
     template: template?._id,
     grade: grade || 'A+',
     percentage: percentage ?? null,
@@ -114,15 +130,17 @@ const renderStudentCertificate = async ({
 exports.generateStudentCertificate = async (req, res) => {
   try {
     const { studentId } = req.params;
-    const { templateId, courseId, percentage, issueDate, customFieldValues } = req.body;
+    const { templateId, courseId, percentage, issueDate, customFieldValues, schoolClassId, sectionId, academicSession, title, certificateType, remarks } = req.body;
     let { grade } = req.body;
 
     const [student, course, companyInfo] = await Promise.all([
       Student.findById(studentId)
         .populate('user', 'name email profilePicture')
         .populate('franchise', 'name code logo address isMainBranch owner.ownerSignature')
+        .populate('schoolClass', 'className')
+        .populate('section', 'sectionName')
         .populate('enrolledCourses.course', 'title'),
-      Course.findById(courseId),
+      courseId && mongoose.Types.ObjectId.isValid(courseId) ? Course.findById(courseId) : null,
       CompanyInformation.findOne()
     ]);
 
@@ -134,7 +152,7 @@ exports.generateStudentCertificate = async (req, res) => {
     }
 
     if (isSchoolTenantUser(req.user)) {
-      if (student.franchise._id.toString() !== req.user.franchise.toString()) {
+      if (student.franchise && student.franchise._id.toString() !== req.user.franchise.toString()) {
         return res.status(403).json({
           success: false,
           message: 'Not authorized to generate certificate for this student'
@@ -142,11 +160,19 @@ exports.generateStudentCertificate = async (req, res) => {
       }
     }
 
-    if (!course) {
-      return res.status(404).json({
-        success: false,
-        message: 'Course not found'
-      });
+    // Support both School Class Award and vocational Course certificate
+    let effectiveCourse = course;
+    if (!effectiveCourse) {
+      const clsName = student.schoolClass?.className || 'Class';
+      const secName = student.section?.sectionName ? ` - ${student.section.sectionName}` : '';
+      const awardTitle = title || `${clsName}${secName} Academic Achievement`;
+      effectiveCourse = {
+        _id: null,
+        title: awardTitle,
+        name: awardTitle,
+        duration: '1 Academic Year',
+        courseCode: 'ACAD-AWARD'
+      };
     }
 
     let template;
@@ -157,7 +183,7 @@ exports.generateStudentCertificate = async (req, res) => {
     } else if (templateId) {
       template = await StudentCertificateTemplate.findById(templateId);
     } else {
-      template = await StudentCertificateTemplate.getDefaultTemplate(course.title, targetType);
+      template = await StudentCertificateTemplate.getDefaultTemplate(effectiveCourse.title, targetType);
     }
 
     if (templateId && templateId !== 'default' && !template) {
@@ -183,11 +209,17 @@ exports.generateStudentCertificate = async (req, res) => {
 
     const certificate = await renderStudentCertificate({
       student,
-      course,
+      course: effectiveCourse,
       template,
       companyInfo,
       studentId,
-      courseId,
+      courseId: course?._id || null,
+      schoolClassId: schoolClassId || student.schoolClass?._id || student.schoolClass,
+      sectionId: sectionId || student.section?._id || student.section,
+      academicSession: academicSession || student.academicSession || '',
+      title: title || effectiveCourse.title,
+      certificateType: certificateType || 'merit',
+      remarks: remarks || '',
       grade,
       percentage,
       issueDate: parseDocumentDate(issueDate),
@@ -351,7 +383,7 @@ exports.deleteStudentCertificateTemplate = async (req, res) => {
 // @access  Private/Admin/FranchiseAdmin
 exports.batchGenerateStudentCertificates = async (req, res) => {
   try {
-    const { studentIds, courseId, grade, percentage, issueDate, templateId } = req.body;
+    const { studentIds, courseId, schoolClassId, sectionId, title, certificateType, academicSession, remarks, grade, percentage, issueDate, templateId } = req.body;
     const parsedIssueDate = parseDocumentDate(issueDate);
 
     if (!studentIds || !Array.isArray(studentIds) || studentIds.length === 0) {
@@ -361,19 +393,16 @@ exports.batchGenerateStudentCertificates = async (req, res) => {
       });
     }
 
-    const course = await Course.findById(courseId);
-    if (!course) {
-      return res.status(404).json({
-        success: false,
-        message: 'Course not found'
-      });
+    let course = null;
+    if (courseId && mongoose.Types.ObjectId.isValid(courseId)) {
+      course = await Course.findById(courseId);
     }
 
     // For school admin, verify all students belong to their franchise
     if (isSchoolTenantUser(req.user)) {
       const students = await Student.find({ _id: { $in: studentIds } });
       const unauthorizedStudents = students.filter(
-        student => student.franchise.toString() !== req.user.franchise.toString()
+        student => student.franchise && student.franchise.toString() !== req.user.franchise.toString()
       );
       
       if (unauthorizedStudents.length > 0) {
@@ -399,6 +428,8 @@ exports.batchGenerateStudentCertificates = async (req, res) => {
         const student = await Student.findById(studentId)
           .populate('user', 'name email profilePicture')
           .populate('franchise', 'name code logo address isMainBranch owner.ownerSignature')
+          .populate('schoolClass', 'className')
+          .populate('section', 'sectionName')
           .populate('enrolledCourses.course', 'title');
 
         if (!student) {
@@ -406,12 +437,27 @@ exports.batchGenerateStudentCertificates = async (req, res) => {
           continue;
         }
 
+        // Determine effective course or class award
+        let effectiveCourse = course;
+        if (!effectiveCourse) {
+          const clsName = student.schoolClass?.className || 'Class';
+          const secName = student.section?.sectionName ? ` - ${student.section.sectionName}` : '';
+          const awardTitle = title || `${clsName}${secName} Academic Achievement`;
+          effectiveCourse = {
+            _id: null,
+            title: awardTitle,
+            name: awardTitle,
+            duration: '1 Academic Year',
+            courseCode: 'ACAD-AWARD'
+          };
+        }
+
         const targetType = student.franchise?.isMainBranch ? 'main_branch' : 'franchise';
         const template = templateId === 'default'
           ? null
           : templateId
             ? await StudentCertificateTemplate.findById(templateId)
-            : await StudentCertificateTemplate.getDefaultTemplate(course.title, targetType);
+            : await StudentCertificateTemplate.getDefaultTemplate(effectiveCourse.title, targetType);
         if (templateId && templateId !== 'default' && !template) {
           results.push({ studentId, success: false, error: 'Certificate template not found' });
           continue;
@@ -419,11 +465,17 @@ exports.batchGenerateStudentCertificates = async (req, res) => {
 
         const certificate = await renderStudentCertificate({
           student,
-          course,
+          course: effectiveCourse,
           template,
           companyInfo,
           studentId,
-          courseId,
+          courseId: course?._id || null,
+          schoolClassId: schoolClassId || student.schoolClass?._id || student.schoolClass,
+          sectionId: sectionId || student.section?._id || student.section,
+          academicSession: academicSession || student.academicSession || '',
+          title: title || effectiveCourse.title,
+          certificateType: certificateType || 'merit',
+          remarks: remarks || '',
           grade,
           percentage,
           issueDate: parsedIssueDate,
@@ -1000,7 +1052,9 @@ exports.getGeneratedStudentCertificates = async (req, res) => {
 
     let certsQuery = StudentCertificate.find(query)
       .select('-file -qrCode') // Exclude heavy raw image buffer and base64 qrCode
-      .populate('student', 'personalInfo.firstName personalInfo.lastName studentId')
+      .populate('student', 'personalInfo.firstName personalInfo.lastName studentId rollNumber schoolClass')
+      .populate('schoolClass', 'className')
+      .populate('section', 'sectionName')
       .populate('course', 'title')
       .sort('-createdAt');
 

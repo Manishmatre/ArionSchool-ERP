@@ -389,7 +389,7 @@ const StudentDetails = () => {
     { id: 'fees', label: 'Fee Ledger', icon: TbCurrencyRupee },
     { id: 'academic', label: 'Academics & Documents', icon: FiFileText },
     { id: 'exam-access', label: 'Exam Permissions', icon: FiCheckSquare },
-    { id: 'courses', label: 'Enrolled Courses', icon: FiBook }
+    { id: 'courses', label: 'Class Curriculum & Courses', icon: FiBook }
   ];
 
   const getEnrollmentStatus = (enrollment) => {
@@ -1257,18 +1257,44 @@ const StudentDetails = () => {
               </div>
             )}
 
-            {/* Courses Tab */}
+            {/* Courses & Curriculum Tab */}
             {activeTab === 'courses' && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900">Enrolled Courses ({student.enrolledCourses?.length || 0})</h3>
-                    <p className="text-xs text-slate-500">All registered training programs and syllabus tracks</p>
+                    <h3 className="text-sm font-bold text-slate-900">Academic Curriculum &amp; Courses ({student.enrolledCourses?.length || (student.schoolClass ? 1 : 0)})</h3>
+                    <p className="text-xs text-slate-500">Official standard curriculum, registered classes, and elective programs</p>
                   </div>
                   <Button icon={FiPlus} onClick={() => setShowEnrollModal(true)}>
                     Enroll in Another Course
                   </Button>
                 </div>
+
+                {student.schoolClass && (
+                  <div className="bg-indigo-50/70 rounded-2xl border border-indigo-200/90 shadow-2xs p-4 sm:p-5">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-indigo-600 text-white uppercase">Primary Enrollment</span>
+                          <h4 className="font-bold text-slate-900 text-sm">
+                            {student.schoolClass?.className || 'Standard Academic Class'}
+                            {student.section?.sectionName ? ` — Section ${student.section.sectionName}` : ''}
+                          </h4>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+                          <span>Roll Number: <strong className="font-mono text-slate-900">{student.rollNumber || 'Not assigned'}</strong></span>
+                          <span>•</span>
+                          <span>Academic Session: {student.session || 'Current Academic Year'}</span>
+                          <span>•</span>
+                          <span>Admission No: <strong className="font-mono text-slate-900">{student.studentId}</strong></span>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                        Active Enrolled
+                      </span>
+                    </div>
+                  </div>
+                )}
                 {student.enrolledCourses && student.enrolledCourses.length > 0 ? (
                   <div className="grid grid-cols-1 gap-3.5">
                     {student.enrolledCourses.map((enrollment) => {

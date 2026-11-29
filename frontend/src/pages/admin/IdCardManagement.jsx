@@ -238,25 +238,38 @@ const IdCardManagement = () => {
                     <TableHead>
                       <tr>
                         <TableHeader>Student</TableHeader>
-                        <TableHeader>Template</TableHeader>
+                        <TableHeader>Class &amp; Section</TableHeader>
+                        <TableHeader>Card Design</TableHeader>
                         <TableHeader>Issue Date</TableHeader>
                         <TableHeader>Actions</TableHeader>
                       </tr>
                     </TableHead>
                     <TableBody>
                       {generatedIdCards.length === 0 ? (
-                        <TableEmpty colSpan={4} title="No ID cards found" description="Try adjusting your search or generate a new ID card." />
+                        <TableEmpty colSpan={5} title="No ID cards found" description="Try adjusting your search or generate a new ID card." />
                       ) : (
                         generatedIdCards.map((card) => {
                           const studentName = `${card.student?.personalInfo?.firstName || ''} ${card.student?.personalInfo?.lastName || ''}`.trim() || 'Student';
+                          const classText = card.student?.schoolClass?.className
+                            ? `${card.student.schoolClass.className}${card.student?.section?.sectionName ? ` - ${card.student.section.sectionName}` : ''}`
+                            : 'General';
                           return (
                             <TableRow key={card._id} className={deletingId === card._id ? 'opacity-50' : ''}>
                               <TableCell className="!whitespace-normal">
-                                <div className="text-sm font-medium text-slate-800">{studentName}</div>
-                                <div className="text-xs text-slate-500">{card.student?.studentId}</div>
+                                <div className="text-sm font-semibold text-slate-800">{studentName}</div>
+                                <div className="text-xs text-slate-500 font-mono">
+                                  {card.student?.rollNumber ? `Roll: ${card.student.rollNumber} • ` : ''}{card.student?.studentId}
+                                </div>
                               </TableCell>
-                              <TableCell>{card.template?.name}</TableCell>
-                              <TableCell>{new Date(card.issueDate).toLocaleDateString()}</TableCell>
+                              <TableCell>
+                                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-800 border border-slate-200">
+                                  {classText}
+                                </span>
+                              </TableCell>
+                              <TableCell className="text-xs text-slate-700">
+                                {card.template?.name || '⭐ Official School Default'}
+                              </TableCell>
+                              <TableCell className="text-xs text-slate-600">{new Date(card.issueDate).toLocaleDateString()}</TableCell>
                               <TableCell>
                                 <div className="flex items-center gap-0.5">
                                   <IconButton icon={FiEye} variant="primary" title="Preview" onClick={() => handlePreviewCard(card, studentName)} />
