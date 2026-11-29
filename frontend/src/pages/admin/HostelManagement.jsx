@@ -5,9 +5,10 @@ import PageHeader from '../../components/PageHeader';
 import SubNavTabs from '../../components/SubNavTabs';
 import {
   FiHome, FiGrid, FiUserCheck, FiPlus, FiPhone,
-  FiUserMinus, FiCheckCircle, FiSearch
+  FiUserMinus, FiCheckCircle, FiSearch, FiLayers
 } from 'react-icons/fi';
 import hostelApi from '../../api/hostelApi';
+import studentApi from '../../api/studentApi';
 import {
   Button, TableWrapper, Table, TableHead, TableBody, TableRow, TableHeader, TableCell, TableEmpty,
   StatusBadge, IconButton
@@ -21,6 +22,7 @@ const HostelManagement = () => {
   const [buildings, setBuildings] = useState([]);
   const [rooms, setRooms] = useState([]);
   const [allocations, setAllocations] = useState([]);
+  const [students, setStudents] = useState([]);
 
   // Modals
   const [showBuildingModal, setShowBuildingModal] = useState(false);
@@ -56,20 +58,48 @@ const HostelManagement = () => {
 
   useEffect(() => {
     loadTabContent();
+    fetchStudentsList();
   }, [activeTab]);
+
+  const fetchStudentsList = async () => {
+    try {
+      const res = await studentApi.getAllStudents({ limit: 250 });
+      setStudents(res?.data || []);
+    } catch {
+      // Non-blocking
+    }
+  };
 
   const loadTabContent = async () => {
     setLoading(true);
     try {
       if (activeTab === 'buildings') {
         const res = await hostelApi.getBuildings();
-        setBuildings(res?.data?.data || []);
+        const loadedBuildings = res?.data?.data || [];
+        setBuildings(loadedBuildings);
+        if (loadedBuildings.length > 0 && !roomForm.building) {
+          setRoomForm(prev => ({ ...prev, building: loadedBuildings[0]._id }));
+        }
       } else if (activeTab === 'rooms') {
-        const res = await hostelApi.getRooms();
-        setRooms(res?.data?.data || []);
+        const [roomsRes, bRes] = await Promise.all([
+          hostelApi.getRooms(),
+          hostelApi.getBuildings()
+        ]);
+        setRooms(roomsRes?.data?.data || []);
+        const loadedBuildings = bRes?.data?.data || [];
+        setBuildings(loadedBuildings);
+        if (loadedBuildings.length > 0 && !roomForm.building) {
+          setRoomForm(prev => ({ ...prev, building: loadedBuildings[0]._id }));
+        }
       } else if (activeTab === 'allocations') {
-        const res = await hostelApi.getAllocations({ status: 'active' });
-        setAllocations(res?.data?.data || []);
+        const [allocRes, bRes, rRes] = await Promise.all([
+          hostelApi.getAllocations({ status: 'active' }),
+          hostelApi.getBuildings(),
+          hostelApi.getRooms()
+        ]);
+        setAllocations(allocRes?.data?.data || []);
+        setBuildings(bRes?.data?.data || []);
+        setRooms(rRes?.data?.data || []);
       }
     } catch (err) {
       toast.error('Failed to load hostel data');
@@ -137,36 +167,50 @@ const HostelManagement = () => {
         <PageHeader
           title="Hostel & Residence Management"
           subtitle="Hostel blocks, room/bed allocations, mess charges, and student residency tracking."
-        >
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="outline"
-              onClick={async () => {
-                if (buildings.length === 0) {
-                  const bRes = await hostelApi.getBuildings();
-                  setBuildings(bRes?.data?.data || []);
-                }
-                if (rooms.length === 0) {
-                  const rRes = await hostelApi.getRooms();
-                  setRooms(rRes?.data?.data || []);
-                }
-                setShowAllocateModal(true);
-              }}
-            >
-              <FiUserCheck className="w-4 h-4 mr-1 text-primary-600" /> Allocate Student
-            </Button>
-            <Button
-              variant="primary"
-              onClick={() => {
-                if (activeTab === 'rooms') setShowRoomModal(true);
-                else setShowBuildingModal(true);
-              }}
-            >
-              <FiPlus className="w-4 h-4 mr-1" />
-              {activeTab === 'rooms' ? 'Add Room' : 'Add Hostel Building'}
-            </Button>
-          </div>
-        </PageHeader>
+          actions={
+            <div className="flex items-center space-x-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={async () => {
+                  if (buildings.length === 0) {
+                    const bRes = await hostelApi.getBuildings();
+                    setBuildings(bRes?.data?.data || []);
+                  }
+                  if (rooms.length === 0) {
+                    const rRes = await hostelApi.getRooms();
+                    setRooms(rRes?.data?.data || []);
+                  }
+                  setShowAllocateModal(true);
+                }}
+              >
+                <FiUserCheck className="w-4 h-4 mr-1 text-primary-600" /> Allocate Student
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  if (buildings.length === 0) {
+                    toast.info('Please create a hostel building first');
+                    setShowBuildingModal(true);
+                  } else {
+                    setRoomForm(prev => ({ ...prev, building: buildings[0]._id }));
+                    setShowRoomModal(true);
+                  }
+                }}
+              >
+                <FiGrid className="w-4 h-4 mr-1 text-indigo-600" /> Add Room
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => setShowBuildingModal(true)}
+              >
+                <FiPlus className="w-4 h-4 mr-1" /> Add Hostel Building
+              </Button>
+            </div>
+          }
+        />
 
         {/* Tab Navigation */}
         <SubNavTabs
@@ -182,11 +226,34 @@ const HostelManagement = () => {
         {/* Tab 1: Buildings */}
         {activeTab === 'buildings' && (
           <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-gray-200">
+              <div>
+                <h4 className="text-sm font-bold text-gray-800">Hostel Buildings &amp; Halls</h4>
+                <p className="text-xs text-gray-500">Configure residential blocks, warden contacts, and capacities</p>
+              </div>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => setShowBuildingModal(true)}
+              >
+                <FiPlus className="w-4 h-4 mr-1" /> Add Hostel Building
+              </Button>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {buildings.length === 0 ? (
-                <div className="col-span-full bg-white p-12 text-center rounded-xl border border-gray-100">
+                <div className="col-span-full bg-white p-12 text-center rounded-xl border border-gray-200">
                   <FiHome className="w-12 h-12 text-gray-300 mx-auto mb-2" />
-                  <p className="text-sm text-gray-500">No hostel buildings registered yet.</p>
+                  <h4 className="text-base font-bold text-gray-800">No hostel buildings registered yet</h4>
+                  <p className="text-xs text-gray-500 max-w-sm mx-auto mt-1 mb-4">
+                    Register your school's residential halls, wings, or hostel blocks to start assigning rooms and student residents.
+                  </p>
+                  <Button
+                    variant="primary"
+                    onClick={() => setShowBuildingModal(true)}
+                  >
+                    <FiPlus className="w-4 h-4 mr-1" /> Add First Hostel Building
+                  </Button>
                 </div>
               ) : (
                 buildings.map((b) => (
@@ -201,6 +268,11 @@ const HostelManagement = () => {
                     </div>
                     <h4 className="text-lg font-bold text-gray-800 mt-2">{b.name}</h4>
                     <p className="text-xs text-gray-500 mt-1">Warden: {b.wardenName || b.warden?.personalInfo?.firstName || 'Assigned Staff'}</p>
+                    {b.contactPhone && (
+                      <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
+                        <FiPhone className="w-3 h-3 text-gray-400" /> {b.contactPhone}
+                      </p>
+                    )}
 
                     <div className="mt-4 pt-3 border-t border-gray-100 grid grid-cols-3 gap-2 text-center">
                       <div>
@@ -226,6 +298,37 @@ const HostelManagement = () => {
         {/* Tab 2: Rooms */}
         {activeTab === 'rooms' && (
           <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-gray-200">
+              <div>
+                <h4 className="text-sm font-bold text-gray-800">Rooms &amp; Bed Matrix</h4>
+                <p className="text-xs text-gray-500">Configure room types, bed capacities, and monthly residential fees</p>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowBuildingModal(true)}
+                >
+                  <FiHome className="w-4 h-4 mr-1" /> Add Building
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    if (buildings.length === 0) {
+                      toast.info('Please create a hostel building first');
+                      setShowBuildingModal(true);
+                    } else {
+                      setRoomForm(prev => ({ ...prev, building: buildings[0]._id }));
+                      setShowRoomModal(true);
+                    }
+                  }}
+                >
+                  <FiPlus className="w-4 h-4 mr-1" /> Add Room
+                </Button>
+              </div>
+            </div>
+
             <TableWrapper>
               <Table>
                 <TableHead>
@@ -241,7 +344,27 @@ const HostelManagement = () => {
                 </TableHead>
                 <TableBody>
                   {rooms.length === 0 ? (
-                    <TableEmpty colSpan={7} message="No rooms registered yet." />
+                    <TableEmpty
+                      colSpan={7}
+                      title="No hostel rooms registered yet"
+                      message="Add rooms and bed capacities to your registered hostel buildings."
+                      action={
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={() => {
+                            if (buildings.length === 0) {
+                              toast.info('Please register a hostel building first');
+                              setShowBuildingModal(true);
+                            } else {
+                              setShowRoomModal(true);
+                            }
+                          }}
+                        >
+                          <FiPlus className="w-4 h-4 mr-1" /> Add First Room
+                        </Button>
+                      }
+                    />
                   ) : (
                     rooms.map((r) => (
                       <TableRow key={r._id}>
@@ -270,13 +393,37 @@ const HostelManagement = () => {
         {/* Tab 3: Allocations */}
         {activeTab === 'allocations' && (
           <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-gray-200">
+              <div>
+                <h4 className="text-sm font-bold text-gray-800">Active Resident Students</h4>
+                <p className="text-xs text-gray-500">Track student room check-ins, mess preferences, and vacancies</p>
+              </div>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={async () => {
+                  if (buildings.length === 0) {
+                    const bRes = await hostelApi.getBuildings();
+                    setBuildings(bRes?.data?.data || []);
+                  }
+                  if (rooms.length === 0) {
+                    const rRes = await hostelApi.getRooms();
+                    setRooms(rRes?.data?.data || []);
+                  }
+                  setShowAllocateModal(true);
+                }}
+              >
+                <FiUserCheck className="w-4 h-4 mr-1" /> Allocate Student
+              </Button>
+            </div>
+
             <TableWrapper>
               <Table>
                 <TableHead>
                   <TableRow>
                     <TableHeader>Student</TableHeader>
                     <TableHeader>Admission / ID</TableHeader>
-                    <TableHeader>Building & Room</TableHeader>
+                    <TableHeader>Building &amp; Room</TableHeader>
                     <TableHeader>Bed Assigned</TableHeader>
                     <TableHeader>Allocated Date</TableHeader>
                     <TableHeader>Mess Diet</TableHeader>
@@ -285,7 +432,20 @@ const HostelManagement = () => {
                 </TableHead>
                 <TableBody>
                   {allocations.length === 0 ? (
-                    <TableEmpty colSpan={7} message="No active hostel residents." />
+                    <TableEmpty
+                      colSpan={7}
+                      title="No active hostel residents"
+                      message="Allocate enrolled students to vacant hostel beds."
+                      action={
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={() => setShowAllocateModal(true)}
+                        >
+                          <FiUserCheck className="w-4 h-4 mr-1" /> Allocate Student
+                        </Button>
+                      }
+                    />
                   ) : (
                     allocations.map((al) => (
                       <TableRow key={al._id}>
@@ -298,8 +458,8 @@ const HostelManagement = () => {
                         <TableCell>{new Date(al.allocatedDate).toLocaleDateString()}</TableCell>
                         <TableCell className="capitalize text-xs font-medium">{al.messPreference || 'Veg'}</TableCell>
                         <TableCell className="text-right">
-                          <Button variant="outline" onClick={() => handleVacate(al._id)}>
-                            <FiUserMinus className="w-3.5 h-3.5 mr-1 text-red-500" /> Vacate
+                          <Button variant="outline" size="xs" onClick={() => handleVacate(al._id)}>
+                            <FiUserMinus className="w-3.5 h-3.5 mr-1 text-red-500" /> Vacate Bed
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -468,15 +628,34 @@ const HostelManagement = () => {
               <h3 className="text-lg font-bold text-gray-800 mb-4">Allocate Student to Hostel</h3>
               <form onSubmit={handleAllocateBed} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-600 uppercase mb-1">Student ID / MongoDB ID</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Enter Student ID"
-                    value={allocateForm.studentId}
-                    onChange={(e) => setAllocateForm({ ...allocateForm, studentId: e.target.value })}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500"
-                  />
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-semibold text-gray-600 uppercase">Select Student *</label>
+                    {students.length > 0 && <span className="text-[10px] text-gray-400">{students.length} Students Available</span>}
+                  </div>
+                  {students.length > 0 ? (
+                    <select
+                      required
+                      value={allocateForm.studentId}
+                      onChange={(e) => setAllocateForm({ ...allocateForm, studentId: e.target.value })}
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500"
+                    >
+                      <option value="">-- Select an Enrolled Student --</option>
+                      {students.map((s) => (
+                        <option key={s._id} value={s._id}>
+                          {s.personalInfo?.firstName} {s.personalInfo?.lastName} ({s.studentId || s.admissionNumber || s._id.slice(-6)}) {s.rollNumber ? `• Roll: ${s.rollNumber}` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      required
+                      placeholder="Enter Student ID / MongoDB ID"
+                      value={allocateForm.studentId}
+                      onChange={(e) => setAllocateForm({ ...allocateForm, studentId: e.target.value })}
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500"
+                    />
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-gray-600 uppercase mb-1">Hostel Room</label>

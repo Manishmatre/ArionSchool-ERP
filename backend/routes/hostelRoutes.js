@@ -14,7 +14,18 @@ const authorize = require('../middlewares/roleCheck');
 
 router.use(protect);
 
-const hostelRoles = ['super_admin', 'school_admin', 'franchise_admin', 'principal', 'accountant'];
+const hostelRoles = [
+  'super_admin',
+  'school_owner',
+  'school_admin',
+  'franchise_admin',
+  'principal',
+  'vice_principal',
+  'hostel_warden',
+  'warden',
+  'accountant',
+  'staff'
+];
 
 // Buildings
 router.route('/buildings')

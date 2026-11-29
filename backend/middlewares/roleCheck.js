@@ -1,5 +1,7 @@
 // Role-based access control middleware with school_admin/franchise_admin equivalence
-const authorize = (...roles) => {
+const authorize = (...rolesInput) => {
+  // Normalize roles input to support both authorize('admin', 'user') and authorize(['admin', 'user'])
+  const roles = rolesInput.flat ? rolesInput.flat(Infinity) : rolesInput.reduce((acc, val) => acc.concat(Array.isArray(val) ? val : [val]), []);
   return (req, res, next) => {
     if (!req.user) {
       return res.status(401).json({

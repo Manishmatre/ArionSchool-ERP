@@ -111,6 +111,16 @@ const SchoolClinic = () => {
       <PageHeader
         title="School Clinic & Infirmary Health Center"
         subtitle="Daily infirmary visits, student health alerts, chronic allergy tracking, first-aid logs, and parental medical notifications."
+        actions={
+          <Button
+            variant="primary"
+            onClick={() => setShowModal(true)}
+            className="flex items-center space-x-2"
+          >
+            <FiPlus className="w-4 h-4" />
+            <span>Log Clinic Visit</span>
+          </Button>
+        }
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">

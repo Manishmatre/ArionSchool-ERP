@@ -5,11 +5,18 @@ const StudentTransportAllocation = require('../models/StudentTransportAllocation
 const Student = require('../models/Student');
 const { getIO } = require('../utils/socket');
 
-const getTenantFranchise = (req) => {
+const Franchise = require('../models/SchoolCampus');
+
+const getTenantFranchise = async (req) => {
   if (['super_admin', 'school_owner'].includes(req.user.role) && req.query.franchise) {
     return req.query.franchise;
   }
-  return req.user.franchise || req.body.franchise;
+  let fid = req.user.franchise || req.body.franchise;
+  if (!fid) {
+    const f = await Franchise.findOne({ status: 'active' }) || await Franchise.findOne();
+    if (f) fid = f._id;
+  }
+  return fid;
 };
 
 // ==========================================
@@ -17,7 +24,7 @@ const getTenantFranchise = (req) => {
 // ==========================================
 exports.getVehicles = async (req, res, next) => {
   try {
-    const franchiseId = getTenantFranchise(req);
+    const franchiseId = await getTenantFranchise(req);
     const query = franchiseId ? { franchise: franchiseId } : {};
     const vehicles = await Vehicle.find(query).sort({ busNumber: 1 });
     res.status(200).json({ success: true, count: vehicles.length, data: vehicles });
@@ -28,7 +35,7 @@ exports.getVehicles = async (req, res, next) => {
 
 exports.createVehicle = async (req, res, next) => {
   try {
-    const franchiseId = getTenantFranchise(req);
+    const franchiseId = await getTenantFranchise(req);
     const vehicle = await Vehicle.create({
       ...req.body,
       franchise: franchiseId
@@ -54,7 +61,7 @@ exports.updateVehicle = async (req, res, next) => {
 // ==========================================
 exports.getRoutes = async (req, res, next) => {
   try {
-    const franchiseId = getTenantFranchise(req);
+    const franchiseId = await getTenantFranchise(req);
     const query = franchiseId ? { franchise: franchiseId } : {};
     const routes = await TransportRoute.find(query).populate('vehicle').sort({ routeName: 1 });
     res.status(200).json({ success: true, count: routes.length, data: routes });
@@ -65,7 +72,7 @@ exports.getRoutes = async (req, res, next) => {
 
 exports.createRoute = async (req, res, next) => {
   try {
-    const franchiseId = getTenantFranchise(req);
+    const franchiseId = await getTenantFranchise(req);
     const route = await TransportRoute.create({
       ...req.body,
       franchise: franchiseId
@@ -139,7 +146,7 @@ exports.ingestTelemetry = async (req, res, next) => {
 
 exports.getLiveFleet = async (req, res, next) => {
   try {
-    const franchiseId = getTenantFranchise(req);
+    const franchiseId = await getTenantFranchise(req);
     const query = { status: 'active' };
     if (franchiseId) query.franchise = franchiseId;
 
@@ -167,7 +174,7 @@ exports.getLiveFleet = async (req, res, next) => {
 // ==========================================
 exports.getAllocations = async (req, res, next) => {
   try {
-    const franchiseId = getTenantFranchise(req);
+    const franchiseId = await getTenantFranchise(req);
     const query = franchiseId ? { franchise: franchiseId } : {};
 
     if (req.query.status) query.status = req.query.status;
@@ -188,7 +195,7 @@ exports.getAllocations = async (req, res, next) => {
 
 exports.allocateStudent = async (req, res, next) => {
   try {
-    const franchiseId = getTenantFranchise(req);
+    const franchiseId = await getTenantFranchise(req);
     const { studentId, routeId, vehicleId, stopName, pickupTime, dropTime, monthlyFee, academicSession, notes } = req.body;
 
     if (!studentId || !routeId || !stopName) {

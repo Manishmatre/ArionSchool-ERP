@@ -137,31 +137,32 @@ const SchoolInventory = () => {
         <PageHeader
           title="School Inventory & Asset Management"
           subtitle="Stock management, consumable inward/outward logs, lab equipment, and fixed asset registers."
-        >
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="outline"
-              onClick={() => {
-                if (items.length > 0) {
-                  setStockForm((prev) => ({ ...prev, itemId: items[0]._id }));
-                }
-                setShowStockModal(true);
-              }}
-            >
-              <FiActivity className="w-4 h-4 mr-1 text-primary-600" /> Record Movement
-            </Button>
-            <Button
-              variant="primary"
-              onClick={() => {
-                if (activeTab === 'assets') setShowAssetModal(true);
-                else setShowItemModal(true);
-              }}
-            >
-              <FiPlus className="w-4 h-4 mr-1" />
-              {activeTab === 'assets' ? 'Register Asset' : 'Add Item'}
-            </Button>
-          </div>
-        </PageHeader>
+          actions={
+            <div className="flex items-center space-x-3">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  if (items.length > 0) {
+                    setStockForm((prev) => ({ ...prev, itemId: items[0]._id }));
+                  }
+                  setShowStockModal(true);
+                }}
+              >
+                <FiActivity className="w-4 h-4 mr-1 text-primary-600" /> Record Movement
+              </Button>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  if (activeTab === 'assets') setShowAssetModal(true);
+                  else setShowItemModal(true);
+                }}
+              >
+                <FiPlus className="w-4 h-4 mr-1" />
+                {activeTab === 'assets' ? 'Register Asset' : 'Add Item'}
+              </Button>
+            </div>
+          }
+        />
 
         {/* Tab Navigation */}
         <SubNavTabs
@@ -172,6 +173,40 @@ const SchoolInventory = () => {
             { id: 'assets', label: 'School Asset Register', icon: FiCpu, badge: assets.length }
           ]}
         />
+
+        {/* Action Header Strip */}
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap justify-between items-center gap-3">
+          <div className="text-sm font-medium text-slate-700">
+            {activeTab === 'items'
+              ? 'Catalog of institutional items, classroom materials, lab chemicals, and uniforms.'
+              : 'Physical infrastructure assets, computer lab equipment, and school furniture.'}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                if (items.length > 0) {
+                  setStockForm((prev) => ({ ...prev, itemId: items[0]._id }));
+                }
+                setShowStockModal(true);
+              }}
+            >
+              <FiActivity className="w-4 h-4 mr-1 text-primary-600" /> Inward / Outward Movement
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                if (activeTab === 'assets') setShowAssetModal(true);
+                else setShowItemModal(true);
+              }}
+            >
+              <FiPlus className="w-4 h-4 mr-1" />
+              {activeTab === 'assets' ? 'Register Asset' : 'Add Inventory Item'}
+            </Button>
+          </div>
+        </div>
 
         {/* Tab 1: Inventory Catalog */}
         {activeTab === 'items' && (
@@ -191,7 +226,15 @@ const SchoolInventory = () => {
                 </TableHead>
                 <TableBody>
                   {items.length === 0 ? (
-                    <TableEmpty colSpan={7} message="No inventory items registered yet." />
+                    <TableEmpty
+                      colSpan={7}
+                      title="No inventory items registered yet."
+                      action={
+                        <Button variant="primary" size="sm" onClick={() => setShowItemModal(true)}>
+                          <FiPlus className="w-4 h-4 mr-1" /> Add First Item
+                        </Button>
+                      }
+                    />
                   ) : (
                     items.map((it) => {
                       const isLowStock = it.quantityOnHand <= it.minimumStockThreshold;
@@ -244,7 +287,15 @@ const SchoolInventory = () => {
                 </TableHead>
                 <TableBody>
                   {assets.length === 0 ? (
-                    <TableEmpty colSpan={7} message="No fixed assets registered yet." />
+                    <TableEmpty
+                      colSpan={7}
+                      title="No fixed assets registered yet."
+                      action={
+                        <Button variant="primary" size="sm" onClick={() => setShowAssetModal(true)}>
+                          <FiPlus className="w-4 h-4 mr-1" /> Register First Asset
+                        </Button>
+                      }
+                    />
                   ) : (
                     assets.map((ast) => (
                       <TableRow key={ast._id}>

@@ -44,7 +44,7 @@ const sanitizeActions = (node) => {
  * - Duplicate heading and subtitles in the main body are removed.
  * - Duplicate Back buttons are automatically filtered out.
  */
-export default function PageHeader({ actions }) {
+export default function PageHeader({ actions, children }) {
   const contextPortalEl = useContext(HeaderPortalContext);
   const [fallbackEl, setFallbackEl] = useState(null);
 
@@ -64,9 +64,10 @@ export default function PageHeader({ actions }) {
     ? fallbackEl
     : null;
 
-  if (!actions || !targetEl) return null;
+  const rawActions = actions || children;
+  if (!rawActions || !targetEl) return null;
 
-  const cleanedActions = sanitizeActions(actions);
+  const cleanedActions = sanitizeActions(rawActions);
   if (!cleanedActions) return null;
 
   return createPortal(cleanedActions, targetEl);

@@ -1,14 +1,21 @@
+const mongoose = require('mongoose');
 const HostelBuilding = require('../models/HostelBuilding');
 const HostelRoom = require('../models/HostelRoom');
 const HostelAllocation = require('../models/HostelAllocation');
 const Student = require('../models/Student');
 const FeeObligation = require('../models/FeeObligation');
+const Franchise = require('../models/SchoolCampus');
 
-const getTenantFranchise = (req) => {
+const getTenantFranchise = async (req) => {
   if (['super_admin', 'school_owner'].includes(req.user.role) && req.query.franchise) {
     return req.query.franchise;
   }
-  return req.user.franchise || req.body.franchise;
+  let fid = req.user.franchise || req.body.franchise;
+  if (!fid) {
+    const f = await Franchise.findOne({ status: 'active' }) || await Franchise.findOne();
+    if (f) fid = f._id;
+  }
+  return fid;
 };
 
 // ==========================================
@@ -17,7 +24,7 @@ const getTenantFranchise = (req) => {
 
 exports.getBuildings = async (req, res, next) => {
   try {
-    const franchiseId = getTenantFranchise(req);
+    const franchiseId = await getTenantFranchise(req);
     const query = franchiseId ? { franchise: franchiseId } : {};
 
     const buildings = await HostelBuilding.find(query)
@@ -48,7 +55,7 @@ exports.getBuildings = async (req, res, next) => {
 
 exports.createBuilding = async (req, res, next) => {
   try {
-    const franchiseId = getTenantFranchise(req);
+    const franchiseId = await getTenantFranchise(req);
     const building = await HostelBuilding.create({
       ...req.body,
       franchise: franchiseId
@@ -65,7 +72,7 @@ exports.createBuilding = async (req, res, next) => {
 
 exports.getRooms = async (req, res, next) => {
   try {
-    const franchiseId = getTenantFranchise(req);
+    const franchiseId = await getTenantFranchise(req);
     const query = franchiseId ? { franchise: franchiseId } : {};
 
     if (req.query.building) query.building = req.query.building;
@@ -83,7 +90,7 @@ exports.getRooms = async (req, res, next) => {
 
 exports.createRoom = async (req, res, next) => {
   try {
-    const franchiseId = getTenantFranchise(req);
+    const franchiseId = await getTenantFranchise(req);
     const room = await HostelRoom.create({
       ...req.body,
       franchise: franchiseId
@@ -100,7 +107,7 @@ exports.createRoom = async (req, res, next) => {
 
 exports.allocateBed = async (req, res, next) => {
   try {
-    const franchiseId = getTenantFranchise(req);
+    const franchiseId = await getTenantFranchise(req);
     const { studentId, buildingId, roomId, bedNumber, securityDeposit, messPreference, monthlyFee } = req.body;
 
     const room = await HostelRoom.findById(roomId);
@@ -113,7 +120,13 @@ exports.allocateBed = async (req, res, next) => {
       });
     }
 
-    const student = await Student.findById(studentId);
+    let student = null;
+    if (mongoose.Types.ObjectId.isValid(studentId)) {
+      student = await Student.findById(studentId);
+    }
+    if (!student) {
+      student = await Student.findOne({ studentId });
+    }
     if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
 
     // Check if student already has active hostel allocation
@@ -202,7 +215,7 @@ exports.vacateBed = async (req, res, next) => {
 
 exports.getAllocations = async (req, res, next) => {
   try {
-    const franchiseId = getTenantFranchise(req);
+    const franchiseId = await getTenantFranchise(req);
     const query = franchiseId ? { franchise: franchiseId } : {};
 
     if (req.query.status) query.status = req.query.status;

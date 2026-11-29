@@ -209,6 +209,37 @@ const TransportGPS = () => {
       <PageHeader
         title="Transport, GPS & Fleet Management"
         subtitle="School bus fleet directory, route pickup points, student bus allocations, live GPS telemetry tracking, and driver safety monitoring."
+        actions={
+          <div className="flex items-center space-x-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowRouteModal(true)}
+              className="flex items-center space-x-1"
+            >
+              <FiNavigation className="w-4 h-4" />
+              <span>Add Route</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowAllocateModal(true)}
+              className="flex items-center space-x-1"
+            >
+              <FiUsers className="w-4 h-4" />
+              <span>Issue Bus Pass</span>
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setShowVehicleModal(true)}
+              className="flex items-center space-x-1"
+            >
+              <FiPlus className="w-4 h-4" />
+              <span>Register Vehicle</span>
+            </Button>
+          </div>
+        }
       />
 
       {/* Tabs */}
@@ -254,7 +285,16 @@ const TransportGPS = () => {
               </TableHead>
               <TableBody>
                 {vehicles.length === 0 ? (
-                  <TableEmpty colSpan={6} message="No vehicles registered in fleet." />
+                  <TableEmpty
+                    colSpan={6}
+                    title="No vehicles registered in fleet"
+                    description="Register your school buses, vans, or contracted transport vehicles."
+                    action={
+                      <Button variant="primary" size="sm" onClick={() => setShowVehicleModal(true)}>
+                        <FiPlus className="w-4 h-4 mr-1" /> Register First Vehicle
+                      </Button>
+                    }
+                  />
                 ) : (
                   vehicles.map(v => (
                     <TableRow key={v._id}>
@@ -317,7 +357,17 @@ const TransportGPS = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {routes.length === 0 ? (
               <div className="col-span-2 p-8 text-center bg-white rounded-xl border border-dashed border-gray-300 text-gray-500">
-                No transport routes configured yet. Click "Create Route" to define bus routes and stops.
+                <p className="mb-3 text-sm">No transport routes configured yet.</p>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    if (vehicles.length > 0) setRouteForm(prev => ({ ...prev, vehicle: vehicles[0]._id }));
+                    setShowRouteModal(true);
+                  }}
+                >
+                  <FiPlus className="w-4 h-4 mr-1" /> Create First Route
+                </Button>
               </div>
             ) : (
               routes.map(r => (
@@ -401,7 +451,29 @@ const TransportGPS = () => {
               </TableHead>
               <TableBody>
                 {allocations.length === 0 ? (
-                  <TableEmpty colSpan={7} message="No students currently allocated to bus routes." />
+                  <TableEmpty
+                    colSpan={7}
+                    title="No students currently allocated to bus routes"
+                    action={
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() => {
+                          if (students.length > 0 && routes.length > 0) {
+                            onRouteSelectForAllocation(routes[0]._id);
+                            setAllocateForm(prev => ({
+                              ...prev,
+                              studentId: students[0]._id,
+                              routeId: routes[0]._id
+                            }));
+                          }
+                          setShowAllocateModal(true);
+                        }}
+                      >
+                        <FiPlus className="w-4 h-4 mr-1" /> Allocate First Student
+                      </Button>
+                    }
+                  />
                 ) : (
                   allocations.map(a => (
                     <TableRow key={a._id}>

@@ -1,7 +1,7 @@
 # ARIONSCHOOL ERP — Master Development Tracker
 **Company:** ArionexTech  
 **Product:** ArionSchool ERP / School Operating System / Multi-Tenant SaaS  
-**Last Updated:** November 2026 | Version: v2.0.147  
+**Last Updated:** November 2026 | Version: v2.0.148  
 **Integrity Rule:** No feature marked `VERIFIED` or `PRODUCTION_READY` without automated test + real UI/API/DB execution evidence.
 
 ---
@@ -85,7 +85,8 @@
 
 ## Verified Execution Evidence
 
-- **Unit & Integration Tests:** 78 tests passing in `backend/tests/` (75 passed, 0 failures, 3 opt-in live skipped)
-- **Frontend Production Build:** Built cleanly with Vite (1587 modules, `dist/` generated with 0 errors)
+- **Unit & Integration Tests:** 80 tests passing in `backend/tests/` (77 passed, 0 failures, 3 opt-in live skipped)
+- **Frontend Production Build:** Built cleanly with Vite (1590 modules, `dist/` generated with 0 errors)
 - **Mobile Multi-Role Suite:** 19 modules verified with balanced architecture, full parent/teacher/admin views
-- **Current Version:** Web Platform `v2.0.145` • Mobile Application `v1.0.53 (build 54)`
+- **Campus Operations Fixes:** Flattened RBAC middleware, fixed PageHeader button rendering and empty states, updated Hostel/Transport/Inventory/Clinic/Maintenance suites for `school_admin`, `principal`, and `school_owner`.
+- **Current Version:** Web Platform `v2.0.148` • Mobile Application `v1.0.53 (build 54)`

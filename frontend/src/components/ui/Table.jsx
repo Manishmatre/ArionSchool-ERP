@@ -39,10 +39,10 @@ export const TableCell = ({ children, className = '' }) => (
   <td className={`px-4 py-3.5 text-sm text-slate-700 whitespace-nowrap ${className}`}>{children}</td>
 );
 
-export const TableEmpty = ({ colSpan = 1, title = 'No records found', description }) => (
+export const TableEmpty = ({ colSpan = 1, title, message, description, action }) => (
   <tr>
     <td colSpan={colSpan} className="px-4 py-12">
-      <EmptyState icon={FiInbox} title={title} description={description} />
+      <EmptyState icon={FiInbox} title={title || message || 'No records found'} description={description} action={action} />
     </td>
   </tr>
 );

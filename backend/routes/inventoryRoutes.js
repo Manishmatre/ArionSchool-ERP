@@ -13,7 +13,7 @@ const authorize = require('../middlewares/roleCheck');
 
 router.use(protect);
 
-const inventoryRoles = ['super_admin', 'school_admin', 'franchise_admin', 'principal', 'accountant', 'librarian'];
+const inventoryRoles = ['super_admin', 'school_owner', 'school_admin', 'franchise_admin', 'principal', 'accountant', 'librarian'];
 
 // Inventory Items
 router.route('/items')
