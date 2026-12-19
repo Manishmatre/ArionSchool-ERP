@@ -28,3 +28,7 @@ Class and section maintenance now has browser and API evidence. Next prioritize 
 ## v2.0.153 checkpoint
 
 Two new-student paths now have browser, transaction and contention evidence. Next run an isolated encrypted backup and restore drill. Apply the same placement and history constraints to student edits, imports, transfers, enquiry conversion and promotion. Reconcile existing fees before enabling payment workflows.
+
+## v2.0.154 checkpoint
+
+The encrypted database and scheduling drill passed locally. Next make student profile changes, section reassignment and withdrawal update the roster and enrollment history atomically. Cover active limits and last-seat races across edits, transfers, imports and promotion. Reconcile class fees and historical obligations, then exercise attendance corrections and role-restricted exam publication. Continue production recovery tasks in [the recovery procedure](DATABASE_RECOVERY.md).

@@ -29,7 +29,7 @@ test('admission and direct creation share capacity, enrollment history, fees and
     const franchise = school._id;
     const plan = await Plan.create({ name: 'Enrollment QA', code: 'ENQA', maxStudents: 3 });
     await Subscription.create({ school: franchise, plan: plan._id });
-    const admin = await User.create({ name: 'QA', email: 'enqa@example.org', password: 'Integration!123', role: 'school_admin', franchise });
+    const admin = await User.create({ name: 'QA', email: 'enqa@example.org', password: process.env.ARION_DRILL_PASSWORD || 'Integration!123', role: 'school_admin', franchise });
     const auth = jwt.sign({ id: admin.id }, process.env.JWT_SECRET, { expiresIn: '3m' });
     const base = 'http://127.0.0.1:' + process.env.PORT + '/api';
     async function send(route, body, method = 'POST', token = auth) {

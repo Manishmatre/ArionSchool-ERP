@@ -1,6 +1,6 @@
 {
   "name": "edutest-pro-backend",
-  "version": "2.0.153",
+  "version": "2.0.154",
   "description": "Arion School School Management ERP backend",
   "main": "server.js",
   "scripts": {
@@ -8,6 +8,10 @@
     "dev": "nodemon server.js",
     "test": "node --test",
     "test:isolated": "node scripts/isolated-check.js",
+    "test:recovery": "node scripts/isolated-check.js --recovery tests/databaseRecovery.test.js tests/enrollmentHttp.test.js",
+    "db:backup": "node scripts/recovery.js backup",
+    "db:schedule": "node scripts/recovery.js schedule",
+    "db:restore": "node scripts/recovery.js restore",
     "start:pm2": "pm2 start ecosystem.config.js",
     "deactivate-franchises": "node scripts/autoDeactivateExpiredFranchises.js",
     "migrate-transactions": "node scripts/migrateToTransactions.js",

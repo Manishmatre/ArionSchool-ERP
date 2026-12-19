@@ -13,3 +13,9 @@ Remaining assurance requires file access review, webhook replay and signing chec
 - Socket handshakes verify the access token. Only the server assigns rooms. Dispatch rechecks recipient versions, roles and campuses in a batched read. Check-in events carry only a pass ID. No unauthenticated receipt generator is mounted. Production CORS permits configured origins.
 - Student fee detail, receipt detail, concessions and collection now check the student relationship before disclosure or writes. AI summary access checks school and class assignment. No provider was used to test refusals.
 - Remaining risk includes old routes with their own authorization, offline token retention, public uploads, credentials previously shared outside the repository, and incomplete subscription and quota enforcement. Rotate exposed credentials outside source control.
+
+## Enrollment and recovery • v2.0.153 to v2.0.154
+
+Initial credentials are generated server-side with node:crypto and delivered on no-store creation responses to authorized staff. Student creation no longer emails a password. Admission conversion rejects cross-school, student and parent requests. Review the older enquiry and bulk registration code separately before rollout. First-login rotation is still a follow-up.
+
+The recovery CLI is separate from the HTTP app. It uses operator-supplied configuration and AES-256-GCM. Tests prove the wrong key, changed ciphertext and truncation fail before writing data. Clean destination checks prevent restoring over an existing school. A snapshot contains data for all tenants. Limit archive and restore access, separate keys from data and verify storage access, retention and monitoring in the target deployment.

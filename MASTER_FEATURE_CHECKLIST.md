@@ -51,6 +51,7 @@ Calendar, class and section evidence comes from [academicYearHttp](backend/tests
 
 | Module | Feature | Priority | Audit status | Frontend | Backend | Database | Business logic | Permissions | Integration | Unit tests | Integration tests | E2E tests | Security tests | Final status | Evidence |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Foundation | Encrypted MongoDB backup and restore | P0 | PARTIAL | Operator CLI | Recovery worker | Application DB | Snapshot and clean restore | Separate operator credentials | Restored API | NR | Pass | Local login and fees | Damaged archive, key and destination checks passed | PARTIAL | [Recovery](DATABASE_RECOVERY.md) |
 | Foundation | Sign-in, logout and revocation | P0 | PARTIAL | Web and mobile | Auth routes | User.tokenVersion | Atomic revocation | Enabled accounts | Profile and live connections | NR | Pass | Web owner | Pass for tested cases | PARTIAL | authSessionHttp, sessionBrowser |
 | Foundation | Password change and recovery | P0 | PARTIAL | Web and mobile | Auth and users | User | Atomic consumption | Current password or valid token | Sessions | NR | Pass | Web password change | Concurrent writes pass | PARTIAL | SMTP and native device pending |
 | A SaaS platform administration | Global SaaS dashboard | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.1 |

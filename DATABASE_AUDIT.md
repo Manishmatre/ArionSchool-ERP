@@ -4,7 +4,7 @@ Mongoose uses one MongoDB application database. SchoolCampus maps to franchises 
 
 The initial scan saw 146 explicit index declarations and 56 unique field declarations. These counts include overlapping definitions. Inspect deployed indexes before any migration. No production indexes were dropped. AcademicSession has a compound name constraint and a nonunique current flag. Multiple current years, cross-school references, and missing tuition allocations need reconciliation before adding stricter constraints.
 
-For releases capture an encrypted backup, restore into an isolated database, compare collection counts, per-school financial totals, representative references and indexes, record durations and obtain approval of actual RPO/RTO. No restore objectives have been measured. Use a transaction-capable replica set, preflight duplicate and orphan reports, apply additive migrations before switching readers and retain rollback snapshots. Never use staging fixture cleanup against a shared deployment.
+For releases capture an encrypted backup, restore into an isolated database, compare collection counts, per-school financial totals, representative references and indexes, record durations and obtain approval of actual RPO/RTO. Production recovery objectives still require measurement. Use a transaction-capable replica set, preflight duplicate and orphan reports, apply additive migrations before switching readers and retain rollback snapshots. Never use staging fixture cleanup against a shared deployment.
 
 ## v2.0.149
 
@@ -27,3 +27,7 @@ SchoolClass and Section changes take the campus academicRevision lock. Class cre
 ## v2.0.153 school enrollment
 
 The new optional SchoolCampus.studentSequence is excluded from ordinary projections. New school placements use the campus academicRevision lock and initialize the counter from existing student count, skipping collisions. The same MongoDB transaction reserves capacity, checks active student limits, creates login records, links the student to the campus, creates StudentEnrollment for the class and open year, and writes the applicable school-class FeeObligation rows with source enrollment. Admission conversion also links its application and optional parent in the transaction. Fee policies must be active and match the campus, class and year, with an undated policy as fallback. An absent policy creates no charges. A replica set or transaction-capable cluster is required. No production migration, historical repair or backfill ran. These guarantees exclude legacy post-enrollment course payments and alternate placement writers listed in KNOWN_ISSUES.md.
+
+## v2.0.154 database recovery
+
+[Recovery procedure](DATABASE_RECOVERY.md) and [local measurements](TESTING_STRATEGY.md#database-recovery-20154). The operator reads the primary in one snapshot session and checks for concurrent catalog changes. The restore recreates supported collections and indexes in an empty isolated database, then compares each collection's count and digest in identifier order. No application schema changes or production database access in this phase. A historical restore requires separate reconciliation with external files, signed-in sessions and payment providers.

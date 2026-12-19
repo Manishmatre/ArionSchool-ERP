@@ -1,5 +1,11 @@
 # ArionSchool ERP Development Tracker
 
+## 19 December 2026 • Encrypted database recovery v2.0.154
+
+87/87 tests passed with zero skips. Both Chrome journeys recorded zero errors. The worker scheduled a second encrypted snapshot. A separate full-suite restore verified 95 collections, 240 records and a fresh API login with the correct student, class and fee balance in 11.155 seconds. See [tests](TESTING_STRATEGY.md#database-recovery-20154), [recovery procedure](DATABASE_RECOVERY.md) and [release gates](RELEASE_READINESS.md). Commercial launch remains on hold. Two of 18 criteria have evidence.
+
+Next P0 work starts in backend/controllers/studentController.js at updateStudent and backend/services/schoolEnrollment.js. Keep section moves, active limits, linked logins, school membership and StudentEnrollment history consistent in one transaction. Verify competing moves, rollback and school boundaries through the API and browser. Then cover withdrawal, transfers, imports, promotion and fee reconciliation. Retain the existing baseline.
+
 ## 19 December 2026 • Student enrollment v2.0.153
 
 86/86 tests passed locally. Chrome verified both direct admission and application conversion, persistence and access to the new profile. The API and database tests verified concurrent final-seat placement, rollback, guardian and student fee access and denial of unauthorized requests. See [test evidence](TESTING_STRATEGY.md#school-enrollment-20153) and [open P0 work](KNOWN_ISSUES.md). Next verify an encrypted database restore and then apply the enrollment guarantees to other placement and financial workflows.
