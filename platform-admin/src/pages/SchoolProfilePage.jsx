@@ -1,3 +1,4 @@
+import CampusManagement from '../components/CampusManagement';
 import React, { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -124,6 +125,7 @@ export default function SchoolProfilePage() {
           <Facts rows={[['Registered campus',data.name],['Address',address(data.address)],['Campus code',data.code]]} />
           <Records columns={['Academic year','From','To','Current']} rows={data.sessions.map(s => [s._id,s.sessionName,date(s.startDate),date(s.endDate),s.isCurrent ? 'Yes' : 'No'])} empty="No academic years registered." />
         </>}
+        {['Users', 'Campuses'].includes(tab) && <CampusManagement key={id + tab} school={data} tab={tab} refresh={refresh} />}
         {tab === 'Billing' && <>
           <Records columns={['Invoice','Plan','Amount','Status','Paid on','Reference']} rows={(sub?.invoices || []).slice().reverse().map(i => [
             i._id,i.invoiceNumber,i.planName,i.currency + ' ' + i.amount,i.status,date(i.paidAt),i.paymentReference])} empty="No invoices for this school." />

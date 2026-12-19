@@ -596,3 +596,112 @@ test('platform console converts a lead into a school with a working principal lo
     assert.equal((await User.findById(agent.id)).isActive, false);
     assert.deepEqual(errors, []);
   });
+
+test('platform console links a branch and activates, transfers and reassigns campus administrators',
+  { skip: !enabled, timeout: 90000 }, async t => {
+    const db = new URL(process.env.MONGODB_URI);
+    assert.equal(db.hostname, '127.0.0.1');
+    assert.match(db.pathname, /^\/arion_staging_[a-f0-9]{16}$/);
+    const root = path.resolve(__dirname, '../../platform-admin');
+    const target = 'http://127.0.0.1:' + process.env.PORT;
+    const { preview } = await import('../../frontend/node_modules/vite/dist/node/index.js');
+    const server = await preview({ root, configFile: false, logLevel: 'error',
+      preview: { port: 0, host: '127.0.0.1', proxy: { '/api': { target } } } });
+    t.after(() => server.httpServer.close());
+    const base = 'http://127.0.0.1:' + server.httpServer.address().port;
+    const browser = await chromium.launch({
+      ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }), headless: true
+    });
+    t.after(() => browser.close());
+    await mongoose.connect(db.href);
+    t.after(() => mongoose.disconnect());
+    const password = require('node:crypto').randomBytes(18).toString('hex');
+    const owner = await User.create({ name: 'Campus owner', email: 'campus.owner@example.org', role: 'super_admin', password });
+    const school = code => SchoolCampus.create({ name: code + ' School', code,
+      address: { city: 'Indore', street: 'Main', state: 'MP', pincode: '452001' },
+      owner: { name: code, mobile: '9333311111', email: code + '@example.org' } });
+    const main = await school('UI-MAIN');
+    const child = await school('UI-BRANCH');
+    const initial = await User.create({ name: 'Outgoing officer', email: 'outgoing.campus@example.org',
+      password, franchise: main.id, role: 'school_admin' });
+    main.admin = initial._id;
+    await main.save();
+    const plan = await require('../models/SubscriptionPlan').create({ name: 'Two campuses', code: 'UI-GROUP', maxCampuses: 2 });
+    await require('../models/SchoolSubscription').create({ school: main.id, plan: plan.id, status: 'active' });
+    const errors = [];
+    t.after(() => console.log('Campus browser errors', errors));
+    const open = async url => {
+      const tab = await browser.newPage();
+      tab.setDefaultTimeout(10000);
+      tab.on('pageerror', e => errors.push(e.message));
+      tab.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 100)); });
+      tab.on('response', r => { if (r.status() >= 400) errors.push(new URL(r.url()).pathname + ' ' + r.status()); });
+      await tab.route('**/*', route => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
+      await tab.goto(url);
+      return tab;
+    };
+    const page = await open(base + '/login');
+    const click = (name, tab = page) => tab.getByRole('button', { name, exact: true }).click();
+    await page.getByPlaceholder('Platform administrator email').fill(owner.email);
+    await page.getByPlaceholder('Enter your platform password').fill(password);
+    await page.locator('form button[type=submit]').click();
+    await page.waitForURL(base + '/');
+    await page.goto(base + '/schools/' + main.id + '?tab=Campuses');
+    await page.getByLabel('Existing school code').fill(child.code);
+    await click('Find campus');
+    await click('Link branch');
+    await page.locator('strong').filter({ hasText: /^Campus linked$/ }).waitFor();
+    await page.reload();
+    await page.getByText('Campus group · 2 of 2 in use').waitFor();
+    await page.getByRole('link', { name: 'UI-BRANCH School · UI-BRANCH' }).click();
+    await page.getByText('Open the main campus to link or detach branches.').waitFor();
+    await click('Settings');
+    await page.getByLabel('Transport', { exact: true }).uncheck();
+    const saved = page.waitForResponse(r => r.url().endsWith('/features') && r.request().method() === 'PATCH');
+    await click('Save module access');
+    assert.equal((await saved).status(), 200);
+    assert.equal((await SchoolCampus.findById(child.id)).enabledModules.transport, false);
+    assert.equal((await SchoolCampus.findById(main.id)).enabledModules.transport, true);
+    await page.goto(base + '/schools/' + main.id + '?tab=Users');
+    const privateLink = page.getByLabel('Private activation link');
+    async function activate(email) {
+      await page.getByLabel('New login email').fill(email);
+      await click('Create private invitation');
+      const link = await privateLink.inputValue();
+      assert.ok(link.startsWith(base + '/school-invite#'));
+      const tab = await open(link);
+      await tab.getByLabel('New password', { exact: true }).fill(password);
+      await tab.getByLabel('Confirm password').fill(password);
+      await click('Activate account', tab);
+      await tab.getByText('Account activated').waitFor();
+      assert.equal(tab.url(), base + '/school-invite');
+      await tab.close();
+      const login = await fetch(target + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: email, password }) });
+      assert.equal(login.status, 200);
+      await page.reload();
+      return User.findOne({ email });
+    }
+    await page.getByLabel('Administrator name').fill('Incoming officer');
+    const incoming = await activate('incoming.campus@example.org');
+    await page.getByLabel('New primary administrator').selectOption(incoming.id);
+    await page.getByLabel('Keep the previous administrator active').check();
+    page.once('dialog', d => d.accept());
+    await click('Transfer primary access');
+    await page.getByText('Primary administrator changed', { exact: true }).waitFor();
+    assert.equal(String((await SchoolCampus.findById(main.id)).admin), incoming.id);
+    assert.equal((await User.findById(initial.id)).isActive, true);
+    await page.getByLabel('Assignment', { exact: true }).selectOption(initial.id);
+    await page.getByLabel('Destination campus').selectOption(child.id);
+    const moved = await activate('moved.campus@example.org');
+    assert.equal(String(moved.franchise), child.id);
+    assert.equal((await User.findById(initial.id)).isActive, false);
+    await page.getByText('Administrator reassigned', { exact: true }).waitFor();
+    await click('Campuses');
+    page.once('dialog', d => d.accept());
+    await click('Detach branch');
+    await page.locator('strong').filter({ hasText: /^Campus detached$/ }).waitFor();
+    await page.reload();
+    await page.getByText('Campus group · 1 of 2 in use').waitFor();
+    assert.deepEqual(errors, []);
+  });

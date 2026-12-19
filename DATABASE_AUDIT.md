@@ -63,3 +63,7 @@ Captured payments reuse the invoice, CompanyReceipt and subscription event trans
 ## Scheduled reporting v2.0.160
 
 CompanyReportSchedule stores owner, time, filters, revision, next occurrence and archive state. CompanyReportRun stores immutable settings per request, date range, unique occurrence or retry key, state, counts and failure details. CompanyReportFile holds compressed CSV bytes keyed to a run. The worker removes expired files after 30 days. A transactional replica set and unique run key index are required. Deploy the new model indexes and the added order, ticket, lead and login activity indexes before switching on multiple workers. No existing invoices or user grants are rewritten.
+
+## Campus administration v2.0.161
+
+CompanyBranch uses the existing child campus ID as its unique key, indexed by main campus. CompanyCampusInvitation stores a digest, expiry, revision and any pinned source identity. Unique sparse indexes on pendingEmail and pendingMove prevent duplicate invitations. Acceptance and revocation clear both reservations. CompanyCampusEvent stores actor and action history with references and no passwords or activation secrets. There is no backfill or new login for existing schools. SchoolCampus.admin remains the primary pointer. Membership changes, assignment and invitation acceptance use MongoDB transactions. Preserve the event collection in backups because recorded handoffs also separate owner contact edits from transferred logins.

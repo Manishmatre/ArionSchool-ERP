@@ -55,6 +55,15 @@ exports.updatePlan = wrap(async (req, res) => {
     if (plan.isModified('billingCycle') && await Subscription.exists({ plan: plan._id }).session(session)) {
       reject(409, 'Create a separate plan for a different billing cycle and migrate assigned subscriptions.');
     }
+    if (plan.isModified('maxCampuses')) {
+      const ids = await Subscription.distinct('school', { plan: plan._id }).session(session);
+      await School.updateMany({ _id: { $in: ids } }, { $inc: { academicRevision: 1 } }, { session, timestamps: false });
+      const exceeded = await require('../models/CompanyCampus').Branch.aggregate([
+        { $match: { main: { $in: ids } } }, { $group: { _id: '$main', branches: { $sum: 1 } } },
+        { $match: { branches: { $gte: plan.maxCampuses } } }, { $limit: 1 }
+      ]).session(session);
+      if (exceeded.length) reject(409, 'Detach branches before reducing the assigned campus limit.');
+    }
     for (const [field, model] of [['maxStudents', 'Student'], ['maxStaff', 'Staff']]) {
       if (!plan.isModified(field) || !plan[field]) continue;
       const filter = { plan: plan._id };

@@ -84,7 +84,7 @@ app.use(express.json({
 app.use(express.urlencoded({ extended: true, limit: bodyLimit }));
 app.use('/api/', apiLimiter);
 app.use('/api/auth/login', strictLimiter);
-app.use('/api/platform-admin/public/activate', strictLimiter);
+app.use(['/api/platform-admin/public/activate', '/api/platform-admin/public/campus-activate'], strictLimiter);
 app.use('/api/auth/register', strictLimiter);
 app.use(['/api/auth/forgot-password', '/api/auth/reset-password', '/api/users/change-password'], strictLimiter);
 

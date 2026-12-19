@@ -197,15 +197,15 @@ export default function UsersPage() {
               <div><label className="label">10-Digit Mobile</label><input className="input" value={form.mobile} onChange={(e) => setForm({ ...form, mobile: e.target.value })} placeholder="9876543210" /></div>
               <div>
                 <label className="label">Role *</label>
-                <select className="input" value={form.role} disabled={editing?.primary} onChange={(e) => setForm({ ...form, role: e.target.value })}>
+                <select className="input" value={form.role} disabled={editing?.primary || editing?.role === 'super_admin'} onChange={(e) => setForm({ ...form, role: e.target.value })}>
                   {!ROLES.includes(form.role) && <option value={form.role}>{form.role.replace('_', ' ').toUpperCase()} (managed in school ERP)</option>}
-                  {roles.map((r) => <option key={r} value={r}>{r.replace('_', ' ').toUpperCase()}</option>)}
+                  {roles.filter(r => !editing || editing.role === 'super_admin' || r !== 'super_admin').map((r) => <option key={r} value={r}>{r.replace('_', ' ').toUpperCase()}</option>)}
                 </select>
               </div>
               {form.role !== 'super_admin' && (
                 <div>
                   <label className="label">School *</label>
-                  <select disabled={editing?.primary || Boolean(id)} required className="input" value={form.schoolId} onChange={(e) => setForm({ ...form, schoolId: e.target.value })}>
+                  <select disabled={Boolean(editing || id)} required className="input" value={form.schoolId} onChange={(e) => setForm({ ...form, schoolId: e.target.value })}>
                     <option value="">Select School</option>
                     {schools.map((s) => <option key={s._id} value={s._id}>{s.name} ({s.code})</option>)}
                   </select>

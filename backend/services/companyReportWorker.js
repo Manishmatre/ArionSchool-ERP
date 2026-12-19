@@ -28,7 +28,9 @@ function job(schedule, dueAt, source, requestedBy) {
 async function enqueue(now) {
   let queued = 0;
   for (let i = 0; i < 20; i++) {
-    const saved = await mongoose.connection.transaction(async session => {
+    let saved;
+    await mongoose.connection.transaction(async session => {
+      saved = false;
       const schedule = await Schedule.findOne({ active: true, nextAt: { $lte: now } })
         .sort({ nextAt: 1 }).session(session);
       if (!schedule) return false;
@@ -36,7 +38,7 @@ async function enqueue(now) {
       schedule.nextAt = nextDate(schedule.settings, due);
       await schedule.save({ session });
       await new Run(job(schedule, due, 'scheduled')).save({ session });
-      return true;
+      saved = true;
     });
     if (!saved) break;
     queued++;

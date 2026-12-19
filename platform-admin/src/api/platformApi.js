@@ -44,8 +44,8 @@ export const platformApi = {
   updateSchool: (id, data) => api.put(`/platform-admin/schools/${id}`, data),
   updateSchoolStatus: (id, data) => api.patch(`/platform-admin/schools/${id}/status`, data),
   updateSchoolFeatures: (id, enabledModules) => api.patch(`/platform-admin/schools/${id}/features`, { enabledModules }),
-  resetSchoolPassword: (id, newPassword) => api.post(`/platform-admin/schools/${id}/reset-password`, { newPassword }),
-  impersonateSchool: (id) => api.post(`/platform-admin/schools/${id}/impersonate`),
+  resetSchoolPassword: (id, newPassword, primary) => api.post(`/platform-admin/schools/${id}/reset-password`, { newPassword, primary }),
+  impersonateSchool: (id, primary) => api.post(`/platform-admin/schools/${id}/impersonate`, { primary }),
   deleteSchool: (id) => api.delete(`/platform-admin/schools/${id}`),
 
   // Subscription Plans CRUD

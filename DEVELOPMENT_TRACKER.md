@@ -1,5 +1,9 @@
 # ArionSchool ERP Development Tracker
 
+## 19 December 2026 • Campus management v2.0.161
+
+Company administrators can group existing campuses, manage independent settings, invite and reassign school administrators and transfer primary access. Both clients built. 95/95 tests passed without skips and the restore recovered 109 collections. Next implement subscription promotions. Commercial acceptance remains 2/18. [Execution record](COMMERCIAL_EXECUTION.md) · [Company tracker](COMPANY_PORTAL_TRACKER.md)
+
 ## 19 December 2026 • Company reporting v2.0.160
 
 Scheduled reports, run history, retries, dashboard calculations and filtered reports passed the local checks. Both web builds passed, 92/92 tests passed with zero skips, and the isolated restore recovered 106 collections. Commercial release stays on hold at 2/18 gates. Next address campus grouping and administrator handoff. [Execution record](COMMERCIAL_EXECUTION.md) · [Company tracker](COMPANY_PORTAL_TRACKER.md)

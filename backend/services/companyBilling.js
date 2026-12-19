@@ -131,6 +131,9 @@ const change = wrap(async (req, res) => {
     const sub = existing || new Subscription({ school: schoolId, plan: plan._id });
     const now = new Date();
     const changedPlan = String(sub.plan) !== plan.id;
+    if (await require('../models/CompanyCampus').Branch.countDocuments({ main: schoolId }).session(tx) >= (plan.maxCampuses || 1)) {
+      reject(409, 'The proposed plan cannot cover the current campus group.');
+    }
     const next = status || sub.status;
     if (studentQuotaOverride !== undefined) {
       if (studentQuotaOverride === '' || studentQuotaOverride === null) sub.studentQuotaOverride = null;

@@ -127,3 +127,16 @@ On Windows with Node 22.19.0, Chrome and disposable MongoDB 7.0.24, both npm run
 | scripts/report-performance.js | Reconcile 40,000 invoices and compare service timings against 88dad70 | Passed separately. See the benchmark in COMMERCIAL_EXECUTION.md |
 
 Local evidence in backend/logs includes all160.log, reportsChrome160bbuild.log, school160.log and scale160f.log. The local performance sample excludes concurrent traffic. Production restore and off-site backup remain open.
+
+## 19 December 2026 • Campus management v2.0.161
+
+Windows, Node 22.19.0, Chrome and disposable MongoDB 7.0.24. The school production build passed in 47.25 s and the company console in 11.49 s. The first 95-test pass identified unsupported partial indexes during backup. Replacing these with unique sparse reservations preserved the recovery contract. The complete isolated-check.js --recovery rerun passed 95/95 in 167.51 s with zero skips. Recovery verified API login, school, class, student and fee balance for 109 collections and 638 documents in 15.05 s through the API.
+
+| Check | Expected | Observed |
+|---|---|---|
+| companyCampus.test.js | Last slot can be claimed once. Nested groups and quota reductions are rejected | Passed. Simultaneous requests returned 200 and 409. Plan edit and reassignment below usage returned 409 |
+| Invitations and leadership | No cross-tenant handoff, stale resets, replay or inactive sessions. Preserve grants locally | Passed. Concurrent activation returned 200 and 400. Old sessions returned 401, new logins succeeded, the new tenant received no copied grants. Pagination, revocation, expiry and detach also passed |
+| sessionBrowser.test.js | Provision, link, save branch settings, invite, activate, transfer, reassign and detach through the portal | Passed with empty error lists on campus, console and school journeys. Changing branch transport access preserved the main campus setting |
+| reportSchedules.test.js | One worker pass catches up three missed weekly runs | Passed alongside the existing two-worker contention test |
+
+Local evidence in backend/logs includes school161.log, branch161bbuild.log, branch161b.log and all161b.log. This verifies local software workflows. Real invitation delivery and production tenant migration remain unverified.

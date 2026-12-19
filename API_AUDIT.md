@@ -94,3 +94,9 @@ The manual invoice route now rejects the Razorpay method and reserved PAY_ refer
 ## Company reports v2.0.160
 
 Under /api/platform-admin/report-schedules use GET and POST /, PATCH and DELETE /:id, POST /:id/run, GET /history, GET /history/:id/download and POST /history/:id/retry. Require reports and reports.schedule. Own records only except super administrators. Changes check revisions. Runs return 202. Duplicate retries and non-ready downloads return 409. Expired files return 410. Current access is checked at generation and download. Existing dashboard and report URLs use the same IST range and ledger calculations.
+
+## Campus administration v2.0.161
+
+Super administrators use /api/platform-admin/schools/:id/campus. GET / returns memberships, pending invitations and paged history. GET /find?code= resolves one existing candidate. PUT and DELETE /branches/:child require the expected code. POST /primary requires the current primary ID or null, the candidate account ID and keepPrevious. POST /invitations issues a private link for an email and name or source campus and sourceUser. PATCH and DELETE /invitations/:invitation require a matching revision. The unauthenticated rate-limited POST /api/platform-admin/public/campus-activate exchanges a single-use token and password.
+
+The global directory blocks changing tenant or moving an identity between portals. Legacy /api/users updates and deletes redirect leadership management to the authorized company directory with 409. Company password reset and support impersonation now require the displayed primary ID. Update the console and API together.

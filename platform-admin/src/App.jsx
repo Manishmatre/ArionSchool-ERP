@@ -30,6 +30,7 @@ export default function App() {
   const fallback = <Navigate to={home(user)} replace />;
   return <Routes>
     <Route path="/login" element={user ? fallback : <LoginPage />} />
+    <Route path="/school-invite" element={<ActivatePage school />} />
     <Route path="/activate" element={<ActivatePage />} />
     <Route path="/help" element={!user ? <LoginPage customer /> : user.customer ? <SupportPage /> : fallback} />
     {Object.entries(pages).map(([path, Page]) => <Route key={path} path={path} element={accessible(user, path) ? <Page /> : fallback} />)}

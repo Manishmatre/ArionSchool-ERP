@@ -63,6 +63,8 @@ router.post('/public/company-payments', gateway.webhook);
 const team = require('../services/companyAccess');
 const { permit } = team;
 router.post('/public/activate', team.activate);
+const campus = require('../services/companyCampus');
+router.post('/public/campus-activate', campus.activate);
 router.use(protect);
 router.get('/session', team.session);
 router.get('/overview', permit('overview'), getPlatformOverview);
@@ -95,6 +97,13 @@ router.route('/schools/:id')
   .get(getSchoolById)
   .put(updateSchool)
   .delete(deleteSchool);
+
+router.get('/schools/:id/campus', campus.overview);
+router.get('/schools/:id/campus/find', campus.lookup);
+router.route('/schools/:id/campus/branches/:child').put(campus.changeBranch).delete(campus.changeBranch);
+router.post('/schools/:id/campus/primary', campus.transfer);
+router.post('/schools/:id/campus/invitations', campus.invite);
+router.route('/schools/:id/campus/invitations/:invitation').patch(campus.revise).delete(campus.revise);
 
 router.patch('/schools/:id/verification', require('../services/companyProfile').verify);
 router.patch('/schools/:id/status', updateSchoolStatus);

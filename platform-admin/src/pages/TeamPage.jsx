@@ -11,7 +11,8 @@ const labels = { overview: 'View business dashboard', reports: 'Read and export 
   sales: 'View assigned sales leads', 'sales.all': 'See all leads and assign with edit access', 'sales.edit': 'Update sales pipeline',
   finance: 'View subscription billing', 'finance.write': 'Record subscription payments', health: 'View system health' };
 
-export function ActivatePage() {
+export function ActivatePage({ school = false }) {
+  const login = (import.meta.env.VITE_ERP_APP_URL || 'http://localhost:3000').replace(/\/$/, '') + '/login';
   const [token] = useState(() => location.hash.slice(1));
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -21,14 +22,14 @@ export function ActivatePage() {
     if (form.get('password') !== form.get('repeat')) return toast.error('Passwords must match.');
     setBusy(true);
     try {
-      await api.post('/platform-admin/public/activate', { token, password: form.get('password') });
-      history.replaceState(null, '', '/activate');
+      await api.post(school ? '/platform-admin/public/campus-activate' : '/platform-admin/public/activate', { token, password: form.get('password') });
+      history.replaceState(null, '', location.pathname);
       setDone(true);
     } catch (error) { fail(error); } finally { setBusy(false); }
   };
   return <main className="min-h-screen grid place-items-center bg-slate-950 p-4">
     <section className="card p-7 max-w-md w-full space-y-5">
-      <p className="text-brand-700 font-semibold">ArionexTech · Company portal</p>
+      <p className="text-brand-700 font-semibold">{school ? 'School administrator' : 'ArionexTech · Company portal'}</p>
       <h1 className="text-xl font-bold">{done ? 'Account activated' : 'Activate your account'}</h1>
       {!done && (!token ? <p>Open your private invitation to set a password.</p> :
         <form onSubmit={submit} className="space-y-4">
@@ -36,7 +37,8 @@ export function ActivatePage() {
           <label className="label">Confirm password<input name="repeat" type="password" className="input mt-1" autoComplete="new-password" required /></label>
           <button disabled={busy} className="btn-primary">Activate account</button>
         </form>)}
-      <Link className="block text-brand-700" to="/login">Sign in</Link>
+      {school ? <a className="block text-brand-700" href={login} referrerPolicy="no-referrer">Sign in to school</a>
+        : <Link className="block text-brand-700" to="/login">Sign in</Link>}
     </section>
   </main>;
 }

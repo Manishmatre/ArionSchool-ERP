@@ -72,3 +72,13 @@ In Reports, select a report and open Schedules. Company administrators have acce
 Save, edit, pause or resume the schedule. Run now makes a separate copy without moving the regular time. Open History to filter by schedule or use Run history to see every permitted job. Download a ready CSV within 30 days. Only the owner and company administrators have access. Removing a schedule stops future scheduling and keeps its history.
 
 For a failed run, read the reason. Restore any revoked access before retrying and resume the schedule separately. Retry uses the original period and reads the current ledger. A failed retry has its own entry. To reduce an oversized export, narrow the period or search and run the edited schedule. The worker checks every 30 seconds while the API is running. Files stay in the portal. There is no automatic email delivery.
+
+## Campuses and leadership
+
+Open Schools and choose the main school. Under Campuses, look up an existing school by its exact code. Check the name and city before linking. Each group uses one slot for the main campus and one per linked branch. Only the main campus can link or detach. Each school retains its existing subscription, address, school code, settings and data. Open Settings or Administrators on the correct campus to change access. Detaching revokes pending moves involving that branch.
+
+Under Users, enter the new administrator's name and a fresh login email. Copy the private activation link and share it securely with the verified recipient. It can be used once within 48 hours. Replace link invalidates the earlier one. Revoke cancels the invitation. The recipient sets a password, then uses the school sign-in link. Set VITE_ERP_APP_URL to the school web origin when building the console for staging.
+
+To transfer primary access, select another active school administrator at that campus and confirm. By default the outgoing account is disabled. Select Keep the previous administrator active only if continued access is intended. Both users must sign in again. Their roles and permissions remain with their accounts. Future school contact edits leave the transferred login unchanged.
+
+To move an active secondary school administrator to another linked campus, use Assignment from the source campus Users tab. Select a destination and supply a different login email. If the user is primary, transfer that responsibility first. The old account stays active until the new invitation is accepted. Activation disables it and creates a separate destination account with the school administrator role. It copies no custom grants or student links. Review Campus and access history on both schools. Use the company directory to change leadership roles within the same school.

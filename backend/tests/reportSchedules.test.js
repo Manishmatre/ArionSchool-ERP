@@ -122,6 +122,12 @@ test('schedules use real reports, enforce ownership and survive concurrency and 
     await Run.updateOne({ _id: rerun._id }, { status: 'running', startedAt: new Date(Date.now() - 16 * 60000) });
     await tick();
     assert.match((await Run.findById(rerun._id)).error, /interrupted/);
+    // The driver can return a command result instead of the callback value.
+    // A single tick must drain several overdue slots for the same schedule.
+    await Schedule.updateOne({ _id: another._id }, { nextAt: new Date(+new Date(another.nextAt) - 21 * 86400000) });
+    await tick();
+    assert.equal(await Run.countDocuments({ schedule: another._id, status: 'ready' }), 3);
+    assert.ok((await Schedule.findById(another._id)).nextAt > new Date());
     await send(admin.token, path, 200, undefined, 'DELETE');
     await send(admin.token, path + '/run', 404, {});
     await send(admin.token, root + '/' + another._id, 200, undefined, 'DELETE');

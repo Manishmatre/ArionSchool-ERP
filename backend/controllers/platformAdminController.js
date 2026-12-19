@@ -311,7 +311,8 @@ exports.updateSchool = async (req, res, next) => {
         } else school[key] = value;
       }
       await school.save({ session });
-      if (school.admin && (body.ownerName || body.ownerMobile || body.ownerEmail)) {
+      if (school.admin && (body.ownerName || body.ownerMobile || body.ownerEmail) &&
+          !await require('../models/CompanyCampus').Event.exists({ school: school._id, action: 'Primary administrator changed' }).session(session)) {
         const admin = await User.findOne({ _id: school.admin, franchise: school._id }).session(session);
         if (!admin) invalid('Principal account is missing or belongs to another school.');
         if (body.ownerName) admin.name = school.owner.name;
@@ -377,7 +378,13 @@ exports.updateSchoolFeatures = async (req, res, next) => {
     }
 
     const fields = Object.fromEntries(Object.entries(enabledModules).map(([k,v]) => ['enabledModules.' + k, v]));
-    const school = await SchoolCampus.findByIdAndUpdate(req.params.id, { $set: fields }, { new: true, runValidators: true });
+    let school;
+    await mongoose.connection.transaction(async session => {
+      school = await SchoolCampus.findByIdAndUpdate(req.params.id, { $set: fields }, { new: true, runValidators: true, session });
+      if (!school) return;
+      const summary = Object.entries(enabledModules).map(([key, value]) => key + (value ? ' enabled' : ' disabled')).join(', ');
+      await require('../services/companyCampus').record(session, req.user, school._id, 'Campus settings updated', summary);
+    });
     if (!school) return res.status(404).json({ success: false, message: 'School not found' });
 
     res.status(200).json({
@@ -393,34 +400,7 @@ exports.updateSchoolFeatures = async (req, res, next) => {
 
 // @desc    Reset School Principal / Admin Password
 // @route   POST /api/platform-admin/schools/:id/reset-password
-exports.resetSchoolAdminPassword = async (req, res, next) => {
-  try {
-    const { newPassword } = req.body;
-    if (typeof newPassword !== 'string' || newPassword.trim().length < 6 || Buffer.byteLength(newPassword) > 72) {
-      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters.' });
-    }
-
-    const school = await SchoolCampus.findById(req.params.id);
-    if (!school) return res.status(404).json({ success: false, message: 'School not found' });
-
-    const adminUser = await User.findOne({
-      ...(school.admin ? { _id: school.admin } : {}),
-      franchise: school._id,
-      role: { $in: ['school_admin', 'franchise_admin', 'principal'] }
-    });
-    if (!adminUser) return res.status(404).json({ success: false, message: 'School admin user not found' });
-
-    adminUser.password = newPassword;
-    await adminUser.save();
-
-    res.status(200).json({
-      success: true,
-      message: `Password reset successfully for ${adminUser.email}`
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+exports.resetSchoolAdminPassword = require('../services/companyLeadership').reset;
 
 // @desc    Generate Short-lived Impersonation Token for Support/Ops
 // @route   POST /api/platform-admin/schools/:id/impersonate
@@ -429,8 +409,9 @@ exports.impersonateSchoolAdmin = async (req, res, next) => {
     const school = await SchoolCampus.findById(req.params.id);
     if (!school) return res.status(404).json({ success: false, message: 'School not found' });
 
+    if (!school.admin || String(school.admin) !== req.body?.primary) return res.status(409).json({ success: false, message: 'Check the current primary administrator and retry.' });
     const adminUser = await User.findOne({
-      ...(school.admin ? { _id: school.admin } : {}),
+      _id: school.admin, isActive: true,
       franchise: school._id,
       role: { $in: ['school_admin', 'franchise_admin', 'principal'] }
     });
@@ -681,8 +662,7 @@ exports.convertLeadToSchool = (req, res, next) => submitSchool(req, res, next, r
 // 7. GLOBAL USERS & PLATFORM COMPANY TEAM CRUD
 // ============================================================
 
-const leadershipRoles = ['school_owner', 'school_admin', 'principal', 'vice_principal'];
-const managedRoles = ['super_admin', ...leadershipRoles];
+const { leadershipRoles } = require('../services/companyLeadership');
 exports.getAllUsers = async (req, res, next) => {
   try {
     const { role, schoolId, franchise } = req.query;
@@ -734,125 +714,10 @@ exports.getAllUsers = async (req, res, next) => {
   }
 };
 
-exports.createPlatformUser = async (req, res, next) => {
-  try {
-    const { name, email, mobile, password, role = 'super_admin', isActive = true } = req.body;
-    const schoolId = req.body.schoolId || req.body.franchise;
-    if (!name || !email || !password) {
-      return res.status(400).json({ success: false, message: 'Name, email, and password are required' });
-    }
-    if (!managedRoles.includes(role)) {
-      return res.status(400).json({ success: false, message: 'Staff, parent, and student accounts must be created from the school ERP so their required profiles are set up.' });
-    }
-    if (role !== 'super_admin' && !schoolId) {
-      return res.status(400).json({ success: false, message: 'Choose the school this account will administer.' });
-    }
-    if (schoolId && !mongoose.Types.ObjectId.isValid(schoolId)) {
-      return res.status(400).json({ success: false, message: 'Choose a valid school.' });
-    }
-    if (schoolId && !(await SchoolCampus.exists({ _id: schoolId }))) {
-      return res.status(404).json({ success: false, message: 'The selected school was not found.' });
-    }
-    const cleanMobile = mobile ? String(mobile).replace(/\D/g, '').slice(-10) : undefined;
-    const user = await User.create({
-      name: name.trim(),
-      email: email.toLowerCase().trim(),
-      ...(cleanMobile && cleanMobile.length === 10 ? { mobile: cleanMobile } : {}),
-      password,
-      role,
-      ...(role !== 'super_admin' && schoolId ? { franchise: schoolId } : {}),
-      isActive: Boolean(isActive)
-    });
-
-    res.status(201).json({
-      success: true,
-      message: `User "${user.name}" (${user.role}) created`,
-      data: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        mobile: user.mobile,
-        role: user.role,
-        isActive: user.isActive
-      }
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-exports.updatePlatformUser = async (req, res, next) => {
-  try {
-    const user = await User.findById(req.params.id);
-    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
-
-    if (user.role === 'company_employee') return res.status(403).json({ success: false, message: 'Use company team management.' });
-    if (!managedRoles.includes(user.role)) return res.status(403).json({ success: false, message: 'Manage this profile in the school ERP.' });
-    const { name, email, mobile, role, isActive, password } = req.body;
-    if (user.id === String(req.user._id) && (isActive === false || (role && role !== user.role))) {
-      return res.status(409).json({ success: false, message: 'You cannot remove your own administrator access.' });
-    }
-    const schoolId = req.body.schoolId ?? req.body.franchise;
-    if (role && role !== user.role && !managedRoles.includes(role)) {
-      return res.status(400).json({ success: false, message: 'Staff, parent, and student roles are managed from the school ERP.' });
-    }
-    const nextRole = role || user.role;
-    const nextSchoolId = schoolId || user.franchise?.toString();
-    if ((nextRole !== user.role || nextSchoolId !== user.franchise?.toString() || isActive === false) &&
-        await SchoolCampus.exists({ admin: user._id })) {
-      return res.status(409).json({ success: false, message: 'Keep the primary school administrator assigned and active.' });
-    }
-    if (nextRole !== 'super_admin' && !nextSchoolId) {
-      return res.status(400).json({ success: false, message: 'Choose the school this account will administer.' });
-    }
-    if (nextRole !== 'super_admin' && nextSchoolId && !mongoose.Types.ObjectId.isValid(nextSchoolId)) {
-      return res.status(400).json({ success: false, message: 'Choose a valid school.' });
-    }
-    if (nextRole !== 'super_admin' && nextSchoolId && !(await SchoolCampus.exists({ _id: nextSchoolId }))) {
-      return res.status(404).json({ success: false, message: 'The selected school was not found.' });
-    }
-    if (name) user.name = name.trim();
-    if (email) user.email = email.toLowerCase().trim();
-    if (mobile !== undefined) {
-      const clean = String(mobile).replace(/\D/g, '').slice(-10);
-      if (clean.length === 10) user.mobile = clean;
-    }
-    if (role) user.role = role;
-    if (typeof isActive === 'boolean') user.isActive = isActive;
-    if (nextRole === 'super_admin') user.franchise = undefined;
-    else user.franchise = nextSchoolId;
-    if (password && (typeof password !== 'string' || password.trim().length < 6 || Buffer.byteLength(password) > 72)) {
-      return res.status(400).json({ success: false, message: 'Invalid password length.' });
-    }
-    if (password) user.password = password;
-
-    await user.save();
-
-    res.status(200).json({
-      success: true,
-      message: 'User updated successfully',
-      data: { _id: user._id, name: user.name, email: user.email, role: user.role, isActive: user.isActive }
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-exports.deletePlatformUser = async (req, res, next) => {
-  try {
-    if (req.params.id === req.user._id.toString()) {
-      return res.status(400).json({ success: false, message: 'You cannot delete your own active super admin account.' });
-    }
-    if (await SchoolCampus.exists({ admin: req.params.id })) {
-      return res.status(409).json({ success: false, message: 'A primary school administrator cannot be deleted.' });
-    }
-    const user = await User.findOneAndDelete({ _id: req.params.id, role: { $in: managedRoles } });
-    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
-    res.status(200).json({ success: true, message: 'User deleted permanently' });
-  } catch (error) {
-    next(error);
-  }
-};
+const leadership = require('../services/companyLeadership');
+exports.createPlatformUser = leadership.create;
+exports.updatePlatformUser = leadership.update;
+exports.deletePlatformUser = leadership.remove;
 
 // ============================================================
 // 8. PLATFORM BROADCASTS & GLOBAL SYSTEM CONFIG

@@ -42,3 +42,24 @@ On Windows with Node 22.19.0, Chrome and disposable MongoDB 7.0.24, both npm run
 Local evidence in backend/logs includes all160.log, reportsChrome160bbuild.log, school160.log and scale160f.log. The local performance sample excludes concurrent traffic. Production restore and off-site backup remain open.
 
 Scheduled reports, run history, retries, dashboard calculations and filtered reports passed the local checks. Both web builds passed, 92/92 tests passed with zero skips, and the isolated restore recovered 106 collections. Commercial release stays on hold at 2/18 gates. Next address campus grouping and administrator handoff.
+
+## Company school management v2.0.161
+
+Campus grouping, branch settings, invitation issuance, activation, primary transfer and secondary administrator reassignment now use existing school profiles. An explicit confirmation controls whether the outgoing primary keeps access. Cross-campus moves require a fresh identity. The former login and all its school records remain at the source. CompanyBranch, CompanyCampusInvitation and CompanyCampusEvent record ownership, invitation lifecycle and access decisions. Grouping enforces maximum campuses on linking, plan edits and subscription reassignment.
+
+The first directory regression exposed a transaction return-value assumption in the installed database driver. Responses now explicitly retain the created or edited account. The report worker uses the same correction for multiple due slots. The first Chrome run reached primary transfer and failed while selecting a reassignment. Explicit select labels corrected this. Serving Inter from the console build removed external font requests during activation.
+
+### Verification of v2.0.161
+
+Windows, Node 22.19.0, Chrome and disposable MongoDB 7.0.24. The school production build passed in 47.25 s and the company console in 11.49 s. The first 95-test pass identified unsupported partial indexes during backup. Replacing these with unique sparse reservations preserved the recovery contract. The complete isolated-check.js --recovery rerun passed 95/95 in 167.51 s with zero skips. Recovery verified API login, school, class, student and fee balance for 109 collections and 638 documents in 15.05 s through the API.
+
+| Check | Expected | Observed |
+|---|---|---|
+| companyCampus.test.js | Last slot can be claimed once. Nested groups and quota reductions are rejected | Passed. Simultaneous requests returned 200 and 409. Plan edit and reassignment below usage returned 409 |
+| Invitations and leadership | No cross-tenant handoff, stale resets, replay or inactive sessions. Preserve grants locally | Passed. Concurrent activation returned 200 and 400. Old sessions returned 401, new logins succeeded, the new tenant received no copied grants. Pagination, revocation, expiry and detach also passed |
+| sessionBrowser.test.js | Provision, link, save branch settings, invite, activate, transfer, reassign and detach through the portal | Passed with empty error lists on campus, console and school journeys. Changing branch transport access preserved the main campus setting |
+| reportSchedules.test.js | One worker pass catches up three missed weekly runs | Passed alongside the existing two-worker contention test |
+
+Local evidence in backend/logs includes school161.log, branch161bbuild.log, branch161b.log and all161b.log. This verifies local software workflows. Real invitation delivery and production tenant migration remain unverified.
+
+Company administrators can group existing campuses, manage independent settings, invite and reassign school administrators and transfer primary access. Both clients built. 95/95 tests passed without skips and the restore recovered 109 collections. Next implement subscription promotions. Commercial acceptance remains 2/18.

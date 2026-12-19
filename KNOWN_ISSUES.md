@@ -35,3 +35,7 @@ The previous manual-only flow now has an independent Razorpay adapter. Merchant 
 ## Report operations v2.0.160
 
 Period matching rows still use application memory before paging and export. The worker limits each CSV to 32 MiB and compressed storage to 12 MiB. Test simultaneous large exports, file retention, database permissions and multi-process scheduling on staging infrastructure. Scheduled jobs use IST and download in the portal. Outbound delivery belongs to the communication phase.
+
+## Campus administration v2.0.161
+
+Groups intentionally retain separate tenant data and subscriptions. Reassignment currently covers school administrators. Staff, family and student transfers require their own linked-record workflows. Administrators deliver invitation links directly until verified messaging is available. Existing sessions must reauthenticate after handoff. Validate school login origins, invitation handling and historic school mappings in staging before migration. No live customer accounts were moved.

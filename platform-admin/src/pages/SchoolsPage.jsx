@@ -159,7 +159,7 @@ export default function SchoolsPage() {
   const handleResetPassword = async (e) => {
     e.preventDefault();
     try {
-      const res = await platformApi.resetSchoolPassword(pwModalSchool._id, newPassword);
+      const res = await platformApi.resetSchoolPassword(pwModalSchool._id, newPassword, pwModalSchool.admin?._id);
       toast.success(res.data?.message || 'Password reset successfully');
       setPwModalSchool(null);
       setNewPassword('');
@@ -170,7 +170,7 @@ export default function SchoolsPage() {
 
   const handleImpersonate = async (s) => {
     try {
-      const res = await platformApi.impersonateSchool(s._id);
+      const res = await platformApi.impersonateSchool(s._id, s.admin?._id);
       const { token, user } = res.data.data;
       navigator.clipboard?.writeText(token).catch(() => {});
       toast.info(`Support impersonation token generated for ${user.email} (copied to clipboard).`);
@@ -256,9 +256,9 @@ export default function SchoolsPage() {
                       </div>
                     </td>
                     <td className="py-3.5 px-4">
-                      <p className="font-semibold text-slate-800">{s.owner?.name || s.admin?.name || '-'}</p>
-                      <p className="text-slate-500">{s.owner?.email || s.admin?.email}</p>
-                      <p className="text-slate-400 text-[11px]">{s.owner?.mobile}</p>
+                      <p className="font-semibold text-slate-800">{s.admin?.name || s.owner?.name || '-'}</p>
+                      <p className="text-slate-500">{s.admin?.email || s.owner?.email}</p>
+                      <p className="text-slate-400 text-[11px]">{s.admin ? s.admin.mobile : s.owner?.mobile}</p>
                     </td>
                     <td className="py-3.5 px-4">
                       <p className="font-bold text-slate-800">{s.subscription?.plan?.name || 'No Plan'}</p>
@@ -288,6 +288,7 @@ export default function SchoolsPage() {
                           <FiEdit2 className="w-3.5 h-3.5" />
                         </button>
                         <button
+                          disabled={!s.admin}
                           onClick={() => setPwModalSchool(s)}
                           title="Reset Principal Password"
                           className="p-2 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 transition"
@@ -295,6 +296,7 @@ export default function SchoolsPage() {
                           <FiKey className="w-3.5 h-3.5" />
                         </button>
                         <button
+                          disabled={!s.admin?.isActive}
                           onClick={() => handleImpersonate(s)}
                           title="Generate Support Impersonation Token"
                           className="p-2 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 transition"
@@ -396,14 +398,14 @@ export default function SchoolsPage() {
               </div>
 
               <div className="pt-3 border-t border-slate-100">
-                <p className="text-xs font-bold text-slate-900 mb-3">Principal / School Admin Credentials</p>
+                <p className="text-xs font-bold text-slate-900 mb-3">{editingSchool ? 'Registered school contact' : 'Principal / School Admin Credentials'}</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="label">Principal / Director Name *</label>
                     <input name="ownerName" required className="input" value={form.ownerName} onChange={(e) => setForm({ ...form, ownerName: e.target.value })} />
                   </div>
                   <div>
-                    <label className="label">Admin Login Email *</label>
+                    <label className="label">{editingSchool ? 'Contact Email' : 'Admin Login Email'} *</label>
                     <input name="ownerEmail" required type="email" className="input" value={form.ownerEmail} onChange={(e) => setForm({ ...form, ownerEmail: e.target.value })} />
                   </div>
                   <div>
@@ -478,7 +480,7 @@ export default function SchoolsPage() {
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6">
             <h3 className="text-base font-extrabold text-slate-900">Reset Principal Password</h3>
-            <p className="text-xs text-slate-500 mt-1">School: {pwModalSchool.name} ({pwModalSchool.owner?.email})</p>
+            <p className="text-xs text-slate-500 mt-1">School: {pwModalSchool.name} ({pwModalSchool.admin?.email || 'No primary account'})</p>
             <form onSubmit={handleResetPassword} className="mt-4 space-y-4">
               <div>
                 <label className="label">New Password (min 6 chars)</label>

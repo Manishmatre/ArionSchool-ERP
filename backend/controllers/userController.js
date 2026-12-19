@@ -96,6 +96,9 @@ exports.updateUser = async (req, res) => {
       });
     }
 
+    if (require('../services/companyLeadership').isLeadership(user.role, role)) {
+      return res.status(409).json({ success: false, message: 'Manage campus administrators through the company directory.' });
+    }
     if (user.role === 'company_employee' || role === 'company_employee') {
       return res.status(403).json({ success: false, message: 'Use company team management.' });
     }
@@ -134,6 +137,9 @@ exports.deleteUser = async (req, res) => {
       });
     }
 
+    if (require('../services/companyLeadership').isLeadership(user.role)) {
+      return res.status(409).json({ success: false, message: 'Manage campus administrators through the company directory.' });
+    }
     if (user.role === 'company_employee') return res.status(403).json({ success: false, message: 'Deactivate employees through company team management.' });
     await user.deleteOne();
 
