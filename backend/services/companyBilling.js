@@ -57,7 +57,8 @@ async function settle(tx, sub, { amountPaise, ref, paymentMethod, actor }) {
   const now = new Date();
   const start = sub.status === 'active' && sub.currentPeriodEnd > now ? sub.currentPeriodEnd : now;
   const end = billingEnd(start, plan.billingCycle);
-  const record = sub.invoices.create({ addOns: before.addOns, discount: before.discount, amount: amountPaise / 100, currency: 'INR', paidAt: now, status,
+  const tax = await require('./companyTax').snapshot(tx, schoolId, amountPaise);
+  const record = sub.invoices.create({ tax, addOns: before.addOns, discount: before.discount, amount: amountPaise / 100, currency: 'INR', paidAt: now, status,
     billingPeriodStart: start, billingPeriodEnd: end, paymentMethod, paymentReference: ref,
     kind: sub.status === 'trial' ? 'conversion' : sub.invoices.some(i => i.status === 'paid') ? 'renewal' : 'initial',
     planName: plan.name, recordedBy: actor });

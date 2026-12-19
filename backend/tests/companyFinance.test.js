@@ -92,6 +92,55 @@ test('company expenses preserve posted values, separate later corrections and re
     await Subscription.create({ school: campus.id, plan: plan.id, status: 'trial', trialEndsAt: new Date(Date.now() + 86400000) });
     await call(manager, '/platform-admin/subscriptions/' + campus.id + '/invoices', 201,
       { amount: '233.21', paymentMethod: 'bank_transfer', paymentReference: 'TX167-RECEIPT' });
+    await t.test('tax settings are prospective and credit notes are capped, concurrent and auditable', async () => {
+      const config = '/platform-admin/finance/tax/' + campus.id;
+      const profile = { issuer: 'QA', issuerAddress: 'Test issuer', recipient: campus.name,
+        recipientAddress: 'Test recipient', gstin: '27ABCDE1234F1Z5', place: '30', code: '998313', regime: 'IGST',
+        rateBps: 1800, revision: 0, approval: 'Isolated verification only', active: true };
+      await call(customer, config, 403);
+      await call(manager, config, 403, profile, 'PUT');
+      await call(owner, config, 400, { ...profile, approval: '' }, 'PUT');
+      await call(owner, config, 200, profile, 'PUT');
+      await call(owner, config, 409, profile, 'PUT');
+      const record = (await call(manager, '/platform-admin/subscriptions/' + campus.id + '/invoices', 201,
+        { amount: '233.21', paymentMethod: 'bank_transfer', paymentReference: 'TAX168-RECEIPT' })).data;
+      assert.equal(record.tax.terms.gstin, profile.gstin);
+      assert.equal(record.tax.amounts.igst, 3557);
+      assert.equal(record.tax.amounts.taxable, 19764);
+      await call(owner, config, 200, { active: false, approval: 'Disable prospective setting', revision: 1 }, 'PUT');
+      assert.equal((await call(auditor, config)).history.length, 2);
+      const path = '/platform-admin/finance/credits/' + record._id;
+      const request = { invoiceNumber: record.invoiceNumber, number: 'CR168-1', revision: 0,
+        reason: 'Contract adjustment', amountPaise: 2500, day: day(0) };
+      await call(customer, path, 403);
+      await call(manager, path, 403, request);
+      await call(owner, path, 400, { ...request, day: day(-1) });
+      await call(owner, path, 400, { ...request, amountPaise: 23322 });
+      await call(owner, path, 409, { ...request, invoiceNumber: 'wrong' });
+      const results = await Promise.all([1, 2].map(i => call(owner, path, null, { ...request, number: 'CR168-' + i })));
+      assert.deepEqual(results.sort(), [201, 409]);
+      const first = (await call(auditor, path)).data;
+      assert.equal(first.notes.length, 1);
+      assert.equal(first.remaining, 20821);
+      assert.equal(first.notes[0].actor.name, 'expowner');
+      await call(owner, path, 409, { ...request, revision: 1, number: first.notes[0].number });
+      await call(owner, path, 201, { ...request, revision: 1, number: 'CR168-3', amountPaise: 20821 });
+      const full = (await call(auditor, path)).data;
+      assert.equal(full.remaining, 0);
+      assert.equal(full.notes.reduce((sum, note) => sum + note.amounts.igst, 0), 3557);
+      await call(owner, path + '/' + first.notes[0]._id + '/void', 409, { ...request, revision: 2 });
+      const cancel = path + '/' + full.notes.at(-1)._id + '/void';
+      await call(auditor, cancel, 403, { ...request, revision: 2 });
+      await call(owner, cancel, 200, { ...request, revision: 2 });
+      const latest = (await call(auditor, path)).data;
+      assert.equal(latest.remaining, 20821);
+      assert.equal(latest.notes.at(-1).voidedBy.name, 'expowner');
+      assert.match(await call(auditor, path + '?format=csv'), /"void"/);
+      const untouched = await Subscription.findOne({ school: campus.id });
+      assert.equal(untouched.invoices[0].tax, undefined);
+      assert.equal(untouched.invoices[1].tax.amounts.igst, 3557);
+      assert.equal(untouched.invoices[1].amount, 233.21);
+    });
     const summary = await call(auditor, book);
     assert.equal(summary.total, 3);
     assert.deepEqual(summary.totals, { collection: 23321, expense: 5001, reversal: 5001, refund: 0, net: 23321 });

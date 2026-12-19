@@ -176,3 +176,23 @@ Windows, Node 22.19.0, MongoDB 7.0.24 and Chrome. The school build took 54.59 s 
 Local logs include expenses167.log, school167.log, cashUI167build.log, cashUI167.log and all167.log. No bank or provider was contacted.
 
 Expense drafts, posting, audit history, owner corrections, cash book and CSV passed locally. Both clients built and 109/109 tests passed without skips. Restore verified 115 collections. Merchant and bank verification remain open. Next implement opt-in tax settings and credit notes. Commercial acceptance remains 2/18.
+
+## GST settings and credit-note register v2.0.168
+
+The company administrator can enable a school-specific, GST-inclusive price breakdown for future subscriptions. The payment amount is unchanged. Manual posting and gateway settlement use the same invoice snapshot. An unconfigured school has no inferred rate. Versioned settings retain the approval reference and earlier terms. Scope is ordinary inclusive pricing with IGST, CGST plus SGST or CGST plus UTGST.
+
+A separate register records approved credit notes by their actual document number against the paid invoice. Partial notes allocate the original tax cumulatively. A void keeps the original entry and reason. This register does not move funds or reduce gross cash collections. Finance policy, issuer registration, filing, e-invoicing and provider acceptance remain outside local verification.
+
+### Verification of v2.0.168
+
+Windows, Node 22.19.0, MongoDB 7.0.24 and Chrome. The school production build took 59.21 s and the company build took 12.83 s. Isolated regression passed 113/113 in 175.94 s without skips. Recovery verified 117 collections and 995 documents through the restored API in 20.66 s.
+
+| Check | Expected | Observed |
+|---|---|---|
+| companyTax.test.js | Validate standard inclusive tax inputs and cumulative component rounding | All three component options balanced across six payment sizes and partial credits. Invalid settings were rejected |
+| companyFinance.test.js | Isolate profiles by role, keep snapshots and prevent duplicate or excessive credits | One concurrent entry succeeded and one conflicted. Voiding restored the balance. The untaxed original and taxed second invoice remained unchanged |
+| sessionBrowser.test.js | Configure a school, view discounted tax, record a credit, reload, export, void and inspect MongoDB | Passed. The ₹1,080 payment included ₹164.75 at the selected test rate. A ₹118 credit left ₹962 and the void restored ₹1,080. The register kept both actions and Chrome reported no errors |
+
+Local logs include school168.log, tax168.log, taxUI168build.log, taxUI168.log and all168.log. Only isolated test inputs were used. No live profile was activated.
+
+Both production builds, 113/113 tests without skips and recovery of 117 collections passed. GST-inclusive invoice snapshots and credit-note records passed locally. External registration, filing, refund confirmation and bank settlement remain open. Next implement employee roles and invitation controls. Commercial acceptance remains 2/18.

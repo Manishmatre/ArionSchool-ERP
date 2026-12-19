@@ -126,3 +126,7 @@ The /api/platform-admin routes include GET /refunds for finance readers with opt
 ## v2.0.167 • Company finance
 
 Under /api/platform-admin/finance, GET /expenses accepts search, category, status and page. POST /expenses saves a draft. PATCH and DELETE /expenses/:id edit or discard the draft. POST /expenses/:id/post confirms the expense. POST /expenses/:id/reverse requires a reason and owner authorization. Updates require the current numeric version. Repeated references and stale writes return 409. GET /cashbook accepts from, to, type, page and search. Use format=csv to stream all matching rows. Read access requires finance. All writes require finance.write.
+
+## v2.0.168 • Tax and adjustment records
+
+GET /api/platform-admin/finance/tax/:school returns the latest profile and up to 20 recent revisions. PUT requires an owner, prior revision and approval reference. GET /api/platform-admin/finance/credits/:invoice returns the original tax snapshot, notes and remaining gross balance. Add format=csv for history. POST on that path records an approved note. POST /api/platform-admin/finance/credits/:invoice/:note/void voids the latest still-active entry. Both writes require an owner, invoice number and revision. No processor is contacted.

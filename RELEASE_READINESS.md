@@ -104,3 +104,7 @@ Local request, withdrawal, history, access and signed failure handling passed. B
 ## 19 December 2026 • Company expenses and cash book v2.0.167
 
 Expense drafts, posting, audit history, owner corrections, cash book and CSV passed locally. Both clients built and 109/109 tests passed without skips. Restore verified 115 collections. Merchant and bank verification remain open. Next implement opt-in tax settings and credit notes. Commercial acceptance remains 2/18. [Execution record](COMMERCIAL_EXECUTION.md)
+
+## 19 December 2026 • Invoice tax and credit register v2.0.168
+
+Both production builds, 113/113 tests without skips and recovery of 117 collections passed. GST-inclusive invoice snapshots and credit-note records passed locally. External registration, filing, refund confirmation and bank settlement remain open. Next implement employee roles and invitation controls. Commercial acceptance remains 2/18. [Execution record](COMMERCIAL_EXECUTION.md)

@@ -118,3 +118,9 @@ With a configured test merchant the owner can confirm **Submit test refund**. Ch
 Open **Company finance → Expenses** and choose **New expense**. Use the original payment reference, date, amount and payee. Select the category and method, describe the business purpose and save a draft. Edit or discard a draft from the row. Post only after checking the payment. A posted entry is locked. The owner can reverse it with an explanation. Review **Expense history** for prior values.
 
 In **Cash book**, choose dates in IST and apply them. Filter by entry type or search for the school, payee, reference, description or category. The totals include all matching pages. **Export cash book** downloads the same selection with separate inflow and outflow columns. Use **Billing & Invoices** for the original payment and refund records.
+
+## Subscription GST settings and credits
+
+In **Billing & Invoices → Subscriptions**, open **GST settings** on the relevant paid plan. An owner can enable inclusive tax, supply the approved seller and recipient details, place of supply code, service accounting code, total percentage and components, then enter the approval reference. Confirm the recipient address before saving. Uncheck the setting and record a reason to disable it for future invoices. The existing amount already includes any configured tax.
+
+Open **Invoices Ledger → Tax and credit notes** to inspect a posted invoice. Record an approved document number, date, amount and reason. Use the original number once. An owner can void the latest active entry with a reason. Download **Export credit history** to review current and voided entries in paise. Check the separate payment ledger before initiating any cash refund.

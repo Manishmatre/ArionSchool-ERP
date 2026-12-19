@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 const invoiceSchema = new mongoose.Schema({
+  tax: require('./CompanyTax').invoiceTax,
   addOns: require('./CompanyAddOn').addOns,
   discount: require('./CompanyPromotion').discount,
   kind: { type: String, enum: ['initial', 'conversion', 'renewal'] },

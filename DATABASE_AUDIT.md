@@ -91,3 +91,7 @@ A unique request ID, a unique sparse provider ID, payment and invoice links, int
 ## v2.0.167 • CompanyExpense
 
 Company expenses have a globally unique normalized payment reference, paid date, integer paise amount, category, payment method, vendor and purpose. Status, payment date and correction date support reporting. Version checks preserve concurrent edits. Draft changes keep prior values and an actor history. Discarded drafts and reversed postings remain available for audit. Existing school expenses and invoices are untouched.
+
+## v2.0.168 • Tax and credit register
+
+CompanyTaxProfile keeps a unique school and revision pair. SchoolSubscription.invoices.tax embeds the exact terms and paise breakdown in new invoices only. CompanyCreditRegister uses the invoice ID, optimistic concurrency and a unique sparse document-number index. The service checks duplicates within the same register. Original paid dates, amounts and tax snapshots remain untouched.

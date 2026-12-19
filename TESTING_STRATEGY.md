@@ -213,3 +213,15 @@ Windows, Node 22.19.0, MongoDB 7.0.24 and Chrome. The school build took 54.59 s 
 | sessionBrowser.test.js | Create, edit, post, reload, search, filter, download CSV, reverse and discard another draft | Passed. The saved 5249 paise appeared in the export. A full reversal returned the isolated total to zero. MongoDB retained the four recorded actions. Browser error lists were empty |
 
 Local logs include expenses167.log, school167.log, cashUI167build.log, cashUI167.log and all167.log. No bank or provider was contacted.
+
+## 19 December 2026 • Invoice tax and credit register v2.0.168
+
+Windows, Node 22.19.0, MongoDB 7.0.24 and Chrome. The school production build took 59.21 s and the company build took 12.83 s. Isolated regression passed 113/113 in 175.94 s without skips. Recovery verified 117 collections and 995 documents through the restored API in 20.66 s.
+
+| Check | Expected | Observed |
+|---|---|---|
+| companyTax.test.js | Validate standard inclusive tax inputs and cumulative component rounding | All three component options balanced across six payment sizes and partial credits. Invalid settings were rejected |
+| companyFinance.test.js | Isolate profiles by role, keep snapshots and prevent duplicate or excessive credits | One concurrent entry succeeded and one conflicted. Voiding restored the balance. The untaxed original and taxed second invoice remained unchanged |
+| sessionBrowser.test.js | Configure a school, view discounted tax, record a credit, reload, export, void and inspect MongoDB | Passed. The ₹1,080 payment included ₹164.75 at the selected test rate. A ₹118 credit left ₹962 and the void restored ₹1,080. The register kept both actions and Chrome reported no errors |
+
+Local logs include school168.log, tax168.log, taxUI168build.log, taxUI168.log and all168.log. Only isolated test inputs were used. No live profile was activated.

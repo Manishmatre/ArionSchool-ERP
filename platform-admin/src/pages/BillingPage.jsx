@@ -7,6 +7,7 @@ import React, { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { FiCreditCard, FiFileText, FiPlus, FiEdit2, FiX, FiCheckCircle } from 'react-icons/fi';
 import ConsoleLayout from '../components/ConsoleLayout';
+import { CreditNotes, TaxSettings } from '../components/CompanyTax';
 import CompanyRefunds from '../components/CompanyRefunds';
 import { OrderLedger } from '../components/CompanyPayments';
 import api, { platformApi } from '../api/platformApi';
@@ -17,6 +18,8 @@ export default function BillingPage() {
   const [tab, setTab] = useState('subscriptions');
   const [query] = useSearchParams();
   const school = query.get('school');
+  const [taxSchool, setTaxSchool] = useState(null);
+  const [credits, setCredits] = useState(null);
   const [refundOrder, setRefundOrder] = useState(null);
   const refunds = order => { setRefundOrder(order); setTab('refunds'); };
   const [orders, setOrders] = useState({ data: [] });
@@ -185,6 +188,8 @@ export default function BillingPage() {
         </div>
       </div>
 
+      {taxSchool && <TaxSettings school={taxSchool} close={() => setTaxSchool(null)} />}
+      {credits && <CreditNotes invoice={credits} owner={user.role === 'super_admin'} close={() => setCredits(null)} />}
       {discount && <DiscountDialog sub={discount} reload={load} close={() => setDiscount(null)} />}
       {tab === 'renewals' ? <RenewalQueue key={school || 'all'} school={school} write={can(user, 'finance.write')} openBilling={() => { setTab('subscriptions'); if (school) load(); }} />
         : tab === 'refunds' ? <CompanyRefunds key={refundOrder?._id || school || 'all'} school={school} order={refundOrder}
@@ -253,6 +258,7 @@ export default function BillingPage() {
                         <td className="py-3.5 px-4 text-right">
                           <div className="inline-flex items-center gap-1.5">
                             {can(user, 'finance.write') && s.school && s.plan?.price > 0 && !['cancelled', 'suspended'].includes(s.effectiveStatus) && !(s.plan.billingCycle === 'lifetime' && s.status === 'active') && <>
+                            {user.role === 'super_admin' && <button className="btn-secondary text-xs" onClick={() => setTaxSchool(s.school._id)}>GST settings</button>}
                             {orders.configured && <button disabled={saving} onClick={() => requestOnline(s)} className="btn-secondary text-xs">Request online payment</button>}
                             <button onClick={() => openRecordInvoice(s)} className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[11px] inline-flex items-center gap-1">
                               <FiPlus className="w-3 h-3" /> Record Payment
@@ -315,6 +321,8 @@ export default function BillingPage() {
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-100 text-emerald-700">
                           <FiCheckCircle className="w-3 h-3" /> {inv.status}
                         </span>
+                        {inv.status === 'paid' && inv.paidAt && inv.currency === 'INR' && inv.amount > 0 && inv.paymentMethod !== 'waived' &&
+                          <button className="mt-2 block text-brand-700 underline" onClick={() => setCredits(inv)}>Tax and credit notes</button>}
                       </td>
                     </tr>
                   ))

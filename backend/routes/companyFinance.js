@@ -40,6 +40,13 @@ function validate(body) {
 }
 
 router.use(permit('finance'));
+const tax = require('../services/companyTax');
+const owner = require('../middlewares/auth').authorize('super_admin');
+router.get('/tax/:school', tax.settings);
+router.put('/tax/:school', owner, tax.settings);
+router.get('/credits/:invoice', tax.credits);
+router.post('/credits/:invoice', owner, tax.credits);
+router.post('/credits/:invoice/:note/void', owner, tax.credits);
 router.get('/cashbook', wrap((req, res) => cashbook.report(req, res, Expense)));
 router.get('/expenses', wrap(async (req, res) => {
   const { page, search } = cashbook.filters(req.query);
@@ -90,5 +97,5 @@ function decide(action) {
 router.patch('/expenses/:id', decide('edited'));
 router.delete('/expenses/:id', decide('discarded'));
 router.post('/expenses/:id/post', decide('posted'));
-router.post('/expenses/:id/reverse', require('../middlewares/auth').authorize('super_admin'), decide('reversed'));
+router.post('/expenses/:id/reverse', owner, decide('reversed'));
 module.exports = router;

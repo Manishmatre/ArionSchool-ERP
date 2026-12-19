@@ -63,3 +63,7 @@ The local request ledger supports paid company gateway orders. Real merchant aut
 ## v2.0.167 • Company finance boundaries
 
 The INR cash book is based on recorded payments, expenses and refund confirmations. Processor acceptance, settlement statements, external corrections, credit notes and GST treatment still require separate implementation or evidence. Confirm finance policy and tax identity before financial release.
+
+## v2.0.168 • Tax and credit scope
+
+The software checks GSTIN format only. Finance must independently confirm registration, supply rules, applicable rates, approved identifier series and rounding. The register records approved documents. Statutory generation, e-invoicing, returns, remittance and automatic application of credits are unverified. Existing invoices without a GST snapshot keep an unspecified breakdown.
