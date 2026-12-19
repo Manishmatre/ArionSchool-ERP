@@ -59,3 +59,7 @@ SchoolSubscription accepts cancelled, records the prior state and reuses cancell
 CompanyOrder holds the school, subscription revision, plan, amount in paise, merchant binding, operator and provider order. Unique indexes cover the provider order and each subscription revision per merchant. CompanyPaymentEvent records the delivery ID, payment ID, event state, source, outcome and optional reconciliation actor. A second unique index protects each order, payment and state even when a duplicate arrives under another delivery ID. No full provider payload or payment instrument data is retained.
 
 Captured payments reuse the invoice, CompanyReceipt and subscription event transaction. A successful settlement writes order state and delivery history in that transaction. Failed attempts grant no time. Stale or mismatched captures are flagged for review. No customer record migration is required. Create and validate the indexes before exposing the route.
+
+## Scheduled reporting v2.0.160
+
+CompanyReportSchedule stores owner, time, filters, revision, next occurrence and archive state. CompanyReportRun stores immutable settings per request, date range, unique occurrence or retry key, state, counts and failure details. CompanyReportFile holds compressed CSV bytes keyed to a run. The worker removes expired files after 30 days. A transactional replica set and unique run key index are required. Deploy the new model indexes and the added order, ticket, lead and login activity indexes before switching on multiple workers. No existing invoices or user grants are rewritten.

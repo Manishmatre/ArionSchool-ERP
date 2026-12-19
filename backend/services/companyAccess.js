@@ -4,12 +4,12 @@ const User = require('../models/User');
 const LoginActivity = require('../models/LoginActivity');
 
 const templates = {
-  'Operations manager': ['overview', 'reports', 'support', 'support.all', 'support.manage', 'sales', 'sales.all', 'sales.edit'],
+  'Operations manager': ['overview', 'reports', 'reports.schedule', 'support', 'support.all', 'support.manage', 'sales', 'sales.all', 'sales.edit'],
   'Sales manager': ['sales', 'sales.all', 'sales.edit'],
   'Sales executive': ['sales', 'sales.edit'],
   'Support manager': ['support', 'support.all', 'support.manage'],
   'Support executive': ['support', 'support.manage'],
-  'Finance manager': ['finance', 'finance.write', 'reports'],
+  'Finance manager': ['finance', 'finance.write', 'reports', 'reports.schedule'],
   'Finance executive': ['finance'],
   'Technical administrator': ['health', 'support'],
   Developer: ['health'],

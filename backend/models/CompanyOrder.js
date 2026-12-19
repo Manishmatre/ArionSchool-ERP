@@ -17,6 +17,8 @@ const order = new mongoose.Schema({
   issue: String
 }, { timestamps: true });
 order.index({ subscription: 1, version: 1, account: 1 }, { unique: true });
+order.index({ status: 1, createdAt: 1 });
+order.index({ status: 1, updatedAt: 1 });
 order.index({ school: 1, createdAt: -1 });
 
 const event = new mongoose.Schema({

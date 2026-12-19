@@ -94,6 +94,7 @@ const platformLeadSchema = new mongoose.Schema({
 });
 
 platformLeadSchema.index({ status: 1, createdAt: -1 });
+platformLeadSchema.index({ createdAt: -1 });
 platformLeadSchema.index({ email: 1 });
 
 module.exports = mongoose.model('PlatformLead', platformLeadSchema);

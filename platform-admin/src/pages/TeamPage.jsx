@@ -6,7 +6,7 @@ import ConsoleLayout from '../components/ConsoleLayout';
 
 const base = '/platform-admin/team';
 const fail = err => toast.error(err.response?.data?.message || 'Could not complete this operation.');
-const labels = { overview: 'View business dashboard', reports: 'Read and export company reports',
+const labels = { overview: 'View business dashboard', reports: 'Read and export company reports', 'reports.schedule': 'Manage scheduled reports and downloads',
   support: 'View assigned tickets', 'support.manage': 'Respond and update tickets', 'support.all': 'See all tickets and assign with manage access',
   sales: 'View assigned sales leads', 'sales.all': 'See all leads and assign with edit access', 'sales.edit': 'Update sales pipeline',
   finance: 'View subscription billing', 'finance.write': 'Record subscription payments', health: 'View system health' };

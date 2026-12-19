@@ -22,6 +22,7 @@ const schema = new mongoose.Schema({
   rating: { type: Number, min: 1, max: 5 },
   events: [event]
 }, { timestamps: true, optimisticConcurrency: true });
+schema.index({ createdAt: -1 });
 schema.index({ school: 1, updatedAt: -1 });
 schema.index({ assignee: 1, status: 1, updatedAt: -1 });
 schema.index({ status: 1, dueAt: 1 });

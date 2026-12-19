@@ -114,3 +114,16 @@ On 19 December 2026 the company production client built in 11.98 s and the schoo
 The new tests submitted signed JSON over HTTP to the real server against disposable database orders. They exercised rejected raw-byte tampering, incorrect merchant, unauthorized school and employee, missing configuration, unknown order, failed payment visibility, concurrent duplicate captures, repeat under a new delivery ID, late failure, mismatched amount review, transaction reuse and precise term extension. A missing error helper initially caused HTTP 500 in the unconfigured path. It was fixed and the full suite was rerun. Separate Chrome sessions showed failure in the school help desk and the paid invoice in the company ledger after a signed local test capture.
 
 No provider API response was simulated. Only the application side of the provider boundary has local evidence. Live order creation, real checkout and retry, return signature from the processor, provider reconciliation, refunds and bank settlement remain unverified. [Sandbox procedure](COMPANY_PROVIDER_CHECKLIST.md#company-billing-in-staging).
+
+## 19 December 2026 • Company reporting v2.0.160
+
+On Windows with Node 22.19.0, Chrome and disposable MongoDB 7.0.24, both npm run build commands passed. The backend isolated-check.js --recovery suite with ARION_BROWSER_TEST enabled passed 92/92 with zero skips in 98.94 s. Both browser error lists were empty. The restored API verified login, school, class, student and fee balance after recovering 106 collections and 496 documents in 11.32 s through API confirmation.
+
+| Check | Expected | Observed |
+|---|---|---|
+| reportSchedules.test.js | IST boundaries, single scheduled occurrence under contention, owner-only access with administrator override, expiry, revocation and retry | Passed. Two workers produced one run. Peers received 404, readers 403, expired file 410, repeat retry 409. Interrupted jobs marked failed |
+| Ledger dates and ties | Count historical renewals and exclude future and waived charges | Passed for equal timestamps, IST midnight, failed and pending entries |
+| sessionBrowser.test.js | Author, reload, edit, pause, resume, run, inspect the CSV and delete the schedule | Passed after fixing the dropdown label. The downloaded file contained the provisioned school code |
+| scripts/report-performance.js | Reconcile 40,000 invoices and compare service timings against 88dad70 | Passed separately. See the benchmark in COMMERCIAL_EXECUTION.md |
+
+Local evidence in backend/logs includes all160.log, reportsChrome160bbuild.log, school160.log and scale160f.log. The local performance sample excludes concurrent traffic. Production restore and off-site backup remain open.

@@ -31,3 +31,7 @@ Cancellation is immediate. Restoration preserves the previous term. Scheduling e
 ## Company payments v2.0.159
 
 The previous manual-only flow now has an independent Razorpay adapter. Merchant account ID, merchant key ID, API secret and webhook secret are absent in this workspace. Gateway checkout and processor reconciliation require sandbox tests. The school help desk is the delivery channel for payment requests. An external checkout created before a contract change can still capture late and requires review. Unpersisted processor orders after a network or database failure must be checked in the merchant dashboard. No automated refund, credit note, dispute handling, tax computation or bank payout reconciliation is claimed. The order state report counts current open and failed orders, excluding superseded revisions.
+
+## Report operations v2.0.160
+
+Period matching rows still use application memory before paging and export. The worker limits each CSV to 32 MiB and compressed storage to 12 MiB. Test simultaneous large exports, file retention, database permissions and multi-process scheduling on staging infrastructure. Scheduled jobs use IST and download in the portal. Outbound delivery belongs to the communication phase.

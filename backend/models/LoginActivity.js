@@ -19,4 +19,5 @@ const loginActivitySchema = new mongoose.Schema({
 loginActivitySchema.index({ user: 1, occurredAt: -1 });
 loginActivitySchema.index({ eventType: 1, occurredAt: -1 });
 
+loginActivitySchema.index({ role: 1, occurredAt: -1 });
 module.exports = mongoose.model('LoginActivity', loginActivitySchema);

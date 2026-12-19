@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { FiDownload, FiArrowLeft } from 'react-icons/fi';
 import { toast } from 'react-toastify';
+import ReportSchedules from '../components/ReportSchedules';
+import { can, useAuth } from '../context/AuthContext';
 import ConsoleLayout from '../components/ConsoleLayout';
 import { platformApi } from '../api/platformApi';
 
@@ -29,6 +31,10 @@ export function Dates({ from, to, apply }) {
 
 export default function ReportsPage() {
   const [query, setQuery] = useSearchParams();
+  const { user } = useAuth();
+  const scheduling = can(user, 'reports.schedule');
+  const view = scheduling && ['schedules','history'].includes(query.get('view')) ? query.get('view') : 'reports';
+  const switchView = (view, schedule) => setQuery({ kind, from, to, view, ...(schedule && { schedule }) });
   const kind = Object.hasOwn(labels, query.get('kind')) ? query.get('kind') : 'schools';
   const from = query.get('from') || today(-29);
   const to = query.get('to') || today();
@@ -41,6 +47,7 @@ export default function ReportsPage() {
   const period = periods.includes(kind);
   const params = { search, page, ...(period ? { from, to } : {}) };
   useEffect(() => {
+    if (view !== 'reports') return;
     let live = true;
     setData(null); setError('');
     const timer = setTimeout(() => {
@@ -48,7 +55,7 @@ export default function ReportsPage() {
         .catch(err => { if (live) setError(err.response?.data?.message || 'Could not retrieve report.'); });
     }, 180);
     return () => { live = false; clearTimeout(timer); };
-  }, [kind, search, page, from, to, reload]);
+  }, [kind, search, page, from, to, reload, view]);
   async function download() {
     setPending(true);
     try {
@@ -62,7 +69,14 @@ export default function ReportsPage() {
     finally { setPending(false); }
   }
   return <ConsoleLayout title="Company reports" subtitle="ArionexTech · Business operations">
-    <Link to={'/?' + new URLSearchParams({ from, to })} className="inline-flex items-center gap-2 text-brand-700 text-sm"><FiArrowLeft />Dashboard</Link>
+    {scheduling && <nav className="flex gap-2 flex-wrap mb-4" aria-label="Company reporting">
+      {Object.entries({ reports: 'Reports', schedules: 'Schedules', history: 'Run history' }).map(([id, name]) =>
+        <button key={id} aria-current={id === view ? 'page' : undefined} className={view === id ? 'btn-primary' : 'btn-secondary'}
+          onClick={() => switchView(id)}>{name}</button>)}
+    </nav>}
+    {view !== 'reports' ? <ReportSchedules key={view + query.get('schedule')} {...{ labels, periods, kind, search, switchView }}
+      history={view === 'history'} schedule={query.get('schedule')} /> : <>
+    {can(user, 'overview') && <Link to={'/?' + new URLSearchParams({ from, to })} className="inline-flex items-center gap-2 text-brand-700 text-sm"><FiArrowLeft />Dashboard</Link>}
     <div className="card mt-4 p-5 space-y-4">
       <div className="flex flex-wrap gap-4 items-end">
         <label className="text-xs text-slate-600">Report<select className="input mt-1 py-2" value={kind} onChange={e => {
@@ -87,5 +101,6 @@ export default function ReportsPage() {
             <button className="btn-secondary" onClick={() => setPage(page + 1)} disabled={page * data.limit >= data.total}>Next</button>
           </div></>}
     </div>
+    </>}
   </ConsoleLayout>;
 }

@@ -90,3 +90,7 @@ POST /api/platform-admin/subscriptions/:schoolId/lifecycle requires a super admi
 | POST /api/platform-admin/public/company-payments | Requires the company signature over raw request bytes, merchant ID and delivery ID. Supports payment.failed and payment.captured. Unknown orders are ignored |
 
 The manual invoice route now rejects the Razorpay method and reserved PAY_ references. Historical entries remain untouched.
+
+## Company reports v2.0.160
+
+Under /api/platform-admin/report-schedules use GET and POST /, PATCH and DELETE /:id, POST /:id/run, GET /history, GET /history/:id/download and POST /history/:id/retry. Require reports and reports.schedule. Own records only except super administrators. Changes check revisions. Runs return 202. Duplicate retries and non-ready downloads return 409. Expired files return 410. Current access is checked at generation and download. Existing dashboard and report URLs use the same IST range and ledger calculations.

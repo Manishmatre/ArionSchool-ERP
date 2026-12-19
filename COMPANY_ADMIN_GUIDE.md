@@ -64,3 +64,11 @@ Review the last 25 change events from **Schools & Tenants → school name → Su
 3. The school owner or administrator signs in at **/help**. Check the plan, order and price. Use **Pay subscription** to open Razorpay. If the last attempt failed, use **Retry payment** on the same order after confirming no debit occurred. For an uncertain transaction, contact billing before paying again.
 4. The finance team checks **Payment orders**. Use **Reconcile** to fetch the order payments from Razorpay. Pending or authorized attempts cannot extend access. Once the server verifies capture, the ledger shows the invoice number. The payment is posted at the server processing time.
 5. If the amount, school contract or currency has changed, a capture goes to review. Compare the order ID and payment ID with the merchant dashboard. Keep the case open for a documented refund or correction. No automatic reversal is performed. Avoid changing plan terms with an order outstanding.
+
+## Scheduled company reports
+
+In Reports, select a report and open Schedules. Company administrators have access. For an employee, grant both Reports and report scheduling. Choose a name, filter and time in IST. The period follows the scheduled day. For example, yesterday means the last complete local day. Snapshot reports use data at generation time. Day 31 runs on the last available day of shorter months.
+
+Save, edit, pause or resume the schedule. Run now makes a separate copy without moving the regular time. Open History to filter by schedule or use Run history to see every permitted job. Download a ready CSV within 30 days. Only the owner and company administrators have access. Removing a schedule stops future scheduling and keeps its history.
+
+For a failed run, read the reason. Restore any revoked access before retrying and resume the schedule separately. Retry uses the original period and reads the current ledger. A failed retry has its own entry. To reduce an oversized export, narrow the period or search and run the edited schedule. The worker checks every 30 seconds while the API is running. Files stay in the portal. There is no automatic email delivery.

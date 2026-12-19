@@ -1,5 +1,9 @@
 # ArionSchool ERP Development Tracker
 
+## 19 December 2026 • Company reporting v2.0.160
+
+Scheduled reports, run history, retries, dashboard calculations and filtered reports passed the local checks. Both web builds passed, 92/92 tests passed with zero skips, and the isolated restore recovered 106 collections. Commercial release stays on hold at 2/18 gates. Next address campus grouping and administrator handoff. [Execution record](COMMERCIAL_EXECUTION.md) · [Company tracker](COMPANY_PORTAL_TRACKER.md)
+
 ## 19 December 2026 • Company settlement v2.0.159
 
 Company subscriptions now have a separate order ledger, a school help desk checkout, signed capture and failure processing, reconciliation, and server-side invoice posting. Owner, finance, service and school access stay separate. 89/89 local tests and both production builds passed. [Test report](TESTING_STRATEGY.md#company-portal-20159) · [Company tracker](COMPANY_PORTAL_TRACKER.md) · [Staging inputs](COMPANY_PROVIDER_CHECKLIST.md#company-billing-in-staging).

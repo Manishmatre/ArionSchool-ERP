@@ -72,3 +72,7 @@ Company profile, review and quota tests passed locally. This adds regression cov
 ## Company gateway v2.0.159
 
 Both production builds, isolated payment callbacks and database restoration passed. A live merchant, live provider delivery and native devices have no acceptance evidence. Hold commercial launch. [Staging checklist](COMPANY_PROVIDER_CHECKLIST.md#company-billing-in-staging) · [Test evidence](TESTING_STRATEGY.md#company-portal-20159).
+
+## 19 December 2026 • Company reporting v2.0.160
+
+Scheduled reports, run history, retries, dashboard calculations and filtered reports passed the local checks. Both web builds passed, 92/92 tests passed with zero skips, and the isolated restore recovered 106 collections. Commercial release stays on hold at 2/18 gates. Next address campus grouping and administrator handoff. [Execution record](COMMERCIAL_EXECUTION.md)

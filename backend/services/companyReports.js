@@ -41,6 +41,7 @@ async function countBySchool(Model) {
 
 const reportKeys = ['schools', 'active', 'trial', 'suspended', 'expired', 'registrations', 'subscriptions',
   'upcoming', 'renewals', 'revenue', 'pending', 'failed', 'usage', 'leads', 'support', 'recurring', 'conversions'];
+const periodKeys = ['registrations','renewals','conversions','pending','failed','revenue','leads','support'];
 const columns = {
   schools: ['school', 'code', 'status', 'plan', 'subscription', 'expires', 'registered'],
   usage: ['school', 'code', 'students', 'activeStudents', 'staff', 'activeStaff'],
@@ -51,6 +52,89 @@ const columns = {
 };
 const columnSet = kind => columns[kind] || (['renewals','revenue','pending','failed','conversions'].includes(kind) ? columns.invoices : columns.schools);
 const money = cents => Math.round(cents) / 100;
+
+
+// Keep historical invoices inside MongoDB. The dashboard receives one bucket per
+// day and classification. Detail reports receive only the requested date range.
+async function invoices(kind, start, end, now) {
+  const date = { $gte: new Date(start), $lt: new Date(end) };
+  const status = ['failed','pending'].includes(kind) ? kind : 'paid';
+  const eligible = [
+    { $eq: ['$$i.currency', 'INR'] }, { $ne: ['$$i.paymentMethod', 'waived'] }, { $gt: ['$$i.amount', 0] }
+  ];
+  const when = { $ifNull: ['$$i.paidAt', '$$i.createdAt'] };
+  // Find the earliest payment in the whole contract, including dates outside
+  // this report. Preserve the position of ties for older, unclassified invoices.
+  const pipeline = [
+    { $match: { 'invoices.0': { $exists: true } } },
+    { $project: { school: 1, charges: { $filter: { input: '$invoices', as: 'i', cond: { $and: [
+      ...(kind ? [{ $gte: [when, date.$gte] }, { $lt: [when, date.$lt] }] : []),
+      { $lte: [when, now] }, { $eq: [{ $type: when }, 'date'] }, ...eligible,
+      // Pending and failed rows need the relative positions of tied payments.
+      kind && status === 'paid' ? { $eq: ['$$i.status', status] } : { $in: ['$$i.status',['paid','pending','failed']] }
+    ] } } }, paidDates: { $map: { input: '$invoices', as: 'i', in: { $cond: [
+      { $and: [...eligible, { $eq: ['$$i.status','paid'] }, { $eq: [{ $type: when }, 'date'] }] }, when, null
+    ] } } } } },
+    { $set: { firstDate: { $min: '$paidDates' } } },
+    { $project: { school: 1, charges: 1, firstDate: 1,
+      firstIndex: { $indexOfArray: [{ $map: { input: '$charges', as: 'i', in: {
+        $cond: [{ $eq: ['$$i.status', 'paid'] }, when, null]
+      } } }, '$firstDate'] }
+    } }
+  ];
+  if (kind) {
+    // Only send period matches and the historical anchor to the application.
+    // Avoid unwinding and sorting the invoice ledger to display one page.
+    const contracts = await Subscription.aggregate([...pipeline, { $match: { 'charges.0': { $exists: true } } },
+      { $project: { school: 1, firstDate: 1, firstIndex: 1, 'charges.amount': 1, 'charges.kind': 1,
+        'charges.invoiceNumber': 1, 'charges.paidAt': 1, 'charges.createdAt': 1,
+        'charges.status': 1, 'charges.paymentMethod': 1 } }]);
+    const rows = [];
+    for (const { charges, school, firstDate, firstIndex } of contracts) {
+      charges.forEach((item, index) => {
+        if (item.status !== status) return;
+        const when = item.paidAt || item.createdAt;
+        const prior = firstDate && (when > firstDate || (+when === +firstDate && index > firstIndex));
+        const type = item.kind || (prior ? 'renewal' : 'initial');
+        if ((kind === 'conversions' && type !== 'conversion') || (kind === 'renewals' && type !== 'renewal')) return;
+        rows.push({ school, when, type, status, invoice: item.invoiceNumber, method: item.paymentMethod, amount: minor(item.amount) });
+      });
+    }
+    return rows.sort((a,b) => b.when - a.when);
+  }
+  pipeline.push(
+    { $unwind: { path: '$charges', includeArrayIndex: 'position' } },
+    { $set: { when: { $ifNull: ['$charges.paidAt', '$charges.createdAt'] } } },
+    { $project: { school: 1, position: 1, when: 1, amount: { $round: [{ $multiply: ['$charges.amount',100] }, 0] },
+      status: '$charges.status', invoice: '$charges.invoiceNumber', method: '$charges.paymentMethod',
+      type: { $ifNull: ['$charges.kind', { $cond: [
+        { $and: [{ $ne: ['$firstDate', null] }, { $or: [
+          { $gt: ['$when', '$firstDate'] },
+          { $and: [{ $eq: ['$when', '$firstDate'] }, { $gt: ['$position', '$firstIndex'] }] }
+        ] }] }, 'renewal', 'initial'
+      ] }] }
+    } }
+  );
+  pipeline.push({ $group: { _id: {
+      date: { $cond: [{ $and: [{ $gte: ['$when', date.$gte] }, { $lt: ['$when', date.$lt] }] },
+        { $dateToString: { date: '$when', timezone: 'Asia/Kolkata', format: '%Y-%m-%d' } }, null] },
+      status: '$status', type: '$type'
+    }, amount: { $sum: '$amount' }, count: { $sum: 1 } } });
+  return Subscription.aggregate(pipeline).allowDiskUse(true);
+}
+
+async function inboxCounts(now) {
+  const [leads, tickets] = await Promise.all([
+    Lead.aggregate([{ $group: { _id: null, totalLeads: { $sum: 1 }, newLeads: { $sum: { $cond: [{ $eq: ['$status','new'] }, 1, 0] } } } }]),
+    Ticket.aggregate([{ $group: { _id: null, tickets: { $sum: 1 },
+      openTickets: { $sum: { $cond: [{ $ne: ['$status','resolved'] }, 1, 0] } },
+      overdue: { $sum: { $cond: [{ $and: [{ $ne: ['$status','resolved'] }, { $not: ['$firstReplyAt'] },
+        { $lt: ['$dueAt', now] }] }, 1, 0] } }
+    } }])
+  ]);
+  const { _id, ...counts } = { ...leads[0], ...tickets[0] };
+  return counts;
+}
 
 async function build(query = {}, now = new Date(), kind) {
   if (kind && !reportKeys.includes(kind)) fail('Unknown company report');
@@ -64,16 +148,27 @@ async function build(query = {}, now = new Date(), kind) {
     const date = bucket(t);
     series.set(date, { date, revenue: 0, schools: 0, renewals: 0 });
   }
-  const [schools, subscriptions, pupils, staff, leads, tickets, totalUsers, plansCount, orders] = await Promise.all([
-    School.find().select('name code status createdAt subdomain board address.city').sort({ createdAt: -1, _id: 1 }).lean(),
-    Subscription.find().select('school updatedAt status plan cancelledAt trialEndsAt currentPeriodEnd gracePeriodDays invoices.amount invoices.invoiceNumber invoices.status invoices.currency invoices.paymentMethod invoices.paidAt invoices.createdAt invoices.kind')
-      .populate('plan', 'price name billingCycle currency').lean(),
-    countBySchool(Student), countBySchool(Staff),
-    Lead.find().select('schoolName status source createdAt').sort({ createdAt: -1 }).lean(),
-    Ticket.find().select('school status category priority createdAt dueAt firstReplyAt').sort({ createdAt: -1 }).lean(),
-    User.countDocuments(), Plan.countDocuments(),
-    require('../models/CompanyOrder').Order.find({ status: { $in: ['pending','failed'] } })
-      .select('school status version providerId createdAt updatedAt amountPaise').lean()
+
+  const dashboard = !kind;
+  const billing = dashboard || columnSet(kind) === columns.invoices;
+  const usage = dashboard || kind === 'usage';
+  const needOrders = dashboard || ['pending','failed'].includes(kind);
+  const contracts = dashboard || needOrders || kind === 'recurring' || columnSet(kind) === columns.schools;
+  const createdAt = { $gte: new Date(start), $lt: new Date(end), $lte: now };
+  const [schools, subscriptions, pupils, staff, leads, tickets, totalUsers, plansCount, orders, charges, inbox] = await Promise.all([
+    kind === 'leads' ? [] : School.find(kind === 'registrations' ? { createdAt } : {})
+      .select(dashboard ? 'name code status createdAt subdomain board address.city' : billing ? 'name code' : 'name code status createdAt')
+      .sort(billing && !dashboard ? {} : { createdAt: -1, _id: 1 }).lean(),
+    contracts ? Subscription.find().select('school updatedAt status plan cancelledAt trialEndsAt currentPeriodEnd gracePeriodDays')
+      .populate('plan', 'price name billingCycle currency').lean() : [],
+    usage ? countBySchool(Student) : new Map(), usage ? countBySchool(Staff) : new Map(),
+    dashboard || kind === 'leads' ? Lead.find(dashboard ? {} : { createdAt }).select('schoolName status source createdAt')
+      .sort({ createdAt: -1 }).limit(dashboard ? 6 : 0).lean() : [],
+    kind === 'support' ? Ticket.find({ createdAt }).select('school status category priority createdAt dueAt').sort({ createdAt: -1 }).lean() : [],
+    dashboard ? User.countDocuments() : 0, dashboard ? Plan.countDocuments() : 0,
+    needOrders ? require('../models/CompanyOrder').Order.find({ $or: [{ status: 'pending', createdAt }, { status: 'failed', updatedAt: createdAt }] })
+      .select('school status version providerId createdAt updatedAt amountPaise').lean() : [],
+    billing ? invoices(kind, start, end, now) : [], dashboard ? inboxCounts(now) : {}
   ]);
   const reports = [];
   const add = (keys, row) => { if (kind && keys.includes(kind)) reports.push(row); };
@@ -88,7 +183,8 @@ async function build(query = {}, now = new Date(), kind) {
     openTickets: 0, tickets: tickets.length, overdue: 0, systemVersion: version
   };
   let monthly = 0;
-  for (const school of schools) {
+  const summarizeSchools = dashboard || usage || kind === 'recurring' || columnSet(kind) === columns.schools;
+  for (const school of summarizeSchools ? schools : []) {
     const id = String(school._id);
     const sub = bySchool.get(id);
     const plan = sub?.plan;
@@ -132,33 +228,26 @@ async function build(query = {}, now = new Date(), kind) {
   }
   m.estimatedMrr = money(monthly);
   m.estimatedArr = money(monthly * 12);
-  for (const sub of subscriptions) {
-    let paidBefore = false;
-    const identity = names.get(String(sub.school)) || { school: 'Former school', code: '' };
-    const date = i => i.paidAt || i.createdAt;
-    for (const invoice of (sub.invoices || []).sort((a, b) => +date(a) - +date(b))) {
-      if (invoice.currency !== 'INR' || invoice.paymentMethod === 'waived') continue;
-      const amount = minor(invoice.amount);
-      const when = date(invoice);
-      const paid = invoice.status === 'paid';
-      const type = invoice.kind || (paidBefore ? 'renewal' : 'initial');
-      if (paid && amount > 0 && +when <= +now) { m.totalRevenue += amount; paidBefore = true; }
-      if (!inPeriod(when)) continue;
-      const groups = [];
-      if (paid && amount > 0) {
-        groups.push('revenue');
-        m.periodRevenue += amount;
-        const point = series.get(bucket(when));
-        point.revenue += amount;
-        if (type === 'renewal') { groups.push('renewals'); m.renewals++; point.renewals++; }
-        if (type === 'conversion') { groups.push('conversions'); m.conversions++; }
-      } else if (['pending', 'failed'].includes(invoice.status)) {
-        groups.push(invoice.status);
-        m[invoice.status]++;
-        m[invoice.status + 'Amount'] += amount;
-      }
-      add(groups, { ...identity, invoice: invoice.invoiceNumber, date: dateKey(when), status: invoice.status,
-        amountINR: money(amount), method: invoice.paymentMethod, type });
+
+  for (const charge of charges) {
+    if (kind) {
+      const identity = names.get(String(charge.school)) || { school: 'Former school', code: '' };
+      add([kind], { ...identity, invoice: charge.invoice, date: dateKey(charge.when), status: charge.status,
+        amountINR: money(charge.amount), method: charge.method, type: charge.type });
+      continue;
+    }
+    const { _id: { status, date, type }, amount, count } = charge;
+    if (status === 'paid') m.totalRevenue += amount;
+    if (!date) continue;
+    if (status === 'paid') {
+      m.periodRevenue += amount;
+      const point = series.get(daily ? date : date.slice(0, 7));
+      point.revenue += amount;
+      if (type === 'renewal') { m.renewals += count; point.renewals += count; }
+      if (type === 'conversion') m.conversions += count;
+    } else {
+      m[status] += count;
+      m[status + 'Amount'] += amount;
     }
   }
   for (const order of orders) {
@@ -172,15 +261,10 @@ async function build(query = {}, now = new Date(), kind) {
   }
   for (const key of ['periodRevenue', 'totalRevenue', 'pendingAmount', 'failedAmount']) m[key] = money(m[key]);
   for (const item of tickets) {
-    if (item.status !== 'resolved') {
-      m.openTickets++;
-      if (!item.firstReplyAt && +item.dueAt < +now) m.overdue++;
-    }
     if (inPeriod(item.createdAt)) add(['support'], { ...names.get(String(item.school)), status: item.status,
       category: item.category, priority: item.priority, opened: dateKey(item.createdAt), due: dateKey(item.dueAt) });
   }
   for (const lead of leads) {
-    if (lead.status === 'new') m.newLeads++;
     if (inPeriod(lead.createdAt)) add(['leads'], { school: lead.schoolName, source: lead.source, status: lead.status, registered: dateKey(lead.createdAt) });
   }
   if (kind) {
@@ -202,7 +286,7 @@ async function build(query = {}, now = new Date(), kind) {
     mongoose.connection.db.command({ dbStats: 1 }).catch(() => null)
   ]);
   return {
-    metrics: m, plansCount, asOf: now, from: window.from, to: window.to,
+    metrics: { ...m, ...inbox }, plansCount, asOf: now, from: window.from, to: window.to,
     monthlySeries: [...series.values()].map(point => ({ ...point, month: point.date, revenue: money(point.revenue) })),
     planDistribution: [...plans].map(([name, value]) => ({ name, value })),
     recentSchools: schools.slice(0, 6), recentLeads: leads.slice(0, 6), recentActivity,
@@ -218,15 +302,18 @@ function csvCell(value) {
   return '"' + (/^\s*[=+@-]/.test(text) ? "'" : '') + text.replaceAll('"', '""') + '"';
 }
 
+function* csvLines(data) {
+  yield '\uFEFF' + data.columns.join(',') + '\r\n';
+  for (const row of data.rows) yield data.columns.map(key => csvCell(row[key])).join(',') + '\r\n';
+}
+
 async function report(req, res, next) {
   try {
     const data = await build(req.query, new Date(), req.params.kind);
     res.set('Cache-Control', 'private, no-store');
     if (req.params.kind && req.query.format === 'csv') {
       res.attachment('arion-' + req.params.kind + '.csv').type('text/csv');
-      res.write('\uFEFF' + data.columns.join(',') + '\r\n');
-      for (const row of data.rows) res.write(data.columns.map(key => csvCell(row[key])).join(',') + '\r\n');
-      return res.end();
+      return require('node:stream').Readable.from(csvLines(data)).pipe(res);
     }
     res.json({ success: true, data });
   } catch (error) {
@@ -250,4 +337,4 @@ async function health(req, res, next) {
   } catch (error) { next(error); }
 }
 
-module.exports = { range, report, build, csvCell, health };
+module.exports = { reportKeys, periodKeys, csvLines, range, report, build, csvCell, health };

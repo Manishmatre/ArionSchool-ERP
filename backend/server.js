@@ -468,9 +468,11 @@ if (isSocketEnabled()) {
   console.log('Socket.io disabled (DISABLE_SOCKET=true)');
 }
 
+let stopReportWorker;
 const startServer = async () => {
   try {
     await connectDB();
+    stopReportWorker = require('./services/companyReportWorker').start();
 
     const { autoSyncAppVersions } = require('./controllers/appVersionController');
     autoSyncAppVersions().catch(err => console.log('App version auto-sync non-blocking:', err.message));
@@ -499,6 +501,7 @@ process.on('uncaughtException', (err) => {
 
 const gracefulShutdown = (signal) => {
   console.log(`${signal} received — closing server`);
+  stopReportWorker?.();
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(1), 10000).unref();
 };

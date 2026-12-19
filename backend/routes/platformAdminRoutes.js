@@ -66,6 +66,7 @@ router.post('/public/activate', team.activate);
 router.use(protect);
 router.get('/session', team.session);
 router.get('/overview', permit('overview'), getPlatformOverview);
+router.use('/report-schedules', require('./companyReportSchedules'));
 router.get('/reports/:kind', permit('reports'), getPlatformOverview);
 router.use('/sales', permit('sales'), require('./companySales'));
 router.get('/health', permit('health'), require('../services/companyReports').health);
