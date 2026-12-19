@@ -24,3 +24,7 @@ The platform routes require a super administrator. POST /api/platform-admin/scho
 School directory GET accepts literal search, status, page and limit (1–100). PUT updates the linked school, branding and principal in one transaction. DELETE deactivates the campus while retaining its records. Restore with PATCH /api/platform-admin/schools/:id/status. Billing suspension is independent. GET /api/subscriptions/my-subscription no longer creates a free trial.
 
 A suspended, inactive or pending campus receives 403 for protected operations. Expired trials and subscriptions return 402 after grace. The account and billing recovery routes remain accessible. Enabled-module checks cover the route families listed in backend/services/schoolAccess.js. Legacy campuses without a plan or expiry retain access pending review. Accountless family relationships, public routes, alternate reports, plan quotas and scheduled jobs need independent coverage.
+
+## v2.0.151 academic calendar
+
+GET, POST, PUT and DELETE under /api/academics/sessions use the existing school. Platform staff select an existing campus for creation. GET /api/campuses?fields=directory returns ID, name, code and status. Supply sessionName, startDate and endDate as calendar dates (YYYY-MM-DD) and a Boolean isCurrent. PUT accepts partial changes. Conflicts including overlaps, protected deletions and duplicate names return 409. Invalid dates return 400. The first year is automatically current. Changing the current year never moves students.

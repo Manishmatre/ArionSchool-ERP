@@ -35,3 +35,7 @@ Verify school contact and campus, plan and trial dates, profile, year and terms,
 ## School onboarding v2.0.150
 
 The two tested browser journeys passed. Plan limits, self-service verification, domain setup, live provider acceptance and the other core journeys remain open. No new release gate met. Score 1/17 (5.9%).
+
+## Academic calendar v2.0.151
+
+85/85 local tests pass. No additional launch gate met. School-wide workflow and recovery coverage is still incomplete. Score 1/17 (5.9%).

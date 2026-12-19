@@ -8,13 +8,60 @@ import {
   FiCalendar, FiLayers, FiBookOpen, FiShield, FiPlus,
   FiEdit2, FiTrash2, FiCheckCircle, FiRefreshCw, FiZap
 } from 'react-icons/fi';
+import { useAuth } from '../../context/AuthContext';
+import { getAllCampuses } from '../../api/campusApi';
 import academicApi from '../../api/academicApi';
 import {
   Button, TableWrapper, Table, TableHead, TableBody, TableRow, TableHeader, TableCell, TableEmpty,
   StatusBadge, IconButton
 } from '../../components/ui';
 
+const dateInput = value => {
+  const date = new Date(value);
+  // Academic dates are school calendar days in India.
+  return Number.isNaN(+date) ? '' : new Date(+date + 330 * 60000).toISOString().slice(0, 10);
+};
+
 const AcademicSetup = ({ defaultTab }) => {
+  const { user } = useAuth();
+  const platform = user?.role === 'super_admin';
+  const [campuses, setCampuses] = useState([]);
+  const [campusId, setCampusId] = useState('');
+  const [directoryError, setDirectoryError] = useState(false);
+  const loadDirectory = async () => {
+    setDirectoryError(false);
+    try {
+      const response = await getAllCampuses({ fields: 'directory' });
+      setCampuses(response.data || []);
+    } catch {
+      setDirectoryError(true);
+    }
+  };
+  useEffect(() => {
+    if (platform) loadDirectory();
+  }, [platform]);
+  return (
+    <Layout>
+      {platform && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border bg-white p-4">
+          <label htmlFor="academic-campus" className="font-semibold text-slate-800">School</label>
+          <select id="academic-campus" value={campusId} onChange={event => setCampusId(event.target.value)}
+            className="max-w-full rounded-lg border px-3 py-2 text-sm">
+            <option value="">Select a school to manage academics</option>
+            {campuses.map(campus => <option key={campus._id} value={campus._id}>{campus.name} ({campus.code})</option>)}
+          </select>
+          {directoryError && <button className="text-primary-700" onClick={loadDirectory}>Retry loading schools</button>}
+        </div>
+      )}
+      {(!platform || campusId) && <AcademicWorkspace key={campusId} defaultTab={defaultTab} campusId={campusId} />}
+    </Layout>
+  );
+};
+
+const AcademicWorkspace = ({ defaultTab, campusId }) => {
+  const scope = campusId ? { franchise: campusId } : {};
+  const [editingSession, setEditingSession] = useState(null);
+  const [savingSession, setSavingSession] = useState(false);
   const [searchParams] = useSearchParams();
   const location = useLocation();
 
@@ -64,10 +111,10 @@ const AcademicSetup = ({ defaultTab }) => {
     setLoading(true);
     try {
       const [sessRes, clsRes, subRes, houseRes] = await Promise.all([
-        academicApi.getSessions(),
-        academicApi.getClasses(),
-        academicApi.getSubjects(),
-        academicApi.getHouses()
+        academicApi.getSessions(scope),
+        academicApi.getClasses(scope),
+        academicApi.getSubjects(scope),
+        academicApi.getHouses(scope)
       ]);
       setSessions(sessRes?.data?.data || []);
       setClasses(clsRes?.data?.data || []);
@@ -88,7 +135,7 @@ const AcademicSetup = ({ defaultTab }) => {
     }
     setSeedingLoading(true);
     try {
-      const res = await academicApi.seedSchoolDefaults({});
+      const res = await academicApi.seedSchoolDefaults(scope);
       toast.success(res?.data?.message || 'Default academic structure created successfully!');
       await loadAllAcademicData();
     } catch (err) {
@@ -99,16 +146,36 @@ const AcademicSetup = ({ defaultTab }) => {
   };
 
   // Handlers for Academic Session
-  const handleCreateSession = async (e) => {
-    e.preventDefault();
+  const handleSaveSession = async (event) => {
+    event.preventDefault();
+    if (savingSession) return;
+    if (sessionForm.endDate <= sessionForm.startDate) return toast.error('End date must be after start date');
+    setSavingSession(true);
     try {
-      await academicApi.createSession(sessionForm);
-      toast.success('Academic session created');
+      const payload = { ...sessionForm, ...scope };
+      if (editingSession) await academicApi.updateSession(editingSession._id, payload);
+      else await academicApi.createSession(payload);
+      toast.success(editingSession ? 'Academic session updated' : 'Academic session created');
       setShowSessionModal(false);
-      setSessionForm({ sessionName: '', startDate: '', endDate: '', isCurrent: false });
-      loadAllAcademicData();
+      await loadAllAcademicData();
     } catch (err) {
-      toast.error(err?.response?.data?.message || 'Failed to create session');
+      toast.error(err?.response?.data?.message || 'Could not save academic session');
+    } finally {
+      setSavingSession(false);
+    }
+  };
+
+  const makeCurrent = async session => {
+    if (!window.confirm('Make ' + session.sessionName + ' current? Student enrollments will stay in their original years.')) return;
+    setSavingSession(true);
+    try {
+      await academicApi.updateSession(session._id, { ...scope, isCurrent: true });
+      await loadAllAcademicData();
+      toast.success('Current academic session updated');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not change the current session');
+    } finally {
+      setSavingSession(false);
     }
   };
 
@@ -127,7 +194,7 @@ const AcademicSetup = ({ defaultTab }) => {
   const handleCreateClass = async (e) => {
     e.preventDefault();
     try {
-      await academicApi.createClass(classForm);
+      await academicApi.createClass({ ...classForm, ...scope });
       toast.success('Class created with default Section A');
       setShowClassModal(false);
       setClassForm({ name: '', code: '', order: classes.length + 1 });
@@ -154,7 +221,7 @@ const AcademicSetup = ({ defaultTab }) => {
     if (!selectedClassForSection) return;
     try {
       await academicApi.createSection({
-        ...sectionForm,
+        ...sectionForm, ...scope,
         schoolClass: selectedClassForSection._id
       });
       toast.success('Section added');
@@ -181,7 +248,7 @@ const AcademicSetup = ({ defaultTab }) => {
   const handleCreateSubject = async (e) => {
     e.preventDefault();
     try {
-      await academicApi.createSubject(subjectForm);
+      await academicApi.createSubject({ ...subjectForm, ...scope });
       toast.success('Subject created');
       setShowSubjectModal(false);
       setSubjectForm({ name: '', code: '', subjectType: 'theory', maxMarks: 100, passMarks: 33 });
@@ -206,7 +273,7 @@ const AcademicSetup = ({ defaultTab }) => {
   const handleCreateHouse = async (e) => {
     e.preventDefault();
     try {
-      await academicApi.createHouse(houseForm);
+      await academicApi.createHouse({ ...houseForm, ...scope });
       toast.success('House created');
       setShowHouseModal(false);
       setHouseForm({ name: '', code: '', color: '#3B82F6', motto: '' });
@@ -228,8 +295,7 @@ const AcademicSetup = ({ defaultTab }) => {
   };
 
   return (
-    <Layout>
-      <div className="space-y-6 pb-12">
+    <div className="space-y-6 pb-12">
         <PageHeader
           title="Academic Setup & Masters"
           subtitle="Configure academic years, class grades, sections, subjects, and student houses for your school."
@@ -371,7 +437,8 @@ const AcademicSetup = ({ defaultTab }) => {
               <Button
                 variant="primary"
                 onClick={() => {
-                  setSessionForm({ sessionName: '', startDate: '', endDate: '', isCurrent: false });
+                  setEditingSession(null);
+                  setSessionForm({ sessionName: '', startDate: '', endDate: '', isCurrent: sessions.length === 0 });
                   setShowSessionModal(true);
                 }}
               >
@@ -404,18 +471,27 @@ const AcademicSetup = ({ defaultTab }) => {
                             </span>
                           )}
                         </TableCell>
-                        <TableCell>{new Date(sess.startDate).toLocaleDateString()}</TableCell>
-                        <TableCell>{new Date(sess.endDate).toLocaleDateString()}</TableCell>
+                        <TableCell>{new Date(sess.startDate).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })}</TableCell>
+                        <TableCell>{new Date(sess.endDate).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })}</TableCell>
                         <TableCell>
                           <StatusBadge status={sess.status || 'active'} />
                         </TableCell>
                         <TableCell className="text-right">
-                          <IconButton
-                            icon={FiTrash2}
-                            onClick={() => handleDeleteSession(sess._id)}
-                            className="text-gray-400 hover:text-red-600"
-                            title="Delete Session"
-                          />
+                          <div className="flex items-center justify-end gap-2">
+                            {!sess.isCurrent && !['completed', 'archived'].includes(sess.status) && (
+                              <button type="button" disabled={savingSession} className="text-xs font-semibold text-primary-700" onClick={() => makeCurrent(sess)}>Make current</button>
+                            )}
+                            <IconButton icon={FiEdit2} title="Edit Session" onClick={() => {
+                              setEditingSession(sess);
+                              setSessionForm({ sessionName: sess.sessionName, startDate: dateInput(sess.startDate),
+                                endDate: dateInput(sess.endDate), isCurrent: sess.isCurrent });
+                              setShowSessionModal(true);
+                            }} />
+                            {!sess.isCurrent && (
+                              <IconButton icon={FiTrash2} onClick={() => handleDeleteSession(sess._id)}
+                                className="text-gray-400 hover:text-red-600" title="Delete Session" />
+                            )}
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))
@@ -649,15 +725,15 @@ const AcademicSetup = ({ defaultTab }) => {
         {showSessionModal && (
           <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
             <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl">
-              <h3 className="text-lg font-bold text-gray-800 mb-4">Create Academic Session</h3>
-              <form onSubmit={handleCreateSession} className="space-y-4">
+              <h3 className="text-lg font-bold text-gray-800 mb-4">{editingSession ? 'Edit Academic Session' : 'Create Academic Session'}</h3>
+              <form onSubmit={handleSaveSession} className="space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-gray-600 uppercase mb-1">Session Name</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g. 2025-2026"
-                    value={sessionForm.sessionName}
+                    name="sessionName" value={sessionForm.sessionName}
                     onChange={(e) => setSessionForm({ ...sessionForm, sessionName: e.target.value })}
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500"
                   />
@@ -668,7 +744,7 @@ const AcademicSetup = ({ defaultTab }) => {
                     <input
                       type="date"
                       required
-                      value={sessionForm.startDate}
+                      name="startDate" value={sessionForm.startDate}
                       onChange={(e) => setSessionForm({ ...sessionForm, startDate: e.target.value })}
                       className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500"
                     />
@@ -678,7 +754,7 @@ const AcademicSetup = ({ defaultTab }) => {
                     <input
                       type="date"
                       required
-                      value={sessionForm.endDate}
+                      name="endDate" value={sessionForm.endDate}
                       onChange={(e) => setSessionForm({ ...sessionForm, endDate: e.target.value })}
                       className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500"
                     />
@@ -688,6 +764,7 @@ const AcademicSetup = ({ defaultTab }) => {
                   <input
                     type="checkbox"
                     id="isCurrent"
+                    disabled={editingSession?.isCurrent || sessions.length === 0}
                     checked={sessionForm.isCurrent}
                     onChange={(e) => setSessionForm({ ...sessionForm, isCurrent: e.target.checked })}
                     className="rounded text-primary-600 focus:ring-primary-500"
@@ -700,8 +777,8 @@ const AcademicSetup = ({ defaultTab }) => {
                   <Button variant="outline" type="button" onClick={() => setShowSessionModal(false)}>
                     Cancel
                   </Button>
-                  <Button variant="primary" type="submit">
-                    Create Session
+                  <Button variant="primary" type="submit" disabled={savingSession}>
+                    {savingSession ? 'Saving…' : editingSession ? 'Save Session' : 'Create Session'}
                   </Button>
                 </div>
               </form>
@@ -845,8 +922,7 @@ const AcademicSetup = ({ defaultTab }) => {
             </div>
           </div>
         )}
-      </div>
-    </Layout>
+    </div>
   );
 };
 

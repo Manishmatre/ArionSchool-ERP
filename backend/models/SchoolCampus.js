@@ -135,6 +135,7 @@ const schoolCampusSchema = new mongoose.Schema({
   plan: {
     type: mongoose.Schema.Types.ObjectId
   },
+  academicRevision: { type: Number, default: 0, select: false },
   academicSession: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'AcademicSession'

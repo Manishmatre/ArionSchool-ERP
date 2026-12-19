@@ -107,7 +107,7 @@ School and trial entries refer to [the onboarding verification log](TESTING_STRA
 | C Subscription and billing business logic | Plan entitlement enforcement | P1 | PARTIAL | ? | ? | SchoolSubscription? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | C.18 |
 | 1 School Setup and Configuration | School profile and branding | P0 | PARTIAL | ? | ? | AcademicSession? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 1.1 |
 | 1 School Setup and Configuration | Multiple campuses and branches | P0 | PARTIAL | ? | ? | AcademicSession? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 1.2 |
-| 1 School Setup and Configuration | Academic sessions | P0 | PARTIAL | ? | ? | AcademicSession? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 1.3 |
+| 1 School Setup and Configuration | Academic sessions | P0 | PARTIAL | Setup form | Sessions CRUD | AcademicSession, SchoolCampus | Current year lock | School administrators | Campus pointer | Year boundaries | Pass | School owner CRUD | Scope and concurrency pass | PARTIAL | 1.3 · academicYearHttp, sessionBrowser |
 | 1 School Setup and Configuration | Terms and semesters | P0 | PARTIAL | ? | ? | AcademicSession? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 1.4 |
 | 1 School Setup and Configuration | Classes, sections and streams | P0 | PARTIAL | ? | ? | AcademicSession? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 1.5 |
 | 1 School Setup and Configuration | Subjects and optional subjects | P0 | PARTIAL | ? | ? | AcademicSession? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 1.6 |

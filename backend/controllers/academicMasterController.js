@@ -1,3 +1,4 @@
+const { changeSession } = require('../services/academicSessions');
 const AcademicSession = require('../models/AcademicSession');
 const SchoolClass = require('../models/SchoolClass');
 const Section = require('../models/Section');
@@ -30,34 +31,11 @@ const getFranchiseId = (req) => {
   return req.user?.franchise || req.body?.franchise || req.query?.franchise || null;
 };
 
-// Helper to ensure an active campus exists for super_admin fallback
+// Creating academic records always requires an existing, explicit campus.
 const ensureCampusId = async (req) => {
-  let fid = getFranchiseId(req);
-  if (!fid && req.user?.role === 'super_admin') {
-    let defaultCampus = await Franchise.findOne({ status: 'active' }) || await Franchise.findOne();
-    if (!defaultCampus) {
-      defaultCampus = await Franchise.create({
-        name: 'Arion School - Main Campus',
-        code: 'SES-001',
-        status: 'active',
-        isMainBranch: true,
-        contactInfo: {
-          email: req.user?.email || 'admin@seseducare.com',
-          phone: '9876543210'
-        },
-        address: {
-          street: 'Main Academic Campus Road',
-          city: 'Jabalpur',
-          state: 'Madhya Pradesh',
-          pincode: '482001'
-        }
-      });
-    }
-    if (defaultCampus) {
-      fid = defaultCampus._id;
-    }
-  }
-  return fid;
+  const id = getFranchiseId(req);
+  if (!require('mongoose').isObjectIdOrHexString(id)) return null;
+  return await Franchise.exists({ _id: id }) ? id : null;
 };
 
 // ==========================================
@@ -83,108 +61,31 @@ exports.getAcademicSessions = async (req, res, next) => {
   }
 };
 
-exports.createAcademicSession = async (req, res, next) => {
+const sessionAction = operation => async (req, res, next) => {
   try {
-    const franchiseId = await ensureCampusId(req);
-    if (!franchiseId) {
-      return res.status(400).json({ success: false, message: 'School/School reference required' });
+    const id = req.params.id;
+    let franchise = getFranchiseId(req);
+    if (id && !franchise && req.user.role === 'super_admin') {
+      const existing = await AcademicSession.findById(id).select('franchise').lean();
+      if (!existing) return res.status(404).json({ success: false, message: 'Academic session not found' });
+      franchise = existing.franchise;
     }
-
-    const { sessionName, startDate, endDate, isCurrent, description } = req.body;
-
-    if (isCurrent) {
-      // Mark existing current sessions as false
-      await AcademicSession.updateMany({ franchise: franchiseId }, { isCurrent: false });
+    if (req.user.role !== 'super_admin' && req.body?.franchise && String(req.body.franchise) !== String(franchise)) {
+      return res.status(403).json({ success: false, message: 'School access denied' });
     }
-
-    const session = await AcademicSession.create({
-      sessionName,
-      startDate,
-      endDate,
-      isCurrent: Boolean(isCurrent),
-      franchise: franchiseId,
-      description
-    });
-
-    res.status(201).json({
-      success: true,
-      message: 'Academic session created successfully',
-      data: session
-    });
+    const data = await changeSession({ franchise, id, body: req.body, operation });
+    res.status(operation === 'create' ? 201 : 200).json({ success: true, data });
   } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
+    if (error.code === 11000) return res.status(409).json({ success: false, message: 'Academic session already exists' });
+    if (error.code === 20) return res.status(503).json({ success: false, message: 'Academic updates require MongoDB transactions.' });
     next(error);
   }
 };
 
-exports.updateAcademicSession = async (req, res, next) => {
-  try {
-    const { isCurrent } = req.body;
-    const session = await AcademicSession.findById(req.params.id);
-    if (!session) {
-      return res.status(404).json({ success: false, message: 'Academic session not found' });
-    }
-
-    if (req.user?.role !== 'super_admin') {
-      const userFid = req.user?.franchise?._id ? req.user.franchise._id.toString() : req.user?.franchise?.toString();
-      if (session.franchise?.toString() !== userFid) {
-        return res.status(403).json({ success: false, message: 'Not authorized to modify this session' });
-      }
-    }
-
-    if (isCurrent) {
-      await AcademicSession.updateMany(
-        { franchise: session.franchise, _id: { $ne: session._id } },
-        { isCurrent: false }
-      );
-    }
-
-    const updatedSession = await AcademicSession.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true
-    });
-
-    res.status(200).json({
-      success: true,
-      message: 'Academic session updated successfully',
-      data: updatedSession
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-exports.deleteAcademicSession = async (req, res, next) => {
-  try {
-    const session = await AcademicSession.findById(req.params.id);
-    if (!session) {
-      return res.status(404).json({ success: false, message: 'Academic session not found' });
-    }
-
-    if (req.user?.role !== 'super_admin') {
-      const userFid = req.user?.franchise?._id ? req.user.franchise._id.toString() : req.user?.franchise?.toString();
-      if (session.franchise?.toString() !== userFid) {
-        return res.status(403).json({ success: false, message: 'Not authorized to delete this session' });
-      }
-    }
-
-    // Safety check: verify no students linked to this session
-    const studentCount = await Student.countDocuments({ academicSession: session._id });
-    if (studentCount > 0) {
-      return res.status(400).json({
-        success: false,
-        message: `Cannot delete session: ${studentCount} students are actively linked to it`
-      });
-    }
-
-    await session.deleteOne();
-    res.status(200).json({
-      success: true,
-      message: 'Academic session deleted successfully'
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+exports.createAcademicSession = sessionAction('create');
+exports.updateAcademicSession = sessionAction('update');
+exports.deleteAcademicSession = sessionAction('delete');
 
 // ==========================================
 // 2. SCHOOL CLASSES & SECTIONS
@@ -226,7 +127,7 @@ exports.createSchoolClass = async (req, res, next) => {
   try {
     const franchiseId = await ensureCampusId(req);
     if (!franchiseId) {
-      return res.status(400).json({ success: false, message: 'School/School reference required' });
+      return res.status(400).json({ success: false, message: 'Select an existing school first' });
     }
 
     const { name, code, order, academicSession, classTeacher, description } = req.body;
@@ -671,20 +572,7 @@ exports.seedSchoolDefaults = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Target school campus required' });
     }
 
-    const currentYear = new Date().getFullYear();
-
-    // 1. Seed Academic Session if none exist
-    let session = await AcademicSession.findOne({ franchise: franchiseId, isCurrent: true });
-    if (!session) {
-      session = await AcademicSession.create({
-        sessionName: `${currentYear}-${currentYear + 1}`,
-        startDate: new Date(`${currentYear}-04-01`),
-        endDate: new Date(`${currentYear + 1}-03-31`),
-        isCurrent: true,
-        franchise: franchiseId,
-        description: `Academic Session ${currentYear}-${currentYear + 1}`
-      });
-    }
+    const session = await changeSession({ franchise: franchiseId, operation: 'seed' });
 
     // 2. Seed Standard K-12 Grade Levels
     const standardGrades = [

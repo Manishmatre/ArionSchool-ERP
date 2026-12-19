@@ -36,6 +36,10 @@ const buildFranchiseFinancialMetrics = async (franchiseId) => {
 exports.getAllFranchises = async (req, res, next) => {
   try {
     const query = isSchoolTenantUser(req.user) ? { _id: getSchoolTenantId(req.user) } : {};
+    if (req.query.fields === 'directory') {
+      const data = await Franchise.find(query).select('name code status').sort({ name: 1 }).lean();
+      return res.status(200).json({ success: true, count: data.length, data });
+    }
     const franchises = await Franchise.find(query)
       .populate('admin', 'name email')
       .populate('students', 'studentId personalInfo.firstName personalInfo.lastName')

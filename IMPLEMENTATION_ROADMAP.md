@@ -16,3 +16,7 @@ Session lifecycle and the first tenant regression suite are in place. Next enfor
 ## v2.0.150 checkpoint
 
 School creation and lead conversion are transactional. Campus, basic subscription status and manual feature switches have regression coverage. Implement atomic academic-session changes next, followed by class and section consistency. Plan limits and billing reconciliation remain separate open work.
+
+## v2.0.151 checkpoint
+
+The owner calendar workflow is covered. Next make class and section lifecycles consistent with school years and enrollment capacity. Then cover admission, enrollment history and promotion.

@@ -56,3 +56,7 @@ The runner starts MongoDB 7.0.24 in a temporary directory as a single-member rep
 Combined local run passed 84/84 in 46.5 seconds with both Chrome journeys enabled and zero skips. ERP and platform builds passed with bundle-size warnings. sessionBrowser uses an isolated Chrome profile and checks console and network errors, persistent state after reload, campus suspension and recovery, lead conversion, principal login, school edit, search, deactivation and restoration. Both final browser error lists were empty. onboardingHttp checks rollback, duplicate identities, read/write authorization, inactive plans, manual activation without a payment, date boundaries, zero grace, feature toggles, billing isolation, pagination and record retention.
 
 Fixed a missing committed response, an early branding request during suspension and an ambiguous browser selector. No external identity, domain, mail or payment provider was exercised.
+
+## Academic years 2.0.151
+
+85/85 tests passed in 52.3 seconds, no skips. ERP production build passed. The owner Chrome journey now creates two academic years, edits the second, switches the current year, reloads, verifies the campus pointer in MongoDB, deletes an unused year and verifies the remaining count. Both browser error lists were empty. academicYearHttp covers teacher permissions, cross-school attempts, explicit school selection, invalid dates, duplicate and overlapping years, failed edits, class references and simultaneous current-year changes. Remaining checks include large legacy calendars and the platform campus picker.

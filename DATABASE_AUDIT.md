@@ -15,3 +15,7 @@ No production writes or backfill. The existing User tokenVersion is incremented 
 MongoDB must support multi-document transactions. A replica set or sharded deployment is required. The local verification database is a disposable single-member replica set. Creation commits SchoolCampus, User, AcademicSession, SchoolBranding, SchoolSubscription and optional PlatformLead together. Monthly, quarterly and annual terms clamp to the last valid day of the target month. Lifetime subscriptions have no period end. The school calendar starts in April in India. Creation and editing reuse existing fields and unique indexes. Redundant unique declarations were removed from the plan and subscription schemas. Existing rows have not been rewritten.
 
 Before rollout, reconcile legacy subscriptions, custom-domain duplicates, duplicate current years and inactive schools. Retain audit and billing history. Permanent erasure requires a separate retention and export workflow.
+
+## v2.0.151 academic calendar
+
+SchoolCampus.academicRevision is a private number incremented in the same transaction as a session change. The first increment creates the field on existing schools. The per-school write orders concurrent changes to AcademicSession.isCurrent and SchoolCampus.academicSession. No existing calendar was rewritten. Review existing overlaps and duplicate current flags before rollout. Student enrollments and promotions are separate from selecting a current year.
