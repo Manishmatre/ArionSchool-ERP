@@ -1,5 +1,11 @@
 # ArionSchool ERP Development Tracker
 
+## 19 December 2026 • Company settlement v2.0.159
+
+Company subscriptions now have a separate order ledger, a school help desk checkout, signed capture and failure processing, reconciliation, and server-side invoice posting. Owner, finance, service and school access stay separate. 89/89 local tests and both production builds passed. [Test report](TESTING_STRATEGY.md#company-portal-20159) · [Company tracker](COMPANY_PORTAL_TRACKER.md) · [Staging inputs](COMPANY_PROVIDER_CHECKLIST.md#company-billing-in-staging).
+
+The company phase remains open. Next run the dedicated merchant sandbox failure and retry journey, compare the invoice and term against the provider, and test reconciliation with a missed callback. Implement review resolution with auditable refunds and credit notes after finance approves the adjustment rules. Mobile work and release remain gated.
+
 ## 19 December 2026 • Subscription lifecycle v2.0.158
 
 Company-first execution continues. Immediate cancellation, restoration without new paid time, configurable grace, effective status and actor history are integrated with access and reporting. Both production web builds passed. The 89/89 test suite included both Chrome clients and the recovery drill then restored 101 collections. [Evidence](TESTING_STRATEGY.md#company-portal-20158) · [Current scope](COMPANY_PORTAL_TRACKER.md) · [External inputs](COMPANY_PROVIDER_CHECKLIST.md).

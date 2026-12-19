@@ -27,3 +27,7 @@ The school profile reports measured user, staff and student BSON bytes. File sto
 ## Company lifecycle v2.0.158
 
 Cancellation is immediate. Restoration preserves the previous term. Scheduling end-of-term cancellation, collecting automatic renewals, reconciliation, failed attempts and retry, provider verification and auditable refunds are still open. The company actor history begins with changes made through the new billing services. Review [provider inputs](COMPANY_PROVIDER_CHECKLIST.md) before planning any staging deployment.
+
+## Company payments v2.0.159
+
+The previous manual-only flow now has an independent Razorpay adapter. Merchant account ID, merchant key ID, API secret and webhook secret are absent in this workspace. Gateway checkout and processor reconciliation require sandbox tests. The school help desk is the delivery channel for payment requests. An external checkout created before a contract change can still capture late and requires review. Unpersisted processor orders after a network or database failure must be checked in the merchant dashboard. No automated refund, credit note, dispute handling, tax computation or bank payout reconciliation is claimed. The order state report counts current open and failed orders, excluding superseded revisions.

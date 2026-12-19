@@ -68,3 +68,7 @@ Company profile, review and quota tests passed locally. This adds regression cov
 ## Subscription decisions v2.0.158
 
 [Local lifecycle checks](TESTING_STRATEGY.md#company-portal-20158) passed, including restoration and grace deadline behavior. No provider, device or deployment gate is closed by this result. [External inputs and remaining provider work](COMPANY_PROVIDER_CHECKLIST.md).
+
+## Company gateway v2.0.159
+
+Both production builds, isolated payment callbacks and database restoration passed. A live merchant, live provider delivery and native devices have no acceptance evidence. Hold commercial launch. [Staging checklist](COMPANY_PROVIDER_CHECKLIST.md#company-billing-in-staging) · [Test evidence](TESTING_STRATEGY.md#company-portal-20159).

@@ -302,6 +302,66 @@ test('company employee grants, sales ownership, support isolation, payment repla
     await request(first, '/school-fees/receipts', 402);
     await request(finance.token, invoice, 201, { ...data, paymentReference: 'QA-RESTORED' });
     await request(first, '/school-fees/receipts');
+    const { Order, Event } = require('../models/CompanyOrder');
+    const { createHmac } = require('node:crypto');
+    const account = process.env.COMPANY_RAZORPAY_ACCOUNT_ID;
+    const key = process.env.COMPANY_RAZORPAY_WEBHOOK_SECRET;
+    assert.ok(account && key && !process.env.COMPANY_RAZORPAY_KEY_SECRET);
+    const orderFor = async providerId => {
+      const current = await Subscription.findOne({ school: schoolA.id });
+      return Order.create({ school: schoolA.id, subscription: current.id, actor: finance.id, account,
+        plan: current.plan, version: current.updatedAt, providerId, amountPaise: 120075, planName: plan.name });
+    };
+    const post = async (entity, delivery, options = {}) => {
+      const body = JSON.stringify({ account_id: options.account || account, event: 'payment.' + entity.status,
+        payload: { payment: { entity } } }, null, 2);
+      const signature = createHmac('sha256', key).update(body).digest('hex');
+      const response = await fetch(base + company + '/public/company-payments', { method: 'POST', body: options.tamper ? body + ' ' : body,
+        headers: { 'Content-Type': 'application/json', 'x-razorpay-signature': signature, 'x-razorpay-event-id': delivery } });
+      return { status: response.status, ...await response.json() };
+    };
+    const order = await orderFor('order_TenantOne');
+    const entity = { id: 'pay_BillingA', order_id: order.providerId, amount: 120075, currency: 'INR', status: 'captured', captured: true };
+    const failed = { ...entity, id: 'pay_FailedOne', status: 'failed', captured: false };
+    const checkout = '/company-help/checkout';
+    assert.equal((await request(second, checkout + '?school=' + schoolA.id)).data, null);
+    assert.equal((await request(first, checkout)).data.key, null);
+    const callback = { razorpay_order_id: order.providerId, razorpay_payment_id: entity.id, razorpay_signature: '0'.repeat(64) };
+    await request(second, checkout + '/confirm', 404, callback);
+    await request(first, checkout + '/confirm', 400, {});
+    await request(first, checkout + '/confirm', 503, callback);
+    await request(first, company + '/orders', 403);
+    await request(auditor.token, planPath + '/orders', 403, {});
+    await request(finance.token, planPath + '/orders', 503, {});
+    await request(finance.token, company + '/orders/' + order.id + '/reconcile', 503, {});
+    await request(finance.token, invoice, 400, { ...data, paymentReference: entity.id });
+    await request(finance.token, invoice, 400, { ...data, paymentMethod: 'razorpay' });
+    assert.equal((await post(entity, 'bad', { tamper: true })).status, 401);
+    assert.equal((await post(entity, 'merchant', { account: 'acc_unrelated' })).status, 403);
+    assert.equal((await post({ ...entity, order_id: 'order_Unknown' }, 'unrelated')).outcome, 'ignored');
+    assert.equal((await post(failed, 'fail1')).outcome, 'failed');
+    assert.equal((await request(first, checkout)).data.status, 'failed');
+    assert.equal((await request(finance.token, reports + 'failed?search=PCONE')).data.total, 1);
+    const totals = await Subscription.findOne({ school: schoolA.id });
+    const deliveries = await Promise.all([post(entity, 'capture1'), post(entity, 'capture1')]);
+    assert.deepEqual(deliveries.map(r => r.outcome).sort(), ['paid','replay'], JSON.stringify(deliveries));
+    assert.equal((await post(entity, 'replacementEventId')).outcome, 'replay');
+    assert.equal((await post({ ...failed, id: 'pay_OutOfOrder' }, 'late')).outcome, 'ignored');
+    const settled = await Subscription.findById(totals.id);
+    assert.equal(settled.invoices.length, totals.invoices.length + 1);
+    assert.equal(settled.invoices.at(-1).paymentMethod, 'razorpay');
+    assert.equal(+(settled.currentPeriodEnd), +billingEnd(totals.currentPeriodEnd, plan.billingCycle));
+    assert.equal((await request(first, checkout)).data, null);
+    const ledger = await request(finance.token, company + '/orders?school=' + schoolA.id);
+    assert.equal(ledger.data[0].invoice, settled.invoices.at(-1).invoiceNumber);
+    assert.equal(ledger.data[0].account, undefined);
+    assert.equal(ledger.data[0].status, 'paid');
+    assert.equal(await Event.countDocuments({ order: order.id, outcome: 'paid' }), 1);
+    const wrong = await orderFor('order_Review');
+    assert.equal((await post({ ...entity, order_id: wrong.providerId, id: 'pay_Different', amount: 10 }, 'wrong')).outcome, 'review');
+    assert.equal((await Order.findById(wrong.id)).status, 'review');
+    assert.equal((await Subscription.findById(totals.id)).invoices.length, settled.invoices.length);
+    assert.equal(await Subscription.countDocuments({ school: schoolB.id }), 0);
     const accountPath = company + '/team/' + support.id;
     await request(admin, accountPath, 200, { ...support.member, permissions: ['health'], action: 'edit' }, 'PATCH');
     await request(support.token, path, 401);

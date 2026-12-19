@@ -58,6 +58,8 @@ router.get('/public/check-subdomain/:subdomain', checkSubdomainAvailability);
 router.get('/public/config', getPublicPlatformConfig);
 router.post('/public/leads', createPublicLead);
 
+const gateway = require('../services/companyGateway');
+router.post('/public/company-payments', gateway.webhook);
 const team = require('../services/companyAccess');
 const { permit } = team;
 router.post('/public/activate', team.activate);
@@ -68,6 +70,9 @@ router.get('/reports/:kind', permit('reports'), getPlatformOverview);
 router.use('/sales', permit('sales'), require('./companySales'));
 router.get('/health', permit('health'), require('../services/companyReports').health);
 router.use('/support', permit('support'), require('./companySupport'));
+router.get('/orders', permit('finance'), gateway.list);
+router.post('/orders/:id/reconcile', permit('finance.write'), gateway.reconcile);
+router.post('/subscriptions/:schoolId/orders', permit('finance.write'), gateway.create);
 router.get('/subscriptions', permit('finance'), getAllSubscriptions);
 router.get('/invoices', permit('finance'), getAllInvoices);
 router.post('/subscriptions/:schoolId/invoices', permit('finance.write'), recordSubscriptionInvoice);

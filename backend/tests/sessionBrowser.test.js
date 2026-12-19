@@ -412,6 +412,10 @@ test('platform console converts a lead into a school with a working principal lo
     assert.equal((await SchoolCampus.findById(campus.id)).enabledModules.transport, false);
     await click(page, 'Billing');
     await page.getByRole('link', { name: 'Manage subscription and invoices' }).click();
+    await click(page, 'Payment orders');
+    await page.getByText(/Online checkout is unavailable/).waitFor();
+    await page.getByRole('button', { name: /Subscriptions \(/ }).click();
+    assert.equal(await page.getByText('Request online payment').count(), 0);
     await row.getByText('Record Payment').click();
     await page.getByLabel('Payment reference').fill('QA-BROWSER-INVOICE');
     page.once('dialog', prompt => prompt.accept());
@@ -489,9 +493,38 @@ test('platform console converts a lead into a school with a working principal lo
     await support.goto(base + '/schools');
     await support.waitForURL(base + '/support');
 
+    // An isolated order fixture exercises the real signed callback route. No
+    // merchant credentials, network checkout or simulated provider API is used.
+    const { Order } = require('../models/CompanyOrder');
+    const merchant = process.env.COMPANY_RAZORPAY_ACCOUNT_ID;
+    const charge = await Order.create({ school: campus.id, subscription: reopened.id, actor: campus.admin,
+      plan: plan._id, planName: plan.name, amountPaise: plan.price * 100, version: reopened.updatedAt,
+      account: merchant, providerId: 'order_BrowserCheck' });
+    const deliver = async status => {
+      const body = JSON.stringify({ account_id: merchant, event: 'payment.' + status,
+        payload: { payment: { entity: { order_id: charge.providerId, amount: charge.amountPaise, currency: 'INR',
+          status, captured: status === 'captured', id: 'pay_Browser' + status } } } });
+      const signature = require('node:crypto').createHmac('sha256', process.env.COMPANY_RAZORPAY_WEBHOOK_SECRET).update(body).digest('hex');
+      const result = await fetch(target + '/api/platform-admin/public/company-payments', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-razorpay-event-id': 'browser' + status,
+          'x-razorpay-signature': signature }, body
+      });
+      assert.equal(result.status, 200);
+    };
+    await deliver('failed');
     const customer = await client(base + '/help');
     await signIn(customer, lead.email, password);
+    await customer.getByText(/Last attempt failed/).waitFor();
+    await customer.getByText(/Online checkout unavailable/).waitFor();
+    await deliver('captured');
+    await page.goto(base + '/billing?school=' + campus.id);
+    await click(page, 'Payment orders');
+    const receipt = await Order.findById(charge.id);
+    assert.equal(receipt.status, 'paid');
+    await page.getByText(receipt.invoice, { exact: true }).waitFor();
+    await customer.reload();
     await click(customer, 'New ticket');
+    assert.equal(await customer.getByText(/Last attempt failed/).count(), 0);
     const subject = 'Verify browser invoice';
     await customer.locator('input[name=subject]').fill(subject);
     await customer.locator('textarea[name=message]').fill('Please check our invoice.');

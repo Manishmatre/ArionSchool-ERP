@@ -77,3 +77,16 @@ The following routes require super_admin under /api/platform-admin. The existing
 ## Company lifecycle v2.0.158
 
 POST /api/platform-admin/subscriptions/:schoolId/lifecycle requires a super administrator. Send action (cancel or restore), a nonempty reason up to 500 characters and version equal to the subscription's updatedAt. Concurrent or stale decisions return 409. The company billing list, profile and school my-subscription API expose effectiveStatus and graceEndsAt. The existing PUT accepts optional version and gracePeriodDays as an integer from 0 through 365. Generic updates and new payment posting cannot bypass cancellation. A retry of a previously recorded payment still returns its original invoice.
+
+## Company gateway v2.0.159
+
+| Endpoint | Access and behavior |
+|---|---|
+| GET /api/platform-admin/orders | Finance read, paged by 20 with optional school ID. Reports configuration availability and mode without secrets |
+| POST /api/platform-admin/subscriptions/:schoolId/orders | Finance write, version must match the subscription updatedAt. Uses current INR price and a dedicated merchant |
+| POST /api/platform-admin/orders/:id/reconcile | Finance write. Retrieves provider attempts for the stored order and applies the same transaction as signed callbacks |
+| GET /api/company-help/checkout | Authenticated school owner or administrator. Only returns a payable order belonging to that school and revision. The public checkout key ID is available only with configuration |
+| POST /api/company-help/checkout/confirm | Checks ownership, Checkout signature, and the provider payment record. Client-reported success cannot create an invoice |
+| POST /api/platform-admin/public/company-payments | Requires the company signature over raw request bytes, merchant ID and delivery ID. Supports payment.failed and payment.captured. Unknown orders are ignored |
+
+The manual invoice route now rejects the Razorpay method and reserved PAY_ references. Historical entries remain untouched.

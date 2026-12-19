@@ -4,7 +4,8 @@ import React, { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { FiCreditCard, FiFileText, FiPlus, FiEdit2, FiX, FiCheckCircle } from 'react-icons/fi';
 import ConsoleLayout from '../components/ConsoleLayout';
-import { platformApi } from '../api/platformApi';
+import { OrderLedger } from '../components/CompanyPayments';
+import api, { platformApi } from '../api/platformApi';
 
 export default function BillingPage() {
   const { user } = useAuth();
@@ -12,6 +13,8 @@ export default function BillingPage() {
   const [tab, setTab] = useState('subscriptions');
   const [query] = useSearchParams();
   const school = query.get('school');
+  const [orders, setOrders] = useState({ data: [] });
+  const [orderPage, setOrderPage] = useState(1);
   const [records, setSubs] = useState([]);
   const [ledger, setInvoices] = useState([]);
   const subs = school ? records.filter(s => s.school?._id === school) : records;
@@ -31,11 +34,13 @@ export default function BillingPage() {
   const load = async () => {
     setLoading(true);
     try {
-      const [subRes, invRes, planRes] = await Promise.all([
+      const [subRes, invRes, planRes, orderRes] = await Promise.all([
         platformApi.getSubscriptions(),
         platformApi.getInvoices(),
-        platformApi.getPlans()
+        platformApi.getPlans(),
+        api.get('/platform-admin/orders', { params: { page: orderPage, school: school || undefined } })
       ]);
+      setOrders(orderRes.data);
       setSubs(subRes.data?.data || []);
       setInvoices(invRes.data?.data || []);
       setPlans(planRes.data?.data || []);
@@ -46,7 +51,19 @@ export default function BillingPage() {
     }
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [orderPage, school]);
+  const requestOnline = async sub => {
+    if (saving || !window.confirm('Request ₹' + sub.plan.price + ' from ' + sub.school.name + ' through their school help desk?')) return;
+    setSaving(true);
+    try {
+      await api.post('/platform-admin/subscriptions/' + sub.school._id + '/orders', { version: sub.updatedAt });
+      toast.success('Order available in the school help desk');
+      setTab('orders');
+      if (orderPage === 1) await load();
+      else setOrderPage(1);
+    } catch (err) { toast.error(err.response?.data?.message || 'Could not request payment.'); }
+    finally { setSaving(false); }
+  };
 
   const openEditSub = (s) => {
     setEditSub(s);
@@ -131,7 +148,7 @@ export default function BillingPage() {
     >
       {school && <div className="mb-4 flex flex-wrap items-center gap-3 text-sm"><Link className="btn-secondary" to={'/schools/' + school}>{subs[0]?.school?.name || 'School profile'}</Link><Link className="text-brand-700 underline" to="/billing">Show all schools</Link></div>}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
-        <div className="inline-flex bg-white border border-slate-200 p-1 rounded-xl">
+        <div className="inline-flex flex-wrap bg-white border border-slate-200 p-1 rounded-xl">
           <button
             onClick={() => setTab('subscriptions')}
             className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition ${
@@ -150,6 +167,7 @@ export default function BillingPage() {
             <FiFileText className="w-3.5 h-3.5" />
             <span>Invoices Ledger ({invoices.length})</span>
           </button>
+          <button onClick={() => setTab('orders')} className={'px-4 py-2 rounded-lg text-xs font-bold ' + (tab === 'orders' ? 'bg-brand-600 text-white' : 'text-slate-600')}>Payment orders</button>
         </div>
 
         <div className="bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-xl text-xs font-bold text-emerald-800">
@@ -157,7 +175,7 @@ export default function BillingPage() {
         </div>
       </div>
 
-      {tab === 'subscriptions' ? (
+      {tab === 'orders' ? <OrderLedger ledger={orders} page={orderPage} go={setOrderPage} reload={load} write={can(user, 'finance.write')} /> : tab === 'subscriptions' ? (
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
@@ -215,9 +233,11 @@ export default function BillingPage() {
                         </td>
                         <td className="py-3.5 px-4 text-right">
                           <div className="inline-flex items-center gap-1.5">
-                            {can(user, 'finance.write') && s.school && s.plan?.price > 0 && !['cancelled', 'suspended'].includes(s.effectiveStatus) && !(s.plan.billingCycle === 'lifetime' && s.status === 'active') && <button onClick={() => openRecordInvoice(s)} className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[11px] inline-flex items-center gap-1">
+                            {can(user, 'finance.write') && s.school && s.plan?.price > 0 && !['cancelled', 'suspended'].includes(s.effectiveStatus) && !(s.plan.billingCycle === 'lifetime' && s.status === 'active') && <>
+                            {orders.configured && <button disabled={saving} onClick={() => requestOnline(s)} className="btn-secondary text-xs">Request online payment</button>}
+                            <button onClick={() => openRecordInvoice(s)} className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[11px] inline-flex items-center gap-1">
                               <FiPlus className="w-3 h-3" /> Record Payment
-                            </button>}
+                            </button></>}
                             {user.role === 'super_admin' && s.school && <button
                               className="btn-secondary whitespace-nowrap text-xs" onClick={() => { setDecision(s); setReason(''); }}>
                               {s.effectiveStatus === 'cancelled' ? 'Restore subscription' : 'Cancel subscription'}
@@ -360,7 +380,6 @@ export default function BillingPage() {
               <div>
                 <label className="label">Payment Method</label>
                 <select className="input" value={invForm.paymentMethod} onChange={(e) => setInvForm({ ...invForm, paymentMethod: e.target.value })}>
-                  <option value="razorpay">Razorpay</option>
                   <option value="upi">UPI Direct</option>
                   <option value="bank_transfer">NEFT / RTGS Bank Transfer</option>
                   <option value="cheque">Cheque</option>

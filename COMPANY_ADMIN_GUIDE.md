@@ -21,7 +21,7 @@ Collected revenue uses positive paid INR invoices excluding waivers. It does not
 
 Use **School Onboarding Leads** to capture or convert an enquiry. Use **Sales pipeline** to assign work to an active salesperson. Open a lead to record calls, meetings, demonstrations, quoted amounts and follow-up dates. The due filter returns pending contacts. A sales stage cannot create a school. Use the onboarding form to confirm campus details, administrator, subscription and school year.
 
-In **Billing & Invoices**, verify settlement outside the portal before recording a payment. Choose the payment method, enter the bank or processor reference and confirm. A payment covers one period at the plan price. A paid trial starts its first paid period on the payment date. Current paid plans extend from the later of the current end or the payment date. Repeating an identical payment reference returns the original invoice. A conflicting reference requires reconciliation. Selecting a processor records the method only. It does not charge an account or verify a provider webhook.
+In **Billing & Invoices**, verify settlement outside the portal before recording a payment. Choose the payment method, enter the confirmed manual settlement reference and confirm. A payment covers one period at the plan price. A paid trial starts its first paid period on the payment date. Current paid plans extend from the later of the current end or the payment date. Repeating an identical payment reference returns the original invoice. A conflicting reference requires reconciliation. Manual posting cannot declare a Razorpay payment or use a reserved PAY_ reference.
 
 ## Support
 
@@ -56,3 +56,11 @@ In **Billing & Invoices**, locate the school. An owner can edit the grace period
 **Cancel subscription** ends access immediately. Check the school name and enter the decision reason before confirming. This turns off automatic renewal, preserves all invoices and leaves the campus record intact. Use **Restore subscription** with a reason to reopen the original term. An expired term still needs renewal. A previously suspended subscription remains suspended. Recheck the renewal preference after restoration. Neither decision issues a refund or adds time.
 
 Review the last 25 change events from **Schools & Tenants → school name → Subscription**. The log shows who acted, the recorded statuses and the reason or invoice reference. There is no fabricated history for changes before tracking began.
+
+## Request an online company payment
+
+1. Configure a dedicated company merchant in staging using the [provider checklist](COMPANY_PROVIDER_CHECKLIST.md). If merchant settings are missing, **Payment orders** explains why online payment is unavailable.
+2. In **Billing & Invoices**, find the subscription and choose **Request online payment**. Confirm the school and INR price. The request becomes available to the school administrator. No email or automatic charge occurs. Repeating the request for the same subscription revision returns the existing open order.
+3. The school owner or administrator signs in at **/help**. Check the plan, order and price. Use **Pay subscription** to open Razorpay. If the last attempt failed, use **Retry payment** on the same order after confirming no debit occurred. For an uncertain transaction, contact billing before paying again.
+4. The finance team checks **Payment orders**. Use **Reconcile** to fetch the order payments from Razorpay. Pending or authorized attempts cannot extend access. Once the server verifies capture, the ledger shows the invoice number. The payment is posted at the server processing time.
+5. If the amount, school contract or currency has changed, a capture goes to review. Compare the order ID and payment ID with the merchant dashboard. Keep the case open for a documented refund or correction. No automatic reversal is performed. Avoid changing plan terms with an order outstanding.

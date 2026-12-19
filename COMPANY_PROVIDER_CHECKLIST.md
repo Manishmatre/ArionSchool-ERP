@@ -18,9 +18,17 @@ Local browser, API and restore evidence does not establish live provider deliver
 
 Use [backend/.env.example](backend/.env.example) for variable names. An empty value is unconfigured. Configure only the services being tested.
 
+## Company billing in staging
+
+Use a separate Razorpay test merchant. Set COMPANY_RAZORPAY_MODE to test. Supply COMPANY_RAZORPAY_ACCOUNT_ID, COMPANY_RAZORPAY_KEY_ID, COMPANY_RAZORPAY_KEY_SECRET and COMPANY_RAZORPAY_WEBHOOK_SECRET through the server secret store. Register the public HTTPS API origin followed by /api/platform-admin/public/company-payments for payment.failed and payment.captured. Enable the merchant's intended capture policy. Keep test and production environments, databases and callback secrets separate. Do not send credentials through chat.
+
+Run one failed attempt, retry the same order from the school help desk, verify capture and compare the invoice, amount and new term against the merchant dashboard. Redeliver the callback and verify only one paid invoice. Exercise Reconcile after withholding a callback. Retain redacted evidence. Live readiness requires separate sign-off after sandbox acceptance. The test suite uses isolated signed fixture deliveries and never makes provider requests.
+
+Use the provider's [checkout integration guide](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/) for the payment return and [webhook validation guide](https://razorpay.com/docs/webhooks/validate-test/) to configure callback testing. Verify reconciliation with the [order payments API](https://razorpay.com/docs/api/orders/fetch-payments/).
+
 ## Inputs for unfinished integrations
 
-- Company subscriptions need their own merchant account or an explicit separation policy, test webhook endpoint, signing secret and reconciliation source. Finance must specify tax identity, invoice numbering, discount, credit-note, refund and retry rules. Current company payment posting is manual. No processor is charged by a cancellation or restoration.
+- Finance must specify tax identity, invoice numbering, discount, credit-note, refund and retry rules. No processor is charged by a cancellation or restoration.
 - Provide an approved SMS vendor, transit credentials, sender registration, message templates and consenting test numbers. Specify outbound campaign consent, suppression and retention rules.
 - Select monitoring, analytics and managed DNS providers. Provide a staging project, scoped service account, incident recipients and permitted test domains.
 - Mobile acceptance later requires the Expo project, Android app ID and signing access, Apple developer team and bundle ID, push credentials, store testing access and representative test devices. Do not upload signing material into this repository.

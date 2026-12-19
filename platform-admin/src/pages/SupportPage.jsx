@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useAuth, can } from '../context/AuthContext';
 import api from '../api/platformApi';
+import { SchoolCheckout } from '../components/CompanyPayments';
 import ConsoleLayout from '../components/ConsoleLayout';
 
 const fail = err => toast.error(err.response?.data?.message || 'Could not complete the support request.');
@@ -82,6 +83,7 @@ export default function SupportPage() {
   }
   return <ConsoleLayout title={customer ? 'My school tickets' : 'Customer support'}
     subtitle="Support conversations and response deadlines" actions={<button className="btn-secondary" onClick={refresh}>Refresh</button>}>
+    {customer && ['school_admin','school_owner'].includes(user.role) && <SchoolCheckout refresh={refresh} reload={reload} />}
     {user.role === 'super_admin' && options && <details className="card p-4 mb-4">
       <summary className="cursor-pointer font-semibold text-sm">First response targets</summary>
       <form className="flex flex-wrap gap-3 items-end mt-3" onSubmit={saveSla}>

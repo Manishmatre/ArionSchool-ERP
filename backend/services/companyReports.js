@@ -64,14 +64,16 @@ async function build(query = {}, now = new Date(), kind) {
     const date = bucket(t);
     series.set(date, { date, revenue: 0, schools: 0, renewals: 0 });
   }
-  const [schools, subscriptions, pupils, staff, leads, tickets, totalUsers, plansCount] = await Promise.all([
+  const [schools, subscriptions, pupils, staff, leads, tickets, totalUsers, plansCount, orders] = await Promise.all([
     School.find().select('name code status createdAt subdomain board address.city').sort({ createdAt: -1, _id: 1 }).lean(),
-    Subscription.find().select('school status plan cancelledAt trialEndsAt currentPeriodEnd gracePeriodDays invoices.amount invoices.invoiceNumber invoices.status invoices.currency invoices.paymentMethod invoices.paidAt invoices.createdAt invoices.kind')
+    Subscription.find().select('school updatedAt status plan cancelledAt trialEndsAt currentPeriodEnd gracePeriodDays invoices.amount invoices.invoiceNumber invoices.status invoices.currency invoices.paymentMethod invoices.paidAt invoices.createdAt invoices.kind')
       .populate('plan', 'price name billingCycle currency').lean(),
     countBySchool(Student), countBySchool(Staff),
     Lead.find().select('schoolName status source createdAt').sort({ createdAt: -1 }).lean(),
     Ticket.find().select('school status category priority createdAt dueAt firstReplyAt').sort({ createdAt: -1 }).lean(),
-    User.countDocuments(), Plan.countDocuments()
+    User.countDocuments(), Plan.countDocuments(),
+    require('../models/CompanyOrder').Order.find({ status: { $in: ['pending','failed'] } })
+      .select('school status version providerId createdAt updatedAt amountPaise').lean()
   ]);
   const reports = [];
   const add = (keys, row) => { if (kind && keys.includes(kind)) reports.push(row); };
@@ -158,6 +160,15 @@ async function build(query = {}, now = new Date(), kind) {
       add(groups, { ...identity, invoice: invoice.invoiceNumber, date: dateKey(when), status: invoice.status,
         amountINR: money(amount), method: invoice.paymentMethod, type });
     }
+  }
+  for (const order of orders) {
+    const schoolId = String(order.school);
+    const date = order.status === 'failed' ? order.updatedAt : order.createdAt;
+    if (!inPeriod(date) || +order.version !== +bySchool.get(schoolId)?.updatedAt) continue;
+    m[order.status]++;
+    m[order.status + 'Amount'] += order.amountPaise;
+    add([order.status], { ...names.get(schoolId), invoice: order.providerId, date: dateKey(date),
+      status: order.status, amountINR: money(order.amountPaise), method: 'razorpay', type: 'order' });
   }
   for (const key of ['periodRevenue', 'totalRevenue', 'pendingAmount', 'failedAmount']) m[key] = money(m[key]);
   for (const item of tickets) {

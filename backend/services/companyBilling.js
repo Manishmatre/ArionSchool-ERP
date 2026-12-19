@@ -40,11 +40,45 @@ function checkRevision(sub, version) {
   if (!sub || !version || version !== sub.updatedAt?.toISOString()) reject(409, 'Subscription changed. Refresh billing before submitting again.');
 }
 
+async function settle(tx, sub, { amountPaise, ref, paymentMethod, actor }) {
+  const schoolId = sub.school;
+  const status = 'paid';
+  const plan = await Plan.findById(sub.plan).session(tx);
+  if (!plan || plan.currency !== 'INR' || Math.round(plan.price * 100) !== amountPaise) reject(400, 'Amount must match the current INR plan price.');
+  const before = snapshot(sub);
+  if (['suspended', 'cancelled'].includes(sub.status) || sub.cancelledAt) reject(409, 'Review the subscription status before posting payment.');
+  await checkCapacity(tx, schoolId, sub, plan);
+  if (plan.billingCycle === 'lifetime' && sub.status === 'active' && !sub.currentPeriodEnd) reject(409, 'Lifetime access is already active.');
+  if (await Subscription.exists({ 'invoices.paymentReference': ref }).collation({ locale: 'en', strength: 2 }).session(tx)) {
+    reject(409, 'Reference exists on an earlier invoice. Reconcile it before proceeding.');
+  }
+  const now = new Date();
+  const start = sub.status === 'active' && sub.currentPeriodEnd > now ? sub.currentPeriodEnd : now;
+  const end = billingEnd(start, plan.billingCycle);
+  const record = sub.invoices.create({ amount: amountPaise / 100, currency: 'INR', paidAt: now, status,
+    billingPeriodStart: start, billingPeriodEnd: end, paymentMethod, paymentReference: ref,
+    kind: sub.status === 'trial' ? 'conversion' : sub.invoices.some(i => i.status === 'paid') ? 'renewal' : 'initial',
+    planName: plan.name, recordedBy: actor });
+  record.invoiceNumber = 'INV-ARION-' + now.getUTCFullYear() + '-' + record._id.toString().toUpperCase();
+  await new Receipt({ _id: ref, amountPaise, actor, school: schoolId, invoice: record._id,
+    method: paymentMethod, recordedAt: now }).save({ session: tx });
+  const updated = await School.updateOne({ _id: schoolId }, { $set: { plan: plan._id, planExpiresAt: end } }, { session: tx });
+  if (!updated.matchedCount) reject(404, 'School unavailable.');
+  sub.invoices.push(record);
+  sub.status = 'active';
+  sub.currentPeriodStart = start;
+  sub.currentPeriodEnd = end;
+  sub.lastPaymentAt = now;
+  await sub.save({ session: tx });
+  await logEvent(tx, sub, actor, 'payment', before, record.invoiceNumber);
+  return record;
+}
+
 const payment = wrap(async (req, res) => {
   const schoolId = id(req.params.schoolId);
   const { amount, paymentMethod, status = 'paid' } = req.body;
   const ref = typeof req.body.paymentReference === 'string' ? req.body.paymentReference.trim().toUpperCase() : '';
-  if (!/^[A-Z0-9][A-Z0-9_./-]{2,99}$/.test(ref) || !['upi','cheque','manual','bank_transfer','razorpay'].includes(paymentMethod)) {
+  if (!/^[A-Z0-9][A-Z0-9_./-]{2,99}$/.test(ref) || ref.startsWith('PAY_') || !['upi','cheque','manual','bank_transfer'].includes(paymentMethod)) {
     reject(400, 'Specify the payment method and a valid transaction reference.');
   }
   if (!['string','number'].includes(typeof amount) || !/^\d{1,10}(\.\d{1,2})?$/.test(String(amount)) || Number(amount) <= 0 ||
@@ -67,35 +101,7 @@ const payment = wrap(async (req, res) => {
       if (receipt) return previous(receipt, tx);
       const sub = await Subscription.findOne({ school: schoolId }).session(tx);
       if (!sub) reject(404, 'Subscription not found.');
-      const plan = await Plan.findById(sub.plan).session(tx);
-      if (!plan || plan.currency !== 'INR' || Math.round(plan.price * 100) !== amountPaise) reject(400, 'Amount must match the current INR plan price.');
-      const before = snapshot(sub);
-      if (['suspended', 'cancelled'].includes(sub.status) || sub.cancelledAt) reject(409, 'Review the subscription status before posting payment.');
-      await checkCapacity(tx, schoolId, sub, plan);
-      if (plan.billingCycle === 'lifetime' && sub.status === 'active' && !sub.currentPeriodEnd) reject(409, 'Lifetime access is already active.');
-      if (await Subscription.exists({ 'invoices.paymentReference': ref }).collation({ locale: 'en', strength: 2 }).session(tx)) {
-        reject(409, 'Reference exists on an earlier invoice. Reconcile it before proceeding.');
-      }
-      const now = new Date();
-      const start = sub.status === 'active' && sub.currentPeriodEnd > now ? sub.currentPeriodEnd : now;
-      const end = billingEnd(start, plan.billingCycle);
-      const record = sub.invoices.create({ amount: amountPaise / 100, currency: 'INR', paidAt: now, status,
-        billingPeriodStart: start, billingPeriodEnd: end, paymentMethod, paymentReference: ref,
-        kind: sub.status === 'trial' ? 'conversion' : sub.invoices.some(i => i.status === 'paid') ? 'renewal' : 'initial',
-        planName: plan.name, recordedBy: req.user._id });
-      record.invoiceNumber = 'INV-ARION-' + now.getUTCFullYear() + '-' + record._id.toString().toUpperCase();
-      await new Receipt({ _id: ref, amountPaise, actor: req.user._id, school: schoolId, invoice: record._id,
-        method: paymentMethod, recordedAt: now }).save({ session: tx });
-      const updated = await School.updateOne({ _id: schoolId }, { $set: { plan: plan._id, planExpiresAt: end } }, { session: tx });
-      if (!updated.matchedCount) reject(404, 'School unavailable.');
-      sub.invoices.push(record);
-      sub.status = 'active';
-      sub.currentPeriodStart = start;
-      sub.currentPeriodEnd = end;
-      sub.lastPaymentAt = now;
-      await sub.save({ session: tx });
-      await logEvent(tx, sub, req.user._id, 'payment', before, record.invoiceNumber);
-      invoice = record;
+      invoice = await settle(tx, sub, { amountPaise, ref, paymentMethod, actor: req.user._id });
       replay = false;
     });
   } catch (error) {
@@ -210,4 +216,4 @@ const lifecycle = wrap(async (req, res) => {
   });
   res.json({ success: true, data: result });
 });
-module.exports = { payment, change, lifecycle };
+module.exports = { payment, change, lifecycle, settle };

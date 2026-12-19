@@ -53,3 +53,9 @@ SubscriptionPlan.allowedModules is optional. Missing lists preserve legacy schoo
 ## Company lifecycle v2.0.158
 
 SchoolSubscription accepts cancelled, records the prior state and reuses cancelledAt and cancellationReason. CompanySubscriptionEvent holds before and after contract fields, school, subscription, actor, action, reason or invoice reference, and timestamps. Company billing writes persist events in the same MongoDB transaction. Replays do not append duplicate payment events. Existing subscriptions require no baseline rewrite. Cancelled legacy records without a saved prior state reopen as expired for review. Build the school and timestamp history index during deployment.
+
+## Company gateway v2.0.159
+
+CompanyOrder holds the school, subscription revision, plan, amount in paise, merchant binding, operator and provider order. Unique indexes cover the provider order and each subscription revision per merchant. CompanyPaymentEvent records the delivery ID, payment ID, event state, source, outcome and optional reconciliation actor. A second unique index protects each order, payment and state even when a duplicate arrives under another delivery ID. No full provider payload or payment instrument data is retained.
+
+Captured payments reuse the invoice, CompanyReceipt and subscription event transaction. A successful settlement writes order state and delivery history in that transaction. Failed attempts grant no time. Stale or mismatched captures are flagged for review. No customer record migration is required. Create and validate the indexes before exposing the route.
