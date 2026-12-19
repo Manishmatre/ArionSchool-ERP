@@ -86,9 +86,12 @@ const wrapMulterMethod = (method) => (...args) => {
       if (err) return next(err);
 
       try {
-        await uploadFilesToCloudinary(req);
-        next();
+        await require('../services/companyStorage').scoped(req.user, async () => {
+          await uploadFilesToCloudinary(req);
+          next();
+        });
       } catch (uploadError) {
+        if (uploadError.statusCode === 413) return res.status(413).json({ success: false, message: uploadError.message });
         next(uploadError);
       }
     });

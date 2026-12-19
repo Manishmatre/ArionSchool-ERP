@@ -75,3 +75,7 @@ CompanyPromotion stores a unique code, fixed or percentage value, optional plan 
 ## Subscription add-ons v2.0.163
 
 SchoolSubscription.addOns and the invoice addOns snapshot contain module keys and paise per term. SchoolSubscription.modulePeriods holds billed access intervals. A null end denotes a lifetime term. Adjacent intervals at the same rate can be merged. Expired periods may leave the access projection on subsequent payment. Invoice details remain unchanged. CompanySubscriptionEvent preserves the prior and new selections and the operator's reason. All fields are optional for historical records. No backfill is required.
+
+## Storage v2.0.164
+
+CompanyStorageFile stores a school, actor, source byte count, category and reservation state. Unique sparse indexes identify a stored URL or support attachment. Company totals aggregate this ledger. A school write serializes reservations, subscription changes and plan reductions. Customer ticket attachments and their byte charge commit together. Cloud operations run outside database transactions. Unknown outcomes hold capacity. This release creates no inferred inventory for legacy files. The ledger backup stores metadata only for remote objects. A provider backup and restore test is still required.

@@ -110,3 +110,7 @@ PUT /subscriptions/:schoolId/discount reserves a code with the current subscript
 ## Subscription add-ons v2.0.163
 
 PUT /api/platform-admin/subscriptions/:schoolId/add-ons is limited to super administrators. Send the subscription version, agreement reason and complete items array of module key and decimal INR price. An empty array clears upcoming charges. The server returns the next amount in paise and the subscription timestamp. The school profile lists supported modules, included and currently paid modules, configured charges, paid periods and effective campus settings. Each invoice retains its own item prices. Concurrent updates, plan overlap and unresolved orders return 409.
+
+## Storage v2.0.164
+
+GET /api/platform-admin/schools/:id returns usage.storage to a company administrator. It includes total allocated bytes, plan limit in bytes or null, stored file count and source bytes split by upload, generated, support, reserved and review. No URLs or provider secrets are returned in these totals. An upload that would exceed the tracked limit returns 413 in multipart and help desk flows. A proposed plan reduction below tracked usage returns 409. Upload ownership follows the authenticated campus. Company staff attachments do not consume customer capacity.

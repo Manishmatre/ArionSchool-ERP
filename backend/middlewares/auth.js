@@ -85,7 +85,7 @@ exports.protect = async (req, res, next) => {
       return res.status(403).json({ success: false, message: 'A school assignment is required.' });
     }
     
-    return checkCampusStatus(req, res, next);
+    return require('../services/companyStorage').scoped(req.user, () => checkCampusStatus(req, res, next));
   } catch (error) {
     if (!['JsonWebTokenError', 'TokenExpiredError', 'NotBeforeError', 'CastError'].includes(error.name)) {
       return res.status(503).json({ success: false, message: 'Account verification temporarily unavailable.' });

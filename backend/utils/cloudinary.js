@@ -1,3 +1,4 @@
+const storage = require('../services/companyStorage');
 const cloudinary = require('cloudinary').v2;
 const fs = require('fs');
 const path = require('path');
@@ -95,34 +96,27 @@ const getResourceType = (mimetype = '', originalName = '') => {
   return 'auto';
 };
 
-const uploadBuffer = (buffer, { folder, publicId, resourceType = 'auto', mimetype, originalName } = {}) => {
-  if (!isConfigured()) {
-    throw new Error(
-      'Cloudinary is not configured. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET.'
-    );
-  }
-
-  const resolvedType = resourceType === 'auto' ? getResourceType(mimetype, originalName) : resourceType;
-
-  return new Promise((resolve, reject) => {
-    const stream = cloudinary.uploader.upload_stream(
-      {
-        folder,
-        public_id: publicId,
-        resource_type: resolvedType
-      },
-      (error, result) => {
-        if (error) return reject(error);
-        resolve({
-          url: result.secure_url,
-          publicId: result.public_id
-        });
-      }
-    );
-    stream.end(buffer);
+const uploadBuffer = (buffer, { folder, publicId, resourceType = 'auto', mimetype, originalName, usageType = 'generated' } = {}) =>
+  storage.upload(buffer.length, usageType, async reservation => {
+    if (!isConfigured()) {
+      throw Object.assign(new Error('Cloudinary is not configured for file upload.'), { noUpload: true });
+    }
+    const resolvedType = resourceType === 'auto' ? getResourceType(mimetype, originalName) : resourceType;
+    return new Promise((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream(
+        {
+          folder,
+          public_id: reservation ? 'campus_' + reservation : publicId,
+          resource_type: resolvedType
+        },
+        (error, result) => {
+          if (error) return reject(error);
+          resolve({ url: result.secure_url, publicId: result.public_id, resource: result.resource_type || resolvedType });
+        }
+      );
+      stream.end(buffer);
+    });
   });
-};
-
 const uploadMulterFile = async (file, req) => {
   const folder = getFolderForField(file.fieldname);
   const publicId = buildFilename(req, file);
@@ -130,49 +124,38 @@ const uploadMulterFile = async (file, req) => {
     folder,
     publicId,
     mimetype: file.mimetype,
-    originalName: file.originalname
+    originalName: file.originalname,
+    usageType: 'upload'
   });
   file.url = result.url;
   file.publicId = result.publicId;
   return result;
 };
 
-const uploadFilesToCloudinary = async (req) => {
-  if (req.file) {
-    await uploadMulterFile(req.file, req);
-  }
-
-  if (Array.isArray(req.files)) {
-    for (const file of req.files) {
-      await uploadMulterFile(file, req);
+const uploadFilesToCloudinary = async req => {
+  const files = [req.file, ...Object.values(req.files || {}).flat()].filter(Boolean);
+  const completed = [];
+  try {
+    for (const file of files) {
+      const { url } = await uploadMulterFile(file, req);
+      completed.push(url);
     }
-    return;
-  }
-
-  if (req.files && typeof req.files === 'object') {
-    for (const key of Object.keys(req.files)) {
-      for (const file of req.files[key]) {
-        await uploadMulterFile(file, req);
-      }
-    }
+  } catch (error) {
+    // No controller has run yet. Retain the charge for any object whose
+    // deletion the provider cannot confirm.
+    await Promise.allSettled(completed.map(url => deleteStoredFile(url)));
+    throw error;
   }
 };
 
 const uploadBase64Image = async (base64String, folder = 'ses-lms/images') => {
-  if (!base64String || !base64String.startsWith('data:image/')) {
-    return base64String;
+  if (!base64String || !base64String.startsWith('data:image/')) return base64String;
+  if (!/^data:image\/[\w+.-]+;base64,/i.test(base64String)) {
+    throw Object.assign(new Error('Use a base64 image.'), { statusCode: 400 });
   }
-
-  if (!isConfigured()) {
-    throw new Error('Cloudinary is not configured for image upload.');
-  }
-
-  const result = await cloudinary.uploader.upload(base64String, {
-    folder,
-    resource_type: 'image'
-  });
-
-  return result.secure_url;
+  const buffer = Buffer.from(base64String.slice(base64String.indexOf(',') + 1), 'base64');
+  const result = await uploadBuffer(buffer, { folder, resourceType: 'image', usageType: 'upload' });
+  return result.url;
 };
 
 const uploadGeneratedImage = async (buffer, folder = 'ses-lms/generated') => {
@@ -210,6 +193,15 @@ const deleteStoredFile = async (storedValue) => {
   if (isCloudinaryUrl(storedValue)) {
     if (!isConfigured()) return;
 
+    const tracked = await storage.tracked(storedValue);
+    if (tracked) {
+      const response = await cloudinary.uploader.destroy(tracked.publicId, { resource_type: tracked.resource });
+      if (!['ok','not found'].includes(response?.result)) throw new Error('Storage deletion was not confirmed.');
+      await storage.File.deleteOne({ _id: tracked._id, school: tracked.school });
+      return;
+    }
+    // Never fall back to a derived public ID for a managed tenant asset.
+    if (/campus_[a-f0-9]{24}/i.test(storedValue)) throw new Error('Original file reference required.');
     const publicId = getPublicIdFromUrl(storedValue);
     if (!publicId) return;
 

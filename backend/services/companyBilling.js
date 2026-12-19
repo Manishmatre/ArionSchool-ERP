@@ -136,6 +136,7 @@ const change = wrap(async (req, res) => {
     const sub = existing || new Subscription({ school: schoolId, plan: plan._id });
     const now = new Date();
     const changedPlan = String(sub.plan) !== plan.id;
+    if (changedPlan || !existing) await require('./companyStorage').checkReduction(tx, [schoolId], plan);
     if (changedPlan && sub.addOns?.length) reject(409, 'Remove add-ons from the next invoice before switching plans. Paid periods stay on record.');
     if (changedPlan && sub.discount) reject(409, 'Remove the reserved promotion before switching plans.');
     if (await require('../models/CompanyCampus').Branch.countDocuments({ main: schoolId }).session(tx) >= (plan.maxCampuses || 1)) {

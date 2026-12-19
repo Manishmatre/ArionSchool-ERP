@@ -17,6 +17,7 @@ function validate(body) {
   for (const [key, min] of Object.entries(limits)) {
     if (data[key] === undefined) continue;
     if (!['string','number'].includes(typeof data[key]) || !/^\d{1,8}$/.test(String(data[key])) || Number(data[key]) < min ||
+        (key === 'storageLimitGb' && !Number.isSafeInteger(Number(data[key]) * 1e9)) ||
         (key === 'trialDays' && Number(data[key]) > 3650)) reject(400, 'Invalid limit for ' + key + '.');
     data[key] = Number(data[key]);
   }
@@ -50,6 +51,7 @@ exports.updatePlan = wrap(async (req, res) => {
   await mongoose.connection.transaction(async session => {
     plan = await Plan.findById(req.params.id).session(session);
     if (!plan) reject(404, 'Plan not found.');
+    const storageBefore = plan.storageLimitGb;
     plan.set(data);
     await plan.validate();
     if (plan.isModified('allowedModules') && plan.allowedModules?.length &&
@@ -64,6 +66,13 @@ exports.updatePlan = wrap(async (req, res) => {
     }
     if (plan.isModified('billingCycle') && await Subscription.exists({ plan: plan._id }).session(session)) {
       reject(409, 'Create a separate plan for a different billing cycle and migrate assigned subscriptions.');
+    }
+    if (plan.storageLimitGb < storageBefore) {
+      const ids = await Subscription.distinct('school', { plan: plan._id }).session(session);
+      const legacy = await School.distinct('_id', { plan: plan._id }).session(session);
+      ids.push(...legacy);
+      await School.updateMany({ _id: { $in: ids } }, { $inc: { academicRevision: 1 } }, { session, timestamps: false });
+      await require('./companyStorage').checkReduction(session, ids, plan);
     }
     if (plan.isModified('maxCampuses')) {
       const ids = await Subscription.distinct('school', { plan: plan._id }).session(session);

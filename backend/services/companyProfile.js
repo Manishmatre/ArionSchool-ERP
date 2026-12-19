@@ -69,7 +69,7 @@ exports.read = wrap(async (req, res) => {
     ...school, subscription: subscription && { ...subscription, ...subscriptionState(subscription) }, events, branding, sessions, admins, activity, tickets,
     admin: admins.find(a => String(a._id) === String(school.admin)) || null,
     stats: { studentCount: students.total, staffCount: staff.total, userCount: users.total },
-    usage: { students, staff, users, bytes: students.bytes + staff.bytes + users.bytes },
+    usage: { students, staff, users, storage: await require('./companyStorage').summary(franchise, plan), bytes: students.bytes + staff.bytes + users.bytes },
     review, version, verified: Boolean(review?.verified && review.version === version),
     supportedModules: moduleKeys,
     allowedModules: missing ? [] : licensedModules(plan, subscription),

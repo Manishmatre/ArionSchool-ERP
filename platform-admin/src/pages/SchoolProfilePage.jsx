@@ -19,6 +19,21 @@ function Facts({ rows }) {
   </dl>;
 }
 
+function FileUsage({ usage }) {
+  const bytes = n => n.toLocaleString('en-IN') + ' bytes';
+  const remaining = usage.limit === null ? null : Math.max(0, usage.limit - usage.bytes);
+  return <section className="space-y-3 border-t pt-4">
+    <h3 className="font-bold">Tracked file storage</h3>
+    <p className="text-sm">{usage.files} stored {usage.files === 1 ? 'file' : 'files'} · {bytes(usage.bytes)} allocated{usage.limit ? ' of ' + usage.limit / 1e9 + ' GB' : ' · No assigned plan limit'}</p>
+    {usage.limit > 0 && <progress aria-label="Allocated file storage" className="w-full h-2 accent-brand-600" value={usage.bytes} max={usage.limit} />}
+    <Facts rows={[['School uploads',bytes(usage.upload)],['Generated files',bytes(usage.generated)],
+      ['Help desk files',bytes(usage.support)],['In progress',bytes(usage.reserved)],['Needs reconciliation',bytes(usage.review)],
+      ['Available',remaining === null ? 'No plan limit' : bytes(remaining)]]} />
+    {remaining === 0 && <p className="text-sm text-amber-800">File limit reached. Clear managed files or update this subscription.</p>}
+    <p className="text-sm text-slate-500">Counts source bytes tracked since file metering began. Pending uploads hold capacity. Legacy files and provider transformations are excluded.</p>
+  </section>;
+}
+
 function Records({ columns, rows, empty }) {
   if (!rows.length) return <p className="text-slate-500">{empty}</p>;
   return <div className="overflow-x-auto"><table className="w-full text-left text-sm">
@@ -117,7 +132,8 @@ export default function SchoolProfilePage() {
             limit(key === 'students' ? sub?.studentQuotaOverride ?? plan?.maxStudents : key === 'staff' ? plan?.maxStaff : null),
             data.usage[key].bytes.toLocaleString('en-IN')])} />
           <p className="text-slate-600">{data.usage.bytes.toLocaleString('en-IN')} bytes of student, staff and user records in MongoDB. Files, indexes and other collections are excluded.</p>
-          <Facts rows={[['Storage allowance',plan && plan.storageLimitGb + ' GB'],['Campus allowance',plan?.maxCampuses]]} />
+          <Facts rows={[['Campus allowance',plan?.maxCampuses]]} />
+          {data.usage.storage && <FileUsage usage={data.usage.storage} />}
         </>}
         {tab === 'Users' && <>
           <Records columns={['Administrator','Role','Email','Access']} rows={data.admins.map(u => [u._id,u.name,u.role.replaceAll('_',' '),u.email,u.isActive ? 'Active' : 'Inactive'])} empty="No school administrators assigned." />

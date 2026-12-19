@@ -164,3 +164,15 @@ Windows, Node 22.19.0, Chrome and a disposable MongoDB 7.0.24 replica set. The s
 | sessionBrowser.test.js | Save module selection, reload, post, view paid interval and remove from next term | Passed. The UI showed INR 799.25, recorded the INR 99.25 add-on and returned the next invoice to INR 700 while displaying the paid interval |
 
 Local evidence includes extras163.log, school163.log, all163build.log and all163.log. Only manual invoice posting was verified. Gateway acceptance remains blocked.
+
+## 19 December 2026 • School storage quotas v2.0.164
+
+The local Windows run used Node 22.19.0, disposable MongoDB 7.0.24 and Chrome. Company production build passed in 13.43 s and school in 51.15 s. The isolated-check.js --recovery run passed 101/101 in 144.08 s with no skips or browser errors. Restore verified 111 collections and 782 documents through the restored API in 16.44 s.
+
+| Check | Expected | Observed |
+|---|---|---|
+| companyStorage.test.js | Claim last available bytes once. No partial ticket. Protect the other school. Reject quota reductions | Passed. Two simultaneous school attachments with one slot returned 201 and 413. Exactly one ticket was stored. The other tenant retained its own allowance. Both downgrade paths returned 409 |
+| Provider boundaries | Reject over-quota multipart before network, release confirmed non-uploads and flag old reservations | Passed. Profile upload returned 413. The missing-configuration path retained zero reserved bytes. A 16-minute hold remained allocated for review |
+| sessionBrowser.test.js | Upload an actual PNG through school help, download identical bytes and see the persisted company meter | Passed after reload. School, company and campus errors were empty |
+
+Local logs include storage164.log, usageUI164.log, all164-platform-admin.log, all164-frontend.log and all164.log. The isolation harness clears Cloudinary credentials. No external storage account was used.

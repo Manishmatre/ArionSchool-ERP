@@ -35,6 +35,10 @@ async function message(req, ticket, kind, tx) {
     if (!ext) reject(400, 'Attach a PDF, PNG or JPEG file.');
     const name = req.file.originalname.replace(/\.[^.]*$/, '').replace(/[^a-zA-Z0-9 _-]/g, '_').slice(0, 80) + '.' + ext;
     const entry = await new Attachment({ ticket: ticket._id, bytes, name }).save({ session: tx });
+    if (req.customer) {
+      await require('../services/companyStorage').reserve(tx,
+        { school: ticket.school, actor: req.user._id }, bytes.length, 'support', entry._id);
+    }
     post.attachment = entry._id;
     post.fileName = name;
   }

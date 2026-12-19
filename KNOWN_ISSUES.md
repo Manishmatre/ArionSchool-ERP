@@ -47,3 +47,7 @@ Codes are assigned by company billing staff. There is no customer self-service c
 ## Add-on scope v2.0.163
 
 This workflow supports negotiated whole-term module prices for individual paid INR subscriptions. Mid-period proration, prepaid credits and customer self-service changes are outside the verified path. A campus can use a module only during its paid dates and with the campus setting enabled. The full cross-role and mobile module access matrix still needs verification. No provider settlement has been tested.
+
+## File metering v2.0.164
+
+Scope begins at deployment with new files handled by the metered paths. Pre-existing Cloudinary objects, legacy local files, generated files stored directly in older database fields and derivatives need an ownership inventory and reconciliation. The available provider configuration is not identified as isolated staging. No external write or deletion was performed. Verify cloud upload, cleanup, multi-file compensation, interrupted reservations and off-site file restore with a dedicated account. Review ambiguous provider operations manually before releasing capacity. School help desk attachments are measured in the local replica set. File scanning is separate work.

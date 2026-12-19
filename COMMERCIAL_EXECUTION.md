@@ -99,3 +99,21 @@ Windows, Node 22.19.0, Chrome and a disposable MongoDB 7.0.24 replica set. The s
 Local evidence includes extras163.log, school163.log, all163build.log and all163.log. Only manual invoice posting was verified. Gateway acceptance remains blocked.
 
 Per-school module pricing, paid term access, company ledger and school permission checks passed locally. Both web builds and 99/99 tests passed without skips. Recovery verified 110 collections. Next implement file usage and quota enforcement. Commercial acceptance remains 2/18.
+
+## Tracked school storage v2.0.164
+
+The company Usage tab now separates source bytes, provider reservations, uncertain operations and database records. School authentication supplies the tenant identity. Help desk attachments and ledger entries use a shared transaction. The managed cloud path reserves before upload, records confirmed uploads and releases confirmed removals. Older reservations and unknown outcomes retain capacity for reconciliation. No hosted storage or production school was changed. A source inventory and staging provider verification remain open.
+
+### Verification of v2.0.164
+
+The local Windows run used Node 22.19.0, disposable MongoDB 7.0.24 and Chrome. Company production build passed in 13.43 s and school in 51.15 s. The isolated-check.js --recovery run passed 101/101 in 144.08 s with no skips or browser errors. Restore verified 111 collections and 782 documents through the restored API in 16.44 s.
+
+| Check | Expected | Observed |
+|---|---|---|
+| companyStorage.test.js | Claim last available bytes once. No partial ticket. Protect the other school. Reject quota reductions | Passed. Two simultaneous school attachments with one slot returned 201 and 413. Exactly one ticket was stored. The other tenant retained its own allowance. Both downgrade paths returned 409 |
+| Provider boundaries | Reject over-quota multipart before network, release confirmed non-uploads and flag old reservations | Passed. Profile upload returned 413. The missing-configuration path retained zero reserved bytes. A 16-minute hold remained allocated for review |
+| sessionBrowser.test.js | Upload an actual PNG through school help, download identical bytes and see the persisted company meter | Passed after reload. School, company and campus errors were empty |
+
+Local logs include storage164.log, usageUI164.log, all164-platform-admin.log, all164-frontend.log and all164.log. The isolation harness clears Cloudinary credentials. No external storage account was used.
+
+Both builds and 101/101 tests passed with no skips. Restore verified 111 collections. School attachment accounting and quota rejection passed locally. Cloud upload completion, deletion, recovery and legacy inventory remain unverified. Next implement renewal preparation and reminders. Commercial acceptance stays at 2/18.
