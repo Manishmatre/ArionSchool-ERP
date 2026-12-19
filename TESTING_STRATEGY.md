@@ -225,3 +225,16 @@ Windows, Node 22.19.0, MongoDB 7.0.24 and Chrome. The school production build to
 | sessionBrowser.test.js | Configure a school, view discounted tax, record a credit, reload, export, void and inspect MongoDB | Passed. The ₹1,080 payment included ₹164.75 at the selected test rate. A ₹118 credit left ₹962 and the void restored ₹1,080. The register kept both actions and Chrome reported no errors |
 
 Local logs include school168.log, tax168.log, taxUI168build.log, taxUI168.log and all168.log. Only isolated test inputs were used. No live profile was activated.
+
+## 19 December 2026 • Team roles and invitations v2.0.169
+
+Windows, Node 22.19.0, MongoDB 7.0.24 and Chrome. Production builds passed in 71 s for school and 18.44 s for company. Isolated regression passed 125/125 in 192.91 s without skips. Recovery verified 119 collections, 1,132 documents and the restored API in 16.02 s.
+
+| Check | Expected | Observed |
+|---|---|---|
+| companyRoles.test.js | Exercise each of ten role templates independently | Passed allow and deny checks across seven read areas and protected team and finance writes |
+| Assignment, expiry and activation | Block stale roles, reject expired and superseded links, propagate changes and revoke sessions | Passed. Individual exceptions persisted. Removal while assigned returned 409 and the former session returned 401 |
+| sessionBrowser.test.js | Create a custom role, combine it with support, activate, edit, verify history, deselect and remove | Passed with empty error lists. A first test selector matched both a dropdown and checkbox. The focused rerun selected the exact checkbox and the full run passed |
+| Invitation transport | Keep mail disabled during isolated runs. Validate absent configuration and origin | Passed. No SMTP connection or message was attempted |
+
+Local logs include school169.log, roles169.log, rolesUI169build.log, rolesUI169b.log and all169.log. Delivery requires an approved staging portal origin and test mailbox.

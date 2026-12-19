@@ -61,7 +61,8 @@ const userSchema = new mongoose.Schema({
   },
   company: {
     type: new mongoose.Schema({
-      job: String, department: String, designation: String, permissions: [String]
+      job: String, department: String, designation: String, permissions: [String],
+      roles: [String], added: [String], excluded: [String]
     }, { _id: false }),
     default: undefined
   },

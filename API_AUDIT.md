@@ -130,3 +130,7 @@ Under /api/platform-admin/finance, GET /expenses accepts search, category, statu
 ## v2.0.168 • Tax and adjustment records
 
 GET /api/platform-admin/finance/tax/:school returns the latest profile and up to 20 recent revisions. PUT requires an owner, prior revision and approval reference. GET /api/platform-admin/finance/credits/:invoice returns the original tax snapshot, notes and remaining gross balance. Add format=csv for history. POST on that path records an approved note. POST /api/platform-admin/finance/credits/:invoice/:note/void voids the latest still-active entry. Both writes require an owner, invoice number and revision. No processor is contacted.
+
+## v2.0.169 • Company team
+
+The existing super-admin team list now returns custom definitions, roleRevision and recent changes. POST, PATCH and DELETE /api/platform-admin/team-roles accept name and revision, plus permissions for create or edit. The invitation and employee-edit endpoints accept primary job, roles, selected permissions and roleRevision. A member revision guards edits from the UI. Activation is single use. Activity includes the employee access history. Mail status accompanies invitation results without a delivery claim.

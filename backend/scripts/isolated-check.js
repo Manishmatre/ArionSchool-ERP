@@ -67,6 +67,7 @@ async function main() {
       if (/^(ARION_BACKUP_|ARION_RESTORE_|GROQ_|GOOGLE_|OPENAI_|SMTP_|EMAIL_|COMPANY_RAZORPAY_|RAZORPAY_|CLOUDINARY_|SMS_|WHATSAPP_|SUPER_ADMIN_)/.test(key)) env[key] = '';
     }
     // Exercise signed company webhook handling with a fresh local secret and no provider keys.
+    env.COMPANY_INVITE_EMAIL_ENABLED = 'false';
     env.COMPANY_RAZORPAY_WEBHOOK_SECRET = randomBytes(48).toString('hex');
     env.COMPANY_RAZORPAY_ACCOUNT_ID = 'acc_' + randomBytes(10).toString('hex');
     const api = launch(process.execPath, ['server.js'], env, ['ignore', 'pipe', 'inherit']);

@@ -48,3 +48,7 @@ Use Razorpay’s [normal refund contract](https://razorpay.com/docs/api/refunds/
 ## v2.0.168 • Tax review
 
 Compare the inclusive calculation with [CBIC Rule 35](https://cbic-gst.gov.in/pdf/23042019-CGST-Rules-2017-Part-A-Rules.pdf#page=28) and have finance check the applicable [invoice and credit note rules](https://cbic-gst.gov.in/gst-invoice-rules.html). Confirm the actual tax registrations, locations, rates, document series, filing route and rounding before release. The implementation rounds total tax to the nearest paise, half up, then assigns an odd split paise to the state or union territory component. It records approved credit notes separately. No statutory submission is made.
+
+## v2.0.169 • Employee email verification
+
+Set PLATFORM_ADMIN_URL to the approved console HTTPS origin. Configure SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and SMTP_FROM in the backend secret store. Set COMPANY_INVITE_EMAIL_ENABLED to true only for the intended environment. Use a consenting test mailbox. Confirm the server acceptance status, actual receipt, one-time activation and replacement of an older link. No inbox evidence exists in this workspace.

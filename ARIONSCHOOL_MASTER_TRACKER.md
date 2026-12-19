@@ -1,5 +1,9 @@
 # ARIONSCHOOL ERP — Master Development Tracker
 
+## 19 December 2026 • Team roles and invitations v2.0.169
+
+Custom roles, multiple assignments, individual exceptions, audit, session revocation and link activation verified locally. Both builds and 125/125 tests passed without skips. Recovery verified 119 collections. Live invitation email is unverified. Next implement sales targets, incentives, analytics and documents. Commercial acceptance remains 2/18. [Execution record](COMMERCIAL_EXECUTION.md) · [Company tracker](COMPANY_PORTAL_TRACKER.md)
+
 ## 19 December 2026 • Invoice tax and credit register v2.0.168
 
 Both production builds, 113/113 tests without skips and recovery of 117 collections passed. GST-inclusive invoice snapshots and credit-note records passed locally. External registration, filing, refund confirmation and bank settlement remain open. Next implement employee roles and invitation controls. Commercial acceptance remains 2/18. [Execution record](COMMERCIAL_EXECUTION.md) · [Company tracker](COMPANY_PORTAL_TRACKER.md)
@@ -92,7 +96,7 @@ See [the verification log](TESTING_STRATEGY.md#foundation-20149) and [release re
 
 **Company:** ArionexTech  
 **Product:** ArionSchool ERP / School Operating System / Multi-Tenant SaaS  
-**Last Updated:** 19 December 2026 | Version: v2.0.168
+**Last Updated:** 19 December 2026 | Version: v2.0.169
 **Integrity Rule:** No feature marked `VERIFIED` or `PRODUCTION_READY` without automated test + real UI/API/DB execution evidence.
 
 ---
@@ -180,4 +184,4 @@ See [the verification log](TESTING_STRATEGY.md#foundation-20149) and [release re
 - **Frontend Production Build:** Built cleanly with Vite (1590 modules, `dist/` generated with 0 errors)
 - **Mobile Multi-Role Suite:** 19 modules verified with balanced architecture, full parent/teacher/admin views
 - **Campus Operations Fixes:** Flattened RBAC middleware, fixed PageHeader button rendering and empty states, updated Hostel/Transport/Inventory/Clinic/Maintenance suites for `school_admin`, `principal`, and `school_owner`.
-- **Current Version:** Web Platform `v2.0.168` • Mobile Application `v1.0.53 (build 54)`
+- **Current Version:** Web Platform `v2.0.169` • Mobile Application `v1.0.53 (build 54)`

@@ -108,3 +108,7 @@ Expense drafts, posting, audit history, owner corrections, cash book and CSV pas
 ## 19 December 2026 • Invoice tax and credit register v2.0.168
 
 Both production builds, 113/113 tests without skips and recovery of 117 collections passed. GST-inclusive invoice snapshots and credit-note records passed locally. External registration, filing, refund confirmation and bank settlement remain open. Next implement employee roles and invitation controls. Commercial acceptance remains 2/18. [Execution record](COMMERCIAL_EXECUTION.md)
+
+## 19 December 2026 • Team roles and invitations v2.0.169
+
+Custom roles, multiple assignments, individual exceptions, audit, session revocation and link activation verified locally. Both builds and 125/125 tests passed without skips. Recovery verified 119 collections. Live invitation email is unverified. Next implement sales targets, incentives, analytics and documents. Commercial acceptance remains 2/18. [Execution record](COMMERCIAL_EXECUTION.md)

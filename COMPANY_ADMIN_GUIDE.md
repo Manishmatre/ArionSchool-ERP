@@ -124,3 +124,9 @@ In **Cash book**, choose dates in IST and apply them. Filter by entry type or se
 In **Billing & Invoices → Subscriptions**, open **GST settings** on the relevant paid plan. An owner can enable inclusive tax, supply the approved seller and recipient details, place of supply code, service accounting code, total percentage and components, then enter the approval reference. Confirm the recipient address before saving. Uncheck the setting and record a reason to disable it for future invoices. The existing amount already includes any configured tax.
 
 Open **Invoices Ledger → Tax and credit notes** to inspect a posted invoice. Record an approved document number, date, amount and reason. Use the original number once. An owner can void the latest active entry with a reason. Download **Export credit history** to review current and voided entries in paise. Check the separate payment ledger before initiating any cash refund.
+
+## Employee roles
+
+In **Company team** choose **New role** to define permissions or **Edit role** to revise a role. Review the number of affected employees. A saved update signs them out, including employees who have individual exceptions. Reassign users before deleting a role. **Recent role changes** shows the operator and permission history.
+
+In **Invite employee** or **Edit**, select the primary template and optional additional roles. Selecting roles restores their combined defaults. Adjust the effective permissions after selecting roles and check them before saving. **Activity** lists employee changes and recent requests. Reinviting invalidates earlier links. The link expires after 48 hours and works once. Treat it as private even after the email server accepts a message.

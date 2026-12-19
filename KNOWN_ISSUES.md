@@ -67,3 +67,7 @@ The INR cash book is based on recorded payments, expenses and refund confirmatio
 ## v2.0.168 • Tax and credit scope
 
 The software checks GSTIN format only. Finance must independently confirm registration, supply rules, applicable rates, approved identifier series and rounding. The register records approved documents. Statutory generation, e-invoicing, returns, remittance and automatic application of credits are unverified. Existing invoices without a GST snapshot keep an unspecified breakdown.
+
+## v2.0.169 • Employee invitations
+
+The environment has no PLATFORM_ADMIN_URL and invitation email is disabled. No employee message was sent. Use an approved staging sender, HTTPS origin and test mailbox to verify SMTP acceptance and inbox receipt. The school employee account system is separate.

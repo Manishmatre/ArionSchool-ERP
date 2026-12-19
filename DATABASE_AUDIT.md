@@ -95,3 +95,7 @@ Company expenses have a globally unique normalized payment reference, paid date,
 ## v2.0.168 • Tax and credit register
 
 CompanyTaxProfile keeps a unique school and revision pair. SchoolSubscription.invoices.tax embeds the exact terms and paise breakdown in new invoices only. CompanyCreditRegister uses the invoice ID, optimistic concurrency and a unique sparse document-number index. The service checks duplicates within the same register. Original paid dates, amounts and tax snapshots remain untouched.
+
+## v2.0.169 • Employee access
+
+User.company stores the primary job, assigned roles, exceptions and effective grants. Existing employees keep their original stored access. CompanyRoleBook serializes catalog and assignment changes. CompanyTeamEvent records employee, actor, action, affected roles and prior and updated grants. Updates invalidate active tokens through the existing user version. Invitation tokens remain hashed in storage.

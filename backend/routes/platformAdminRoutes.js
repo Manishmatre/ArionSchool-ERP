@@ -98,6 +98,7 @@ router.get('/plans', permit('finance'), getPlans);
 router.use(authorize('super_admin'));
 router.post('/promotions', promotions.write);
 router.route('/promotions/:id').patch(promotions.write).delete(promotions.write);
+router.route('/team-roles').post(team.roles).patch(team.roles).delete(team.roles);
 router.get('/team', team.list);
 router.post('/team', team.invite);
 router.patch('/team/:id', team.change);

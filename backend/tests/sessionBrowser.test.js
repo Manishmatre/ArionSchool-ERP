@@ -586,6 +586,12 @@ test('platform console converts a lead into a school with a working principal lo
     await click(page, 'Run history');
     await exportRow.getByText(/ready · 1 records/).waitFor();
     await page.goto(base + '/team');
+    await click(page, 'New role');
+    const roleEditor = page.getByRole('form', { name: 'Custom role' });
+    await roleEditor.getByLabel('Role name').fill('Browser diagnostics');
+    await roleEditor.getByLabel('View system health').check();
+    await click(roleEditor, 'Save role');
+    await page.getByText('Browser diagnostics', { exact: true }).waitFor();
     await click(page, 'Invite employee');
     const agentEmail = 'browser-support@example.org';
     await field('name').fill('Browser Support');
@@ -593,6 +599,8 @@ test('platform console converts a lead into a school with a working principal lo
     await field('department').fill('Customer care');
     await field('designation').fill('Case owner');
     await field('job').selectOption('Support executive');
+    await page.getByRole('checkbox', { name: 'Browser diagnostics', exact: true }).check();
+    assert.equal(await page.getByLabel('View system health').isChecked(), true);
     await click(page, 'Create invitation');
     const invite = await page.getByLabel('Activation link').inputValue();
     await click(page, 'Close invitation');
@@ -623,6 +631,7 @@ test('platform console converts a lead into a school with a working principal lo
     await signIn(support, agentEmail, secret);
     await support.waitForURL(base + '/support');
     assert.equal(await support.locator('a[href="/schools"]').count(), 0);
+    assert.equal(await support.locator('a[href="/health"]').count(), 1);
     await support.goto(base + '/schools');
     await support.waitForURL(base + '/support');
 
@@ -730,6 +739,24 @@ test('platform console converts a lead into a school with a working principal lo
     await page.locator('article').filter({ hasText: agentEmail }).getByRole('button', { name: 'Deactivate' }).click();
     await page.getByText(/· inactive/).first().waitFor();
     assert.equal((await User.findById(agent.id)).isActive, false);
+    const worker = page.locator('article').filter({ hasText: agentEmail });
+    await click(page, 'Edit role');
+    await roleEditor.getByLabel('Read and export company reports').check();
+    page.once('dialog', d => d.accept());
+    await click(roleEditor, 'Save role');
+    await roleEditor.waitFor({ state: 'hidden' });
+    await click(worker, 'Activity');
+    await page.getByText(/· role updated/).waitFor();
+    await click(page, 'Close history');
+    await click(worker, 'Edit');
+    await page.getByRole('checkbox', { name: 'Browser diagnostics', exact: true }).uncheck();
+    await click(page, 'Save employee');
+    await worker.getByText('Support executive', { exact: true }).waitFor();
+    page.once('dialog', d => d.accept());
+    await click(page, 'Delete role');
+    await page.getByRole('button', { name: 'Delete role', exact: true }).waitFor({ state: 'hidden' });
+    const latestAccess = await User.findById(agent.id);
+    assert.deepEqual([...latestAccess.company.permissions].sort(), ['support','support.manage']);
     await t.test('company finance records, posts, exports and reverses expenses through Chrome', async () => {
       await page.getByRole('link', { name: 'Company finance' }).click();
       await click(page, 'Expenses');
