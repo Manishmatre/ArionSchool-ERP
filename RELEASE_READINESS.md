@@ -1,0 +1,29 @@
+# Release decision
+
+**Hold commercial launch.** Score = passed acceptance gates divided by the 17 criteria in section 17 of the directive, equally weighted. No partial credit. This is an evidence score, not a percentage of code written. At baseline 1/17 (5.9%) passes.
+
+- [x] Production web builds for ERP, console and both public sites
+- [ ] Critical runtime errors excluded across supported clients
+- [ ] Core school operations verified end to end
+- [ ] Tenant boundaries verified across all sensitive resources
+- [ ] Authentication and permissions verified across roles
+- [ ] Server subscription restrictions verified
+- [ ] Financial accuracy and transaction history reconciled
+- [ ] Student, parent and teacher workflows verified
+- [ ] Exams and attendance calculations verified
+- [ ] Critical and high security issues closed
+- [ ] Required unit, integration and end-to-end suites pass
+- [ ] Performance measured against accepted targets
+- [ ] Encrypted backup successfully restored
+- [ ] Production configuration validated and documented
+- [ ] Monitoring and error reporting verified
+- [ ] New school onboarding accepted
+- [ ] User guides, limitations and external dependencies reviewed
+
+## Deployment and recovery
+
+Separate staging and production MongoDB credentials, upload buckets, SMTP, OAuth clients, AI and payment accounts. Set MONGODB_URI, JWT_SECRET, JWT_EXPIRE, NODE_ENV, FRONTEND_URL, PLATFORM_ADMIN_URL, LANDING_URL and allowed socket origins via a secret manager. Validate HTTPS, proxy trust, body limits, private files, domain ownership, logging redaction, health and readiness probes, alert delivery, worker uniqueness and retries. Before release preserve the previous build and restore-tested backup. Run migrations and canary smoke checks. Roll back traffic on errors, reconcile intervening writes before restoring data. No production deployment is authorized by a successful local build.
+
+## Pilot onboarding
+
+Verify school contact and campus, plan and trial dates, profile, year and terms, classes, sections and subjects, staff assignments, fee policies and role invitations. Map spreadsheet fields, verify encoding and dates, preview rejected rows, resolve duplicate identities and reconcile per-class counts and opening balances. Confirm student and guardian links in separate sessions. Obtain school sign-off before invitations and billing.

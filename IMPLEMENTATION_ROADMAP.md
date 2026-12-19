@@ -1,0 +1,10 @@
+# Delivery sequence
+
+1. **P0 • foundation.** Reproduce all three skipped suites on disposable Mongo. Enforce school boundaries across login, sessions, role checks, account administration, student ownership, attendance, reports, live events and stored files. Recheck denied paths as well as successful ones.
+2. **P0 • school setup.** Provision school, administrator, branding, active year and subscription together. Bind academic edits to the selected campus. Verify duplicate handling, rollback, status recovery and dates.
+3. **P0 • school operations.** Enquiry to one enrollment and fee obligation, attendance and corrections, exam publication, immutable receipts and ledger reconciliation. Verify teacher and family access. Run encrypted backup and clean restore.
+4. **P1 • launch requirements.** Verify subscriptions, quotas, invoices, onboarding, portals, timetable, communications, analytics, monitoring, accessibility and all 20 journeys. Review terms and processor disclosures for the selected markets. Run a controlled school pilot only when acceptance gates pass.
+5. **P2 • extended operations.** Accounting, HR, payroll, library, transport, assets, health, safeguarding, certificates, events, CMS, workflows and automation. Verify each school's entitlements before enabling.
+6. **P3 • later extensions.** Hostel, cafeteria, AI, advanced dashboards, hardware, external integrations and customization. Existing access and privacy defects remain P0 even here.
+
+Track each capability in MASTER_FEATURE_CHECKLIST.md. P0 and P1 are required for launch. No standalone mobile or public-site release is implied by a web build.
