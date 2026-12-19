@@ -4,7 +4,7 @@ import { toast } from 'react-toastify';
 import { FiArrowLeft, FiBell, FiCheck, FiCheckCircle, FiRefreshCw } from 'react-icons/fi';
 import Layout from '../components/Layout';
 import PageHeader from '../components/PageHeader';
-import { getMyNotifications, markAllAsRead, markAsRead } from '../api/notificationApi';
+import { getMyNotifications, markAllAsRead, markAsRead, setNoticePreference } from '../api/notificationApi';
 import { useAuth } from '../context/AuthContext';
 import {
   Card, FilterBar, FilterBarActions, SelectField, Button, PageLoading, EmptyState, Badge,
@@ -24,10 +24,12 @@ const Notifications = () => {
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [muted, setMuted] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [filter, setFilter] = useState('all');
 
   const basePath = useMemo(() => {
-    if (['school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role)) return '/school';
+    if (['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role)) return '/school';
     if (user?.role === 'super_admin') return '/admin';
     if (user?.role === 'parent') return '/parent';
     return '/student';
@@ -38,6 +40,7 @@ const Notifications = () => {
       if (!silent) setLoading(true);
       const res = await getMyNotifications();
       setNotifications(res.data || []);
+      setMuted(!!res.mutePlatformAnnouncements);
     } catch (error) {
       console.error('Failed to fetch notifications:', error);
       if (!silent) toast.error('Failed to fetch notifications');
@@ -63,6 +66,20 @@ const Notifications = () => {
   }, [notifications, filter]);
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
+
+  const changePreference = async event => {
+    const previous = muted;
+    const next = !event.target.checked;
+    setMuted(next);
+    setSaving(true);
+    try {
+      await setNoticePreference(next);
+      await fetchNotifications({ silent: true });
+    } catch {
+      setMuted(previous);
+      toast.error('Could not save announcement preference');
+    } finally { setSaving(false); }
+  };
 
   const handleMarkAsRead = async (id) => {
     try {
@@ -97,6 +114,10 @@ const Notifications = () => {
           }
         />
 
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={!muted} disabled={loading || saving} onChange={changePreference} />
+          Show company announcements in my inbox
+        </label>
         <FilterBar>
           <SelectField value={filter} onChange={(e) => setFilter(e.target.value)} className="w-40">
             <option value="all">All</option>
@@ -104,6 +125,9 @@ const Notifications = () => {
             <option value="read">Read</option>
           </SelectField>
           <FilterBarActions>
+            {basePath === '/school' && (
+              <Button variant="secondary" onClick={() => navigate('/school/manage-notifications')}>Manage school notices</Button>
+            )}
             <Button variant="ghost" icon={FiRefreshCw} onClick={fetchNotifications}>Refresh</Button>
             <Button icon={FiCheckCircle} onClick={handleMarkAllAsRead}>Mark all read</Button>
           </FilterBarActions>
@@ -137,7 +161,7 @@ const Notifications = () => {
                           {!notification.isRead && <Badge variant="primary">New</Badge>}
                         </div>
                         <p className="text-xs text-slate-500 mt-1">
-                          {new Date(notification.createdAt).toLocaleString()}
+                          {new Date(notification.sentAt || notification.createdAt).toLocaleString()}
                         </p>
                       </div>
                       {!notification.isRead && (
@@ -146,7 +170,11 @@ const Notifications = () => {
                         </Button>
                       )}
                     </div>
-                    <p className="text-sm text-slate-700 mt-2 whitespace-pre-line">{notification.message}</p>
+                    <p className="text-sm text-slate-700 mt-2 whitespace-pre-line break-words">{notification.message}</p>
+                    {notification.link && /^(https:\/\/|\/(?!\/))/i.test(notification.link) && !/[\s\\]/.test(notification.link) && (
+                      <a className="inline-block mt-2 text-sm font-medium underline" href={notification.link}
+                        target="_blank" rel="noopener noreferrer">Open details</a>
+                    )}
                   </div>
                 </div>
               ))}

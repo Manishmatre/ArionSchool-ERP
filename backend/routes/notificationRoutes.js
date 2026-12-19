@@ -5,6 +5,8 @@ const {
   getMyNotifications,
   getNotification,
   createNotification,
+  updateNotification,
+  preferences,
   sendNotification,
   markAsRead,
   markAllAsRead,
@@ -18,6 +20,7 @@ const authorize = require('../middlewares/roleCheck');
 // Protect all routes
 router.use(protect);
 
+router.put('/preferences', preferences);
 router.get('/my', getMyNotifications);
 router.get('/unread/count', getUnreadCount);
 router.put('/read-all', markAllAsRead);
@@ -30,7 +33,8 @@ router.get('/stats', authorize('super_admin', 'franchise_admin'), getNotificatio
 
 router.route('/:id')
   .get(getNotification)
-  .delete(authorize('super_admin'), deleteNotification);
+  .put(authorize('super_admin', 'school_admin'), updateNotification)
+  .delete(authorize('super_admin', 'school_admin'), deleteNotification);
 
 router.post('/:id/send', authorize('super_admin', 'franchise_admin'), sendNotification);
 router.put('/:id/read', markAsRead);

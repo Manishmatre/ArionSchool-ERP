@@ -29,6 +29,7 @@ const createExamResultNotifications = async ({
     message: studentMessage,
     type: isPassed ? 'success' : 'info',
     category: 'exam',
+    ...(franchiseId && { origin: 'system', school: franchiseId }),
     recipients: 'specific_users',
     specificUsers: [studentUserId],
     link: resultLink,
@@ -44,6 +45,7 @@ const createExamResultNotifications = async ({
       message: `Your certificate for "${examTitle}" has been generated after passing the exam.`,
       type: 'success',
       category: 'certificate',
+      ...(franchiseId && { origin: 'system', school: franchiseId }),
       recipients: 'specific_users',
       specificUsers: [studentUserId],
       link: '/student/certificates',
@@ -56,13 +58,12 @@ const createExamResultNotifications = async ({
 
   const adminMessage = `${studentName || 'A student'} ${isPassed ? 'passed' : 'attempted'} "${examTitle}" (${percentage}%).`;
 
-  await Notification.create({
+  if (franchiseId) await Notification.create({
     title: 'New Exam Submission',
     message: adminMessage,
     type: 'info',
     category: 'exam',
-    recipients: franchiseId ? 'specific_franchise' : 'franchise_admins',
-    specificFranchise: franchiseId || undefined,
+    origin: 'system', school: franchiseId, recipients: 'school_admins',
     link: `/admin/exams/${examId}`,
     priority: 'medium',
     status: 'sent',

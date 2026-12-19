@@ -1,23 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
-import { FiSave, FiSend, FiTrash2, FiAlertTriangle, FiSettings, FiBell } from 'react-icons/fi';
+import { FiSave, FiAlertTriangle, FiSettings } from 'react-icons/fi';
+import CompanyNotices from '../components/CompanyNotices';
 import ConsoleLayout from '../components/ConsoleLayout';
 import { platformApi } from '../api/platformApi';
 
 export default function SettingsPage() {
   const [config, setConfig] = useState(null);
-  const [broadcasts, setBroadcasts] = useState([]);
   const [saving, setSaving] = useState(false);
-  const [announcement, setAnnouncement] = useState({ title: '', message: '', priority: 'high', link: '' });
 
   const load = async () => {
     try {
-      const [cRes, bRes] = await Promise.all([
-        platformApi.getConfig(),
-        platformApi.getBroadcasts()
-      ]);
+      const cRes = await platformApi.getConfig();
       setConfig(cRes.data?.data || {});
-      setBroadcasts(bRes.data?.data || []);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to load system settings');
     }
@@ -35,29 +30,6 @@ export default function SettingsPage() {
       toast.error(err.response?.data?.message || 'Failed to save configuration');
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleBroadcast = async (e) => {
-    e.preventDefault();
-    try {
-      await platformApi.createBroadcast(announcement);
-      toast.success('Platform broadcast sent to all schools');
-      setAnnouncement({ title: '', message: '', priority: 'high', link: '' });
-      load();
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Broadcast failed');
-    }
-  };
-
-  const handleDeleteBroadcast = async (id) => {
-    if (!window.confirm('Remove this broadcast?')) return;
-    try {
-      await platformApi.deleteBroadcast(id);
-      toast.success('Broadcast removed');
-      load();
-    } catch (err) {
-      toast.error('Failed to delete broadcast');
     }
   };
 
@@ -134,68 +106,7 @@ export default function SettingsPage() {
           )}
         </div>
 
-        {/* Platform Broadcasts */}
-        <div className="space-y-6">
-          <div className="card p-6">
-            <h2 className="text-sm font-extrabold text-slate-900 flex items-center gap-2 pb-3 border-b border-slate-100">
-              <FiBell className="text-brand-600" /> Broadcast Global Announcement
-            </h2>
-            <form onSubmit={handleBroadcast} className="mt-4 space-y-3.5">
-              <div>
-                <label className="label">Announcement Title *</label>
-                <input required className="input" value={announcement.title} onChange={(e) => setAnnouncement({ ...announcement, title: e.target.value })} placeholder="e.g. Scheduled Cloud Upgrade — Sunday 2:00 AM" />
-              </div>
-              <div>
-                <label className="label">Message *</label>
-                <textarea required rows={3} className="input" value={announcement.message} onChange={(e) => setAnnouncement({ ...announcement, message: e.target.value })} placeholder="Enter message visible to all school administrators..." />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="label">Priority</label>
-                  <select className="input" value={announcement.priority} onChange={(e) => setAnnouncement({ ...announcement, priority: e.target.value })}>
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="label">Optional Action URL</label>
-                  <input className="input" value={announcement.link} onChange={(e) => setAnnouncement({ ...announcement, link: e.target.value })} placeholder="https://..." />
-                </div>
-              </div>
-              <button type="submit" className="btn-primary w-full">
-                <FiSend className="w-4 h-4" />
-                <span>Send Global Broadcast</span>
-              </button>
-            </form>
-          </div>
-
-          <div className="card p-6">
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">
-              Recent Platform Broadcasts ({broadcasts.length})
-            </h3>
-            <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
-              {broadcasts.length === 0 ? (
-                <p className="text-xs text-slate-400 py-4 text-center">No global announcements sent yet.</p>
-              ) : (
-                broadcasts.map((b) => (
-                  <div key={b._id} className="py-3 flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-xs font-bold text-slate-900">{b.title}</p>
-                      <p className="text-xs text-slate-600 mt-0.5">{b.message}</p>
-                      <p className="text-[10px] text-slate-400 mt-1">
-                        {new Date(b.createdAt).toLocaleString('en-IN')} • Priority: {b.priority}
-                      </p>
-                    </div>
-                    <button onClick={() => handleDeleteBroadcast(b._id)} className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50">
-                      <FiTrash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
+        <CompanyNotices />
       </div>
     </ConsoleLayout>
   );

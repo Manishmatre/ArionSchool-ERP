@@ -124,3 +124,7 @@ Company owners can set an escalation deadline, assignee and optional alert, run 
 ## 19 December 2026 • Signed WhatsApp intake and school communication controls v2.0.172
 
 School WhatsApp now verifies signatures and school identity, honors registered parent consent, and distinguishes queued, accepted and delivered states. Meeting bookings enforce school scope and concurrency. Recovery preserves TTL settings. Both production builds passed. WhatsApp provider testing remains blocked. Commercial acceptance stays at 2/18. Next, scope in-app announcements and scheduled publication. [Execution record](COMMERCIAL_EXECUTION.md)
+
+## 19 December 2026 • Scoped in-app publication, scheduling and acknowledgement v2.0.173
+
+Company owners can save templates, schedule, publish, withdraw and review in-app announcements. School administrators can manage local drafts. Read receipts and personal company preferences persist. Checked tenant boundaries, revoked author access, exam alerts and concurrent publishing. Both production builds passed. External campaigns remain open. Commercial acceptance stays at 2/18. Next, verify integration readiness without exposing credentials. [Execution record](COMMERCIAL_EXECUTION.md)

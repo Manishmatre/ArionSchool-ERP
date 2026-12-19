@@ -476,9 +476,11 @@ let stopReportWorker;
 let stopRenewals;
 let stopEscalations;
 let stopWhatsApp;
+let stopNotices;
 const startServer = async () => {
   try {
     await connectDB();
+    stopNotices = require('./services/inAppNotices').start();
     stopWhatsApp = require('./services/whatsappService').start();
     stopEscalations = require('./services/companyEscalation').start();
     stopRenewals = require('./services/companyRenewals').start();
@@ -514,6 +516,7 @@ const gracefulShutdown = (signal) => {
   stopReportWorker?.();
   stopEscalations?.();
   stopWhatsApp?.();
+  stopNotices?.();
   stopRenewals?.();
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(1), 10000).unref();

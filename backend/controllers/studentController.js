@@ -16,7 +16,6 @@ const TestResult = require('../models/TestResult');
 const StudentCertificate = require('../models/StudentCertificate');
 const Certificate = require('../models/Certificate');
 const OnlineClass = require('../models/OnlineClass');
-const Notification = require('../models/Notification');
 const Progress = require('../models/Progress');
 const Chapter = require('../models/Chapter');
 const Topic = require('../models/Topic');
@@ -756,28 +755,11 @@ exports.getStudentDashboard = async (req, res, next) => {
     }).sort('scheduledDate').limit(5).populate('course', 'title').populate('instructor', 'name personalInfo');
 
     // Fetch Notifications
-    const notificationsRaw = await Notification.find({
-      $or: [
-        { recipients: 'all' },
-        { recipients: 'students' },
-        { specificUsers: student.user },
-        { specificFranchise: student.franchise?._id || student.franchise }
-      ],
-      status: 'sent'
-    })
-      .populate('createdBy', 'name')
-      .sort('-createdAt')
-      .limit(5);
-
-    const notifications = notificationsRaw.map(notification => {
-      const isRead = (notification.readBy || []).some(
-        read => read?.user?.toString() === student.user.toString()
-      );
-      return {
-        ...notification.toObject(),
-        isRead
-      };
-    });
+    const notices = require('../services/inAppNotices');
+    const viewerId = student.user?._id || student.user;
+    const viewer = viewerId && await User.findOne({ _id: viewerId, role: 'student', isActive: true,
+      franchise: student.franchise?._id || student.franchise }).select('role franchise mutePlatformAnnouncements');
+    const notifications = viewer ? await notices.inbox(viewer, 5) : [];
 
     const enrolledCourses = Array.isArray(student.enrolledCourses) ? student.enrolledCourses : [];
     const completedCoursesCount = enrolledCourses.filter(e => e && (e.progress === 100 || e.status === 'completed')).length;

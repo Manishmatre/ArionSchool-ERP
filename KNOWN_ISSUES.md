@@ -83,3 +83,7 @@ No local ClamAV daemon is configured and email alerts are off. Production attach
 ## Communications v2.0.172
 
 Only local inbound validation and unavailable-channel behavior have been verified. Real provider connection, delivery callbacks, timeout reconciliation, external retry policy, number migration and multi-school provider mapping remain open. Interrupted submissions become unconfirmed to avoid resending blindly. Legacy in-app notice visibility needs separate tenant enforcement. Company email, push, SMS and cross-channel campaigns remain open.
+
+## In-app announcements v2.0.173
+
+The new in-app channel has independent publication and acknowledgement tracking. External provider campaigns, inbox delivery, approved message templates, consent policies across external channels and high-volume validation are still open. The inbox shows the latest 50 items. Earlier records with no trusted audience are retained for operator review. An administrator must review old schedules before any re-publication.

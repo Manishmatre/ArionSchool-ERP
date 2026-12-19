@@ -2025,6 +2025,14 @@ function App() {
             }
           />
           <Route
+            path="/school/manage-notifications"
+            element={
+              <ProtectedRoute allowedRoles={['school_admin', 'school_owner', 'franchise_admin', 'principal', 'vice_principal']}>
+                <ManageNotifications />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/school/notifications"
             element={
               <ProtectedRoute allowedRoles={['school_admin']}>

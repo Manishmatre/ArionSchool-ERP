@@ -101,6 +101,7 @@ const userSchema = new mongoose.Schema({
     pincode: String,
     country: { type: String, default: 'India' }
   },
+  mutePlatformAnnouncements: { type: Boolean, default: false },
   isActive: {
     type: Boolean,
     default: true

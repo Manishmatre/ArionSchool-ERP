@@ -10,7 +10,7 @@ const PlatformConfig = require('../models/PlatformConfig');
 const Student = require('../models/Student');
 const Staff = require('../models/Staff');
 const User = require('../models/User');
-const Notification = require('../models/Notification');
+const notices = require('./notificationController');
 const LoginActivity = require('../models/LoginActivity');
 const AiUsageLog = require('../models/AiUsageLog');
 const pkg = require('../package.json');
@@ -728,59 +728,9 @@ exports.deletePlatformUser = leadership.remove;
 // 8. PLATFORM BROADCASTS & GLOBAL SYSTEM CONFIG
 // ============================================================
 
-exports.getBroadcasts = async (req, res, next) => {
-  try {
-    const broadcasts = await Notification.find({
-      $or: [{ isPlatformGlobal: true }, { type: 'announcement' }]
-    })
-      .populate('createdBy', 'name email')
-      .sort({ createdAt: -1 })
-      .limit(50);
-
-    res.status(200).json({ success: true, count: broadcasts.length, data: broadcasts });
-  } catch (error) {
-    next(error);
-  }
-};
-
-exports.broadcastAnnouncement = async (req, res, next) => {
-  try {
-    const { title, message, priority = 'medium', link = '' } = req.body;
-    if (!title || !message) {
-      return res.status(400).json({ success: false, message: 'Title and message are required' });
-    }
-
-    const notification = await Notification.create({
-      title,
-      message,
-      type: 'announcement',
-      recipients: 'all',
-      isPlatformGlobal: true,
-      priority,
-      link,
-      status: 'sent',
-      sentAt: new Date(),
-      createdBy: req.user._id
-    });
-
-    res.status(201).json({
-      success: true,
-      message: 'Platform announcement broadcasted successfully to all schools',
-      data: notification
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-exports.deleteBroadcast = async (req, res, next) => {
-  try {
-    await Notification.findByIdAndDelete(req.params.id);
-    res.status(200).json({ success: true, message: 'Broadcast deleted' });
-  } catch (error) {
-    next(error);
-  }
-};
+exports.getBroadcasts = notices.getBroadcasts;
+exports.broadcastAnnouncement = notices.broadcastAnnouncement;
+exports.deleteBroadcast = notices.deleteBroadcast;
 
 exports.getPlatformConfig = async (req, res, next) => {
   try {

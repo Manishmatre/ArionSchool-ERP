@@ -1,412 +1,105 @@
 const Notification = require('../models/Notification');
 const User = require('../models/User');
-const { sendEmail } = require('../utils/emailService');
+const { route, manager, visible, present, inboxSelect, inbox, draft, reject, scopedId } = require('../services/inAppNotices');
 
-const SCHOOL_ADMIN_ROLES = ['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'];
-const audienceForUser = (user) => user.role === 'student' ? 'students' : 'school_admins';
-
-// @desc    Get all notifications
-// @route   GET /api/notifications
-// @access  Private (Super Admin / School Admin)
-exports.getAllNotifications = async (req, res, next) => {
-  try {
-    let query = {};
-
-    // Filter by status
-    if (req.query.status) {
-      query.status = req.query.status;
-    }
-
-    // Filter by type
-    if (req.query.type) {
-      query.type = req.query.type;
-    }
-
-    // Filter by category
-    if (req.query.category) {
-      query.category = req.query.category;
-    }
-
-    const notifications = await Notification.find(query)
-      .populate('createdBy', 'name email')
-      .populate('specificUsers', 'name email role')
-      .populate('specificFranchise', 'name code')
-      .sort('-createdAt');
-
-    res.status(200).json({
-      success: true,
-      count: notifications.length,
-      data: notifications
-    });
-  } catch (error) {
-    next(error);
-  }
+const id = req => {
+  if (!scopedId(req.params.id)) reject('Invalid notice ID');
+  return req.params.id;
 };
-
-// @desc    Get user notifications
-// @route   GET /api/notifications/my
-// @access  Private
-exports.getMyNotifications = async (req, res, next) => {
-  try {
-    const notifications = await Notification.find({
-      $or: [
-        { recipients: 'all' },
-        { recipients: { $in: [audienceForUser(req.user), ...(audienceForUser(req.user) === 'school_admins' ? ['franchise_admins'] : [])] } },
-        { specificUsers: req.user._id },
-        { specificFranchise: req.user.franchise }
-      ],
-      status: 'sent'
-    })
-      .populate('createdBy', 'name')
-      .sort('-createdAt')
-      .limit(50);
-
-    // Mark which ones user has read
-    const notificationsWithReadStatus = notifications.map(notification => {
-      const isRead = notification.readBy.some(
-        read => read.user.toString() === req.user._id.toString()
-      );
-      return {
-        ...notification.toObject(),
-        isRead
-      };
-    });
-
-    res.status(200).json({
-      success: true,
-      count: notificationsWithReadStatus.length,
-      data: notificationsWithReadStatus
-    });
-  } catch (error) {
-    next(error);
-  }
+const output = (res, data) => res.json({ success: true, data, ...(Array.isArray(data) && { count: data.length }) });
+const owned = req => ({ ...manager(req.user), archivedAt: null });
+const redact = item => {
+  const { readBy, specificUsers, ...notice } = item;
+  return { ...notice, readCount: readBy?.length || 0 };
 };
-
-// @desc    Get single notification
-// @route   GET /api/notifications/:id
-// @access  Private
-exports.getNotification = async (req, res, next) => {
-  try {
-    const notification = await Notification.findById(req.params.id)
-      .populate('createdBy', 'name email')
-      .populate('specificUsers', 'name email')
-      .populate('specificFranchise', 'name code')
-      .populate('readBy.user', 'name email');
-
-    if (!notification) {
-      return res.status(404).json({
-        success: false,
-        message: 'Notification not found'
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      data: notification
-    });
-  } catch (error) {
-    next(error);
+const list = company => route(async (req, res) => {
+  const filter = company ? manager(req.user) : owned(req);
+  for (const field of ['status','type','category']) {
+    if (req.query[field] === undefined) continue;
+    if (!Notification.schema.path(field).enumValues.includes(req.query[field])) reject('Invalid filter');
+    filter[field] = req.query[field];
   }
-};
-
-// @desc    Create notification
-// @route   POST /api/notifications
-// @access  Private (Super Admin / School Admin)
-exports.createNotification = async (req, res, next) => {
-  try {
-    const {
-      title,
-      message,
-      type,
-      category,
-      recipients,
-      specificUsers,
-      specificFranchise,
-      sendVia,
-      link,
-      priority,
-      scheduledFor
-    } = req.body;
-
-    const notification = await Notification.create({
-      title,
-      message,
-      type,
-      category,
-      recipients,
-      specificUsers,
-      specificFranchise,
-      sendVia,
-      link,
-      priority,
-      scheduledFor,
-      createdBy: req.user._id,
-      status: scheduledFor ? 'scheduled' : 'draft'
-    });
-
-    res.status(201).json({
-      success: true,
-      message: 'Notification created successfully',
-      data: notification
-    });
-  } catch (error) {
-    next(error);
+  const rows = await Notification.find(filter).sort({ createdAt: -1, _id: -1 }).lean();
+  output(res, rows.map(redact));
+});
+exports.getAllNotifications = list(false);
+exports.getBroadcasts = list(true);
+exports.getMyNotifications = route(async (req, res) => {
+  const data = await inbox(req.user);
+  res.json({ success: true, count: data.length, data, mutePlatformAnnouncements: !!req.user.mutePlatformAnnouncements });
+});
+exports.preferences = route(async (req, res) => {
+  const { mutePlatformAnnouncements } = req.body;
+  if (typeof mutePlatformAnnouncements !== 'boolean') reject('Choose a valid notification preference');
+  await User.updateOne({ _id: req.user._id }, { $set: { mutePlatformAnnouncements } });
+  output(res, { mutePlatformAnnouncements });
+});
+exports.getNotification = route(async (req, res) => {
+  const _id = id(req);
+  const row = await Notification.findOne({ _id, ...visible(req.user) }).select(inboxSelect(req.user)).lean();
+  if (row) return output(res, present(row));
+  if (['super_admin','school_owner','school_admin','franchise_admin','principal','vice_principal'].includes(req.user.role)) {
+    const managed = await Notification.findOne({ _id, ...owned(req) }).lean();
+    if (managed) return output(res, redact(managed));
   }
-};
+  reject('Notice unavailable', 404);
+});
+const create = company => route(async (req, res) => {
+  const values = await draft(req.user, req.body, company);
+  const item = await Notification.create({ ...values, createdBy: req.user._id });
+  output(res.status(201), redact(item.toObject()));
+});
+exports.broadcastAnnouncement = create(true);
+exports.createNotification = create(false);
 
-// @desc    Send notification
-// @route   POST /api/notifications/:id/send
-// @access  Private (Super Admin / School Admin)
-exports.sendNotification = async (req, res, next) => {
-  try {
-    const notification = await Notification.findById(req.params.id);
+const edit = company => route(async (req, res) => {
+  const values = await draft(req.user, req.body, company);
+  const expected = req.body.version;
+  if (!Number.isSafeInteger(expected) || expected < 0) reject('Refresh before editing the notice');
+  const updated = await Notification.findOneAndUpdate({ _id: id(req), ...owned(req), version: expected,
+    status: { $in: ['draft','scheduled','failed','template'] } }, { $set: values, $inc: { version: 1 } }, { new: true }).lean();
+  if (!updated) reject('Notice unavailable or changed. Refresh the list.', 409);
+  output(res, redact(updated));
+});
+exports.updateNotification = edit(false);
+exports.updateBroadcast = edit(true);
+exports.sendNotification = route(async (req, res) => {
+  const row = await Notification.findOneAndUpdate({ _id: id(req), ...owned(req),
+    status: { $in: ['draft','scheduled','failed'] } },
+  { $set: { status: 'sent', author: req.user._id, sentAt: new Date(), updatedAt: new Date(), failure: null },
+    $inc: { version: 1 } }, { new: true }).lean();
+  if (!row) reject('Notice unavailable or already published', 409);
+  output(res, redact(row));
+});
+exports.deleteNotification = route(async (req, res) => {
+  const result = await Notification.updateOne({ _id: id(req), ...owned(req) },
+    { $set: { archivedAt: new Date(), archivedBy: req.user._id }, $inc: { version: 1 } });
+  if (!result.modifiedCount) reject('Notice unavailable', 404);
+  output(res, { archived: true });
+});
+exports.deleteBroadcast = exports.deleteNotification;
 
-    if (!notification) {
-      return res.status(404).json({
-        success: false,
-        message: 'Notification not found'
-      });
-    }
-
-    if (notification.status === 'sent') {
-      return res.status(400).json({
-        success: false,
-        message: 'Notification already sent'
-      });
-    }
-
-    // Get recipient users
-    let users = [];
-    
-    if (notification.recipients === 'all') {
-      users = await User.find({ isActive: true });
-    } else if (notification.recipients === 'students') {
-      users = await User.find({ role: 'student', isActive: true });
-    } else if (notification.recipients === 'franchise_admins') {
-      users = await User.find({ role: { $in: SCHOOL_ADMIN_ROLES }, isActive: true });
-    } else if (notification.recipients === 'school_admins') {
-      users = await User.find({ role: { $in: SCHOOL_ADMIN_ROLES }, isActive: true });
-    } else if (notification.recipients === 'specific_users') {
-      users = await User.find({ _id: { $in: notification.specificUsers } });
-    } else if (notification.recipients === 'specific_franchise') {
-      users = await User.find({ franchise: notification.specificFranchise, isActive: true });
-    }
-
-    // Send via email if enabled
-    if (notification.sendVia.email) {
-      const emailPromises = users.map(user => {
-        return sendEmail({
-          email: user.email,
-          subject: notification.title,
-          html: `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-              <h2 style="color: #2563eb;">${notification.title}</h2>
-              <p>${notification.message}</p>
-              ${notification.link ? `
-                <a href="${notification.link}" 
-                   style="display: inline-block; padding: 12px 24px; background-color: #2563eb; color: white; text-decoration: none; border-radius: 5px; margin: 20px 0;">
-                  View Details
-                </a>
-              ` : ''}
-              <p style="color: #666; font-size: 12px; margin-top: 20px;">
-                This is an automated notification from Arion School.
-              </p>
-            </div>
-          `
-        }).catch(err => console.error(`Failed to send email to ${user.email}:`, err));
-      });
-
-      await Promise.all(emailPromises);
-    }
-
-    // Update notification status
-    notification.status = 'sent';
-    notification.sentAt = new Date();
-    await notification.save();
-
-    res.status(200).json({
-      success: true,
-      message: `Notification sent to ${users.length} users`,
-      data: {
-        notification,
-        recipientCount: users.length
-      }
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// @desc    Mark notification as read
-// @route   PUT /api/notifications/:id/read
-// @access  Private
-exports.markAsRead = async (req, res, next) => {
-  try {
-    const notification = await Notification.findById(req.params.id);
-
-    if (!notification) {
-      return res.status(404).json({
-        success: false,
-        message: 'Notification not found'
-      });
-    }
-
-    // Check if already read
-    const alreadyRead = notification.readBy.some(
-      read => read.user.toString() === req.user._id.toString()
-    );
-
-    if (!alreadyRead) {
-      notification.readBy.push({
-        user: req.user._id,
-        readAt: new Date()
-      });
-      await notification.save();
-    }
-
-    res.status(200).json({
-      success: true,
-      message: 'Notification marked as read',
-      data: notification
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// @desc    Mark all notifications as read
-// @route   PUT /api/notifications/read-all
-// @access  Private
-exports.markAllAsRead = async (req, res, next) => {
-  try {
-    const notifications = await Notification.find({
-      $or: [
-        { recipients: 'all' },
-        { recipients: { $in: [audienceForUser(req.user), ...(audienceForUser(req.user) === 'school_admins' ? ['franchise_admins'] : [])] } },
-        { specificUsers: req.user._id },
-        { specificFranchise: req.user.franchise }
-      ],
-      status: 'sent'
-    });
-
-    const updatePromises = notifications.map(notification => {
-      const alreadyRead = notification.readBy.some(
-        read => read.user.toString() === req.user._id.toString()
-      );
-
-      if (!alreadyRead) {
-        notification.readBy.push({
-          user: req.user._id,
-          readAt: new Date()
-        });
-        return notification.save();
-      }
-      return Promise.resolve();
-    });
-
-    await Promise.all(updatePromises);
-
-    res.status(200).json({
-      success: true,
-      message: 'All notifications marked as read'
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// @desc    Delete notification
-// @route   DELETE /api/notifications/:id
-// @access  Private (Super Admin)
-exports.deleteNotification = async (req, res, next) => {
-  try {
-    const notification = await Notification.findById(req.params.id);
-
-    if (!notification) {
-      return res.status(404).json({
-        success: false,
-        message: 'Notification not found'
-      });
-    }
-
-    await notification.deleteOne();
-
-    res.status(200).json({
-      success: true,
-      message: 'Notification deleted successfully'
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// @desc    Get unread count
-// @route   GET /api/notifications/unread/count
-// @access  Private
-exports.getUnreadCount = async (req, res, next) => {
-  try {
-    const notifications = await Notification.find({
-      $or: [
-        { recipients: 'all' },
-        { recipients: { $in: [audienceForUser(req.user), ...(audienceForUser(req.user) === 'school_admins' ? ['franchise_admins'] : [])] } },
-        { specificUsers: req.user._id },
-        { specificFranchise: req.user.franchise }
-      ],
-      status: 'sent'
-    });
-
-    const unreadCount = notifications.filter(notification => {
-      return !notification.readBy.some(
-        read => read.user.toString() === req.user._id.toString()
-      );
-    }).length;
-
-    res.status(200).json({
-      success: true,
-      data: {
-        unreadCount
-      }
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// @desc    Get notification statistics
-// @route   GET /api/notifications/stats
-// @access  Private (Super Admin / School Admin)
-exports.getNotificationStats = async (req, res, next) => {
-  try {
-    const totalNotifications = await Notification.countDocuments();
-    const sentNotifications = await Notification.countDocuments({ status: 'sent' });
-    const scheduledNotifications = await Notification.countDocuments({ status: 'scheduled' });
-    const draftNotifications = await Notification.countDocuments({ status: 'draft' });
-
-    // Notifications by type
-    const byType = await Notification.aggregate([
-      { $group: { _id: '$type', count: { $sum: 1 } } }
-    ]);
-
-    // Notifications by category
-    const byCategory = await Notification.aggregate([
-      { $group: { _id: '$category', count: { $sum: 1 } } }
-    ]);
-
-    res.status(200).json({
-      success: true,
-      data: {
-        total: totalNotifications,
-        sent: sentNotifications,
-        scheduled: scheduledNotifications,
-        draft: draftNotifications,
-        byType,
-        byCategory
-      }
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-module.exports = exports;
-
+const acknowledge = all => route(async (req, res) => {
+  const actor = req.user;
+  const filter = { ...visible(actor), ...(!all && { _id: id(req) }) };
+  if (!all && !await Notification.exists(filter)) reject('Notice unavailable', 404);
+  const result = await Notification.updateMany({ ...filter, 'readBy.user': { $ne: actor._id } },
+    { $push: { readBy: { user: actor._id, readAt: new Date() } } });
+  output(res, { marked: result.modifiedCount });
+});
+exports.markAsRead = acknowledge(false);
+exports.markAllAsRead = acknowledge(true);
+exports.getUnreadCount = route(async (req, res) => output(res, {
+  unreadCount: await Notification.countDocuments({ ...visible(req.user), 'readBy.user': { $ne: req.user._id } })
+}));
+exports.getNotificationStats = route(async (req, res) => {
+  const query = owned(req);
+  if (query.school) query.school = new (require('mongoose').Types.ObjectId)(String(query.school));
+  const group = key => [{ $group: { _id: '$' + key, count: { $sum: 1 } } }];
+  const [{ byStatus, byType, byCategory }] = await Notification.aggregate([
+    { $match: query }, { $facet: { byStatus: group('status'), byType: group('type'), byCategory: group('category') } }
+  ]);
+  const stats = { total: 0, sent: 0, scheduled: 0, draft: 0, failed: 0, byType, byCategory };
+  for (const row of byStatus) { stats[row._id] = row.count; stats.total += row.count; }
+  output(res, stats);
+});

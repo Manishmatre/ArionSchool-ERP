@@ -144,3 +144,9 @@ In **Customer support**, set first response targets for new tickets. Under **Aut
 ## School communications v2.0.172
 
 Open School communications and check WhatsApp status. Registered parents must send START to a configured school line. A recent inbound conversation is also required. STOP or UNSUBSCRIBE opts out. Use Refresh status to inspect outcomes. Queued means waiting for processing, accepted means a provider request ID was received and delivered or read requires a signed receipt. Investigate unconfirmed items with the provider before resending. The meeting scheduler remains available independently.
+
+## In-app announcement workflow v2.0.173
+
+In Company → System & Broadcasts, select school administrators, students or all school users. Save a template for later use, or choose a local date and time to schedule publication. Leave the date empty to publish now. The worker checks every minute. Refresh history to verify publication. Use Review and retry for failed items. Archive hides an item from inboxes, cancels any outstanding schedule and retains the record for review. A copy is independent of the original.
+
+School administrators can open Notifications → Manage school notices to prepare a draft, edit, schedule, publish and remove local notices. Company messages can be muted individually from the personal inbox. School notices, personal exam results and administrator-only exam alerts stay separate. Mark read and Mark all read record explicit acknowledgements.

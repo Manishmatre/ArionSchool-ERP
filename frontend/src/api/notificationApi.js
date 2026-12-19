@@ -12,6 +12,9 @@ export const getMyNotifications = async () => {
   return response.data;
 };
 
+export const setNoticePreference = async mutePlatformAnnouncements =>
+  (await api.put('/notifications/preferences', { mutePlatformAnnouncements })).data;
+
 // Get single notification
 export const getNotification = async (id) => {
   const response = await api.get(`/notifications/${id}`);

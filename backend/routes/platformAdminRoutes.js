@@ -167,6 +167,7 @@ router.route('/users/:id')
 // 8. Broadcasts & System Settings
 router.get('/broadcasts', getBroadcasts);
 router.post('/broadcast', broadcastAnnouncement);
+router.put('/broadcasts/:id', require('../controllers/notificationController').updateBroadcast);
 router.delete('/broadcasts/:id', deleteBroadcast);
 
 router.route('/config')

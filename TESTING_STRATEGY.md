@@ -269,3 +269,13 @@ Windows, Node 22.19.0, Chrome, MongoDB 7.0.24. School build passed in 85 s and c
 | --- | --- | --- |
 | companyWhatsApp.test.js and sessionBrowser.test.js | Authenticated callbacks, accurate audience and unavailable controls | wa172.log passed 6/6. Verified signature tampering, wrong account and phone, cross-campus denial, concurrent duplicates, opt-out ties, stale contacts, fee and attendance data, all four unavailable actions and one winner for concurrent appointment requests. Chrome reported no errors. |
 | Full regression and recovery | Production browsers, backup and restored API | all172.log passed 137 tests but backup rejected the callback TTL index. Added explicit TTL handling after digest checks and a retention assertion in databaseRecovery.test.js. all172b.log passed 137/137 with no skips in 182.54 s. Restored 127 collections and 1,266 documents. Restored login, campus, class, student and fee balance passed through the API in 14.66 s including restore. |
+
+## 19 December 2026 • Scoped in-app publication, scheduling and acknowledgement v2.0.173
+
+Windows, Node 22.19.0, Chrome and MongoDB 7.0.24. Company build passed in 12.63 s. School build passed in 39.51 s after fixing the controlled preference input.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| companyNotices.test.js | Isolation across read, publish, update and archive, version conflicts, deduplicated receipts, revoked scheduler and exam privacy | API and real database assertions passed. |
+| companyNoticeBrowser.test.js | Template CRUD, cancellation, company publication, school opt-out across reload, acknowledgement, archive and local draft to inbox | A checkbox did not change immediately in noticeUI173.log. Fixed feedback on click and rollback on save failure. noticeUI173b.log passed 5/5 combined browser and API checks. Added waits for network idle at navigation to avoid a preview socket disconnect. |
+| Full isolated regression and recovery | Both production apps and restored login, campus, class, student and fee balance | all173.log passed 142/142 in 215.15 s. Zero skipped and no reported browser errors. Restored 127 collections and 1,328 documents. The restored API checks passed in 18.90 s including restore. |

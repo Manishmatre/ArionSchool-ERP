@@ -146,3 +146,7 @@ The /api/platform-admin/support owner routes are PUT /escalations/rule with enab
 ## Communications v2.0.172
 
 GET and POST /api/communications/whatsapp-webhook require the configured challenge or signature respectively. The POST body must use a matching business account and phone ID. GET /api/communications/whatsapp-status exposes per-school readiness, current eligible count and 12 recent outcomes without contact details. POST /api/communications/broadcast and /api/automation/trigger-{absentee,fee-reminders,birthdays} queue eligible recipients or reject the request, returning 503 when configuration is missing. HTTP 202 means queued only. GET /api/communications/ptm-teachers returns only active staff identifiers and names. Meeting reads, creation and booking check scope and booking rejects conflicts.
+
+## In-app announcements v2.0.173
+
+Company /api/platform-admin/broadcast and /broadcasts routes are owner-only. PUT /broadcasts/:id updates an unpublished item with its version. DELETE archives. GET lists company history with read totals. School /api/notifications now supports PUT /:id for versioned drafts, scoped publish, archive, inbox, single notice, statistics, read receipts and PUT /preferences. External delivery flags are rejected in this in-app workflow. Dates require an explicit time zone. Published messages are immutable.

@@ -56,11 +56,18 @@ const notificationSchema = new mongoose.Schema({
     enum: ['low', 'medium', 'high', 'urgent'],
     default: 'medium'
   },
+  origin: { type: String, enum: ['school', 'company', 'system'] },
+  school: { type: mongoose.Schema.Types.ObjectId, ref: 'SchoolCampus' },
+  version: { type: Number, default: 0 },
+  author: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  archivedAt: Date,
+  archivedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  failure: String,
   scheduledFor: Date,
   sentAt: Date,
   status: {
     type: String,
-    enum: ['draft', 'scheduled', 'sent', 'failed'],
+    enum: ['draft', 'scheduled', 'sent', 'failed', 'template'],
     default: 'draft'
   },
   isPlatformGlobal: {
@@ -88,6 +95,9 @@ const notificationSchema = new mongoose.Schema({
     default: Date.now
   }
 });
+
+notificationSchema.index({ origin: 1, school: 1, archivedAt: 1, status: 1, sentAt: -1 });
+notificationSchema.index({ status: 1, archivedAt: 1, scheduledFor: 1 });
 
 // Update timestamp on save
 notificationSchema.pre('save', function(next) {

@@ -81,6 +81,7 @@ export const platformApi = {
   // Broadcasts & Global System Config
   getBroadcasts: () => api.get('/platform-admin/broadcasts'),
   createBroadcast: (data) => api.post('/platform-admin/broadcast', data),
+  updateBroadcast: (id, data) => api.put('/platform-admin/broadcasts/' + id, data),
   deleteBroadcast: (id) => api.delete(`/platform-admin/broadcasts/${id}`),
   getConfig: () => api.get('/platform-admin/config'),
   updateConfig: (data) => api.put('/platform-admin/config', data),
