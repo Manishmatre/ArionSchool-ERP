@@ -67,3 +67,7 @@ CompanyReportSchedule stores owner, time, filters, revision, next occurrence and
 ## Campus administration v2.0.161
 
 CompanyBranch uses the existing child campus ID as its unique key, indexed by main campus. CompanyCampusInvitation stores a digest, expiry, revision and any pinned source identity. Unique sparse indexes on pendingEmail and pendingMove prevent duplicate invitations. Acceptance and revocation clear both reservations. CompanyCampusEvent stores actor and action history with references and no passwords or activation secrets. There is no backfill or new login for existing schools. SchoolCampus.admin remains the primary pointer. Membership changes, assignment and invitation acceptance use MongoDB transactions. Preserve the event collection in backups because recorded handoffs also separate owner contact edits from transferred logins.
+
+## Promotions v2.0.162
+
+CompanyPromotion stores a unique code, fixed or percentage value, optional plan scope, IST eligibility interval, redemption cap, reserved and used counts, revision and archival state. SchoolSubscription.discount is optional. Invoice subdocuments and CompanySubscriptionEvent before/after states store snapshots. The subscription and promotion counters change in a transaction. No backfill or modification of old invoices is necessary. Plan deletion is blocked for referenced campaigns.

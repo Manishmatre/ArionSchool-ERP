@@ -52,6 +52,9 @@ exports.updatePlan = wrap(async (req, res) => {
     if (!plan) reject(404, 'Plan not found.');
     plan.set(data);
     await plan.validate();
+    if (plan.isModified('price') && await Subscription.exists({ plan: plan._id, discount: { $ne: null } }).session(session)) {
+      reject(409, 'Settle or remove reserved discounts before editing this price.');
+    }
     if (plan.isModified('billingCycle') && await Subscription.exists({ plan: plan._id }).session(session)) {
       reject(409, 'Create a separate plan for a different billing cycle and migrate assigned subscriptions.');
     }
@@ -87,6 +90,9 @@ exports.deletePlan = wrap(async (req, res) => {
   await mongoose.connection.transaction(async session => {
     const plan = await Plan.findByIdAndDelete(req.params.id).session(session);
     if (!plan) reject(404, 'Plan not found.');
+    if (await require('../models/CompanyPromotion').Promotion.exists({ plan: plan._id }).session(session)) {
+      reject(409, 'Archive this plan to preserve its promotion history.');
+    }
     if (await Subscription.exists({ plan: plan._id }).session(session) || await School.exists({ plan: plan._id }).session(session)) {
       reject(409, 'Archive this plan while it is assigned to schools.');
     }

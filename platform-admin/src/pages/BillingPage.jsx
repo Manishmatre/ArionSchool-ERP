@@ -1,3 +1,4 @@
+import { DiscountDialog, Promotions, rupees } from '../components/Promotions';
 import { Link, useSearchParams } from 'react-router-dom';
 import { can, useAuth } from '../context/AuthContext';
 import React, { useEffect, useState } from 'react';
@@ -29,6 +30,7 @@ export default function BillingPage() {
   const [subForm, setSubForm] = useState({ planId: '', status: 'active', currentPeriodEnd: '', studentQuotaOverride: '' });
 
   const [invoiceModalSub, setInvoiceModalSub] = useState(null);
+  const [discount, setDiscount] = useState(null);
   const [invForm, setInvForm] = useState({});
 
   const load = async () => {
@@ -53,10 +55,10 @@ export default function BillingPage() {
 
   useEffect(() => { load(); }, [orderPage, school]);
   const requestOnline = async sub => {
-    if (saving || !window.confirm('Request ₹' + sub.plan.price + ' from ' + sub.school.name + ' through their school help desk?')) return;
+    if (saving || !window.confirm('Request ' + rupees(sub.amountPaise) + ' from ' + sub.school.name + ' through their school help desk?')) return;
     setSaving(true);
     try {
-      await api.post('/platform-admin/subscriptions/' + sub.school._id + '/orders', { version: sub.updatedAt });
+      await api.post('/platform-admin/subscriptions/' + sub.school._id + '/orders', { version: sub.updatedAt, amountPaise: sub.amountPaise });
       toast.success('Order available in the school help desk');
       setTab('orders');
       if (orderPage === 1) await load();
@@ -118,7 +120,7 @@ export default function BillingPage() {
   const openRecordInvoice = (s) => {
     setInvoiceModalSub(s);
     setInvForm({
-      amount: s.plan?.price,
+      amount: s.amountPaise / 100, version: s.updatedAt,
       paymentMethod: 'bank_transfer',
       paymentReference: '',
 
@@ -139,7 +141,7 @@ export default function BillingPage() {
     } finally { setSaving(false); }
   };
 
-  const totalCollected = invoices.filter((i) => i.status === 'paid').reduce((sum, i) => sum + Number(i.amount || 0), 0);
+  const totalCollected = invoices.filter(i => i.status === 'paid').reduce((sum, i) => sum + Math.round(Number(i.amount || 0) * 100), 0) / 100;
 
   return (
     <ConsoleLayout
@@ -168,6 +170,7 @@ export default function BillingPage() {
             <span>Invoices Ledger ({invoices.length})</span>
           </button>
           <button onClick={() => setTab('orders')} className={'px-4 py-2 rounded-lg text-xs font-bold ' + (tab === 'orders' ? 'bg-brand-600 text-white' : 'text-slate-600')}>Payment orders</button>
+          <button onClick={() => setTab('promotions')} className={'px-4 py-2 rounded-lg text-xs font-bold ' + (tab === 'promotions' ? 'bg-brand-600 text-white' : 'text-slate-600')}>Promotions</button>
         </div>
 
         <div className="bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-xl text-xs font-bold text-emerald-800">
@@ -175,7 +178,8 @@ export default function BillingPage() {
         </div>
       </div>
 
-      {tab === 'orders' ? <OrderLedger ledger={orders} page={orderPage} go={setOrderPage} reload={load} write={can(user, 'finance.write')} /> : tab === 'subscriptions' ? (
+      {discount && <DiscountDialog sub={discount} reload={load} close={() => setDiscount(null)} />}
+      {tab === 'promotions' ? <Promotions plans={plans} manage={user.role === 'super_admin'} /> : tab === 'orders' ? <OrderLedger ledger={orders} page={orderPage} go={setOrderPage} reload={load} write={can(user, 'finance.write')} /> : tab === 'subscriptions' ? (
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
@@ -207,6 +211,10 @@ export default function BillingPage() {
                         <td className="py-3.5 px-4">
                           <p className="font-bold text-slate-800">{s.plan?.name || '-'}</p>
                           <p className="text-[11px] text-slate-500">₹{Number(s.plan?.price || 0).toLocaleString('en-IN')} / {s.plan?.billingCycle}</p>
+                          {s.discount && <p className="text-emerald-700 font-semibold">{s.discount.code} · Next {rupees(s.amountPaise)}</p>}
+                          {can(user, 'finance.write') && s.school && s.plan?.price > 0 && (s.discount || (!['cancelled','suspended'].includes(s.effectiveStatus) &&
+                            !(s.plan.billingCycle === 'lifetime' && s.status === 'active'))) &&
+                            <button className="underline text-brand-700 mt-1" onClick={() => setDiscount(s)}>{s.discount ? 'Remove discount' : 'Apply code'}</button>}
                         </td>
                         <td className="py-3.5 px-4 min-w-[160px]">
                           <div className="flex justify-between text-[11px] font-semibold mb-1">
@@ -279,6 +287,7 @@ export default function BillingPage() {
                       <td className="py-3.5 px-4">
                         <p className="font-bold text-slate-900">{inv.schoolName}</p>
                         <p className="text-[11px] text-slate-500">{inv.planName}</p>
+                        {inv.discount && <p>{inv.discount.code} · Saved {rupees(inv.discount.saving)}</p>}
                       </td>
                       <td className="py-3.5 px-4 font-mono font-bold text-emerald-700">
                         ₹{Number(inv.amount || 0).toLocaleString('en-IN')}
@@ -372,6 +381,7 @@ export default function BillingPage() {
               <button onClick={() => setInvoiceModalSub(null)}><FiX className="w-5 h-5 text-slate-400" /></button>
             </div>
             <p className="text-xs text-slate-500 mt-1">School: {invoiceModalSub.school?.name}</p>
+            {invoiceModalSub.discount && <p className="text-sm my-2">{invoiceModalSub.discount.code} · {rupees(invoiceModalSub.discount.gross)} less {rupees(invoiceModalSub.discount.saving)}</p>}
             <form onSubmit={handleRecordInvoice} className="mt-4 space-y-4">
               <div>
                 <label className="label">Amount Received (INR) *</label>

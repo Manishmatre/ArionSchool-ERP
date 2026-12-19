@@ -37,8 +37,8 @@ The health page shows the current API process, a measured database ping and Mong
 
 1. Open **Schools & Tenants**. Search by code or name and click the school name. Check the board, affiliation, registered address, owner contact and primary administrator against your source records.
 2. Enter the basis of your review without adding identity documents or secrets. Choose **Verify school**. Use **Withdraw verification** with a reason to reverse your decision. When registration details change, review the new details before verifying again. Review is an internal operator decision, independent of domain checks and school activation.
-3. **Subscription** and **Billing** link to the school's records. **Usage** measures active staff and students, account counts and BSON bytes from three collections. This measure excludes file uploads and external storage. **Campuses** shows the single registered campus and academic sessions.
-4. **Users** opens the leadership directory for this school. The primary administrator must stay assigned and active. **Activity** and **Support** show the latest 25 events and tickets. Click a ticket to open the conversation. **Integrations** shows recorded domain and branding configuration.
+3. **Subscription** and **Billing** link to the school's records. **Usage** measures active staff and students, account counts and BSON bytes from three collections. This measure excludes file uploads and external storage. **Campuses** shows the registered campus, its academic sessions and linked branches.
+4. **Users** shows the campus leadership, assignments, invitations and a link to the leadership directory. The primary administrator must stay assigned and active. **Activity** and **Support** show the latest 25 events and tickets. Click a ticket to open the conversation. **Integrations** shows recorded domain and branding configuration.
 5. **Settings** changes only the selected school. The sliders shortcut in the directory opens the same settings. A disabled checkbox marked **Excluded by plan** requires a plan change.
 
 ## Manage a plan
@@ -82,3 +82,11 @@ Under Users, enter the new administrator's name and a fresh login email. Copy th
 To transfer primary access, select another active school administrator at that campus and confirm. By default the outgoing account is disabled. Select Keep the previous administrator active only if continued access is intended. Both users must sign in again. Their roles and permissions remain with their accounts. Future school contact edits leave the transferred login unchanged.
 
 To move an active secondary school administrator to another linked campus, use Assignment from the source campus Users tab. Select a destination and supply a different login email. If the user is primary, transfer that responsibility first. The old account stays active until the new invitation is accepted. Activation disables it and creates a separate destination account with the school administrator role. It copies no custom grants or student links. Review Campus and access history on both schools. Use the company directory to change leadership roles within the same school.
+
+## Promotional codes
+
+In Billing & Invoices, open Promotions. Company administrators can create and edit a percentage or fixed INR discount for one plan or all INR plans. Give it a unique code, an inclusive date range in India and a maximum number of uses. Codes cannot be renamed or reused after archiving. Search by code and use Archived only to inspect retired campaigns.
+
+In Subscriptions, find the school and choose Apply code. A billing writer can reserve one discount against the next invoice. The next amount is shown before payment. Remove discount releases a reservation. A reservation holds a slot until removed, cancelled or settled. Closing or editing the campaign leaves that commitment in place. The same school can redeem the same code only once. Discounts must leave a positive payment. A current outstanding provider order must be resolved before changing the reservation.
+
+Verify the actual amount received before recording a manual payment. An invoice records the original terms and the discounted amount. Revenue reports use the amount actually posted. The discount does not permanently change subscription pricing or estimated recurring revenue.

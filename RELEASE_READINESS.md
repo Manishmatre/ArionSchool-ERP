@@ -80,3 +80,7 @@ Scheduled reports, run history, retries, dashboard calculations and filtered rep
 ## 19 December 2026 • Campus management v2.0.161
 
 Company administrators can group existing campuses, manage independent settings, invite and reassign school administrators and transfer primary access. Both clients built. 95/95 tests passed without skips and the restore recovered 109 collections. Next implement subscription promotions. Commercial acceptance remains 2/18. [Execution record](COMMERCIAL_EXECUTION.md)
+
+## 19 December 2026 • Promotional pricing v2.0.162
+
+Single-invoice promotions, limits, cancellation and immutable invoice terms passed local verification. Both production builds passed. All 97 tests passed with zero skips. Restore verified 110 collections. Next implement subscription add-ons. Live Razorpay verification remains BLOCKED. Commercial acceptance stays at 2/18. [Execution record](COMMERCIAL_EXECUTION.md)

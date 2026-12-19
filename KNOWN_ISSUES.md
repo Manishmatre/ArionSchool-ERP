@@ -39,3 +39,7 @@ Period matching rows still use application memory before paging and export. The 
 ## Campus administration v2.0.161
 
 Groups intentionally retain separate tenant data and subscriptions. Reassignment currently covers school administrators. Staff, family and student transfers require their own linked-record workflows. Administrators deliver invitation links directly until verified messaging is available. Existing sessions must reauthenticate after handoff. Validate school login origins, invitation handling and historic school mappings in staging before migration. No live customer accounts were moved.
+
+## Promotions v2.0.162
+
+Codes are assigned by company billing staff. There is no customer self-service coupon entry. Eligible reservations retain the quoted discount until removed, cancelled or settled. Expiring a campaign stops new reservations. Reconcile unresolved orders before adjusting an existing quote. Live Razorpay acceptance is BLOCKED pending a dedicated merchant test account and signed staging callback endpoint. None of the four company merchant inputs were set in the local backend environment. The isolated ledger tests do not verify a provider charge.

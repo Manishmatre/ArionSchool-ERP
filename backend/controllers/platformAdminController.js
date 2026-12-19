@@ -494,7 +494,7 @@ exports.getAllSubscriptions = async (req, res, next) => {
   try {
     const subs = await SchoolSubscription.find()
       .populate('school', 'name code subdomain status')
-      .populate('plan', 'name code price billingCycle maxStudents')
+      .populate('plan', 'name code price currency billingCycle maxStudents')
       .sort({ updatedAt: -1 });
 
     const studentCounts = await Student.aggregate([
@@ -507,6 +507,7 @@ exports.getAllSubscriptions = async (req, res, next) => {
     const data = subs.map((s) => ({
       ...s.toObject(),
       ...require('../services/schoolAccess').subscriptionState(s),
+      amountPaise: s.plan ? require('../services/companyPromotions').due(s) : null,
       currentStudents: s.school ? (countMap[s.school._id.toString()] || 0) : 0
     }));
 

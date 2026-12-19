@@ -76,6 +76,9 @@ router.use('/support', permit('support'), require('./companySupport'));
 router.get('/orders', permit('finance'), gateway.list);
 router.post('/orders/:id/reconcile', permit('finance.write'), gateway.reconcile);
 router.post('/subscriptions/:schoolId/orders', permit('finance.write'), gateway.create);
+const promotions = require('../services/companyPromotions');
+router.get('/promotions', permit('finance'), promotions.list);
+router.route('/subscriptions/:schoolId/discount').put(permit('finance.write'), promotions.reserve).delete(permit('finance.write'), promotions.reserve);
 router.get('/subscriptions', permit('finance'), getAllSubscriptions);
 router.get('/invoices', permit('finance'), getAllInvoices);
 router.post('/subscriptions/:schoolId/invoices', permit('finance.write'), recordSubscriptionInvoice);
@@ -83,6 +86,8 @@ router.get('/plans', permit('finance'), getPlans);
 
 // Everything below is restricted to existing company administrators.
 router.use(authorize('super_admin'));
+router.post('/promotions', promotions.write);
+router.route('/promotions/:id').patch(promotions.write).delete(promotions.write);
 router.get('/team', team.list);
 router.post('/team', team.invite);
 router.patch('/team/:id', team.change);

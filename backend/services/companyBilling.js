@@ -20,12 +20,13 @@ const id = value => {
   return value;
 };
 
+const promotions = require('./companyPromotions');
 const Event = require('../models/CompanySubscriptionEvent');
 const { subscriptionState } = require('./schoolAccess');
 function snapshot(sub) {
   if (!sub) return null;
   const { plan, status, autoRenew, trialEndsAt, currentPeriodEnd, studentQuotaOverride, gracePeriodDays } = sub;
-  return { plan, status, autoRenew, trialEndsAt, currentPeriodEnd, studentQuotaOverride, gracePeriodDays };
+  return { discount: sub.discount?.toObject ? sub.discount.toObject() : sub.discount, plan, status, autoRenew, trialEndsAt, currentPeriodEnd, studentQuotaOverride, gracePeriodDays };
 }
 function logEvent(tx, sub, actor, action, before, reason) {
   return new Event({ school: sub.school, subscription: sub._id, actor, action, before, after: snapshot(sub), reason })
@@ -44,7 +45,7 @@ async function settle(tx, sub, { amountPaise, ref, paymentMethod, actor }) {
   const schoolId = sub.school;
   const status = 'paid';
   const plan = await Plan.findById(sub.plan).session(tx);
-  if (!plan || plan.currency !== 'INR' || Math.round(plan.price * 100) !== amountPaise) reject(400, 'Amount must match the current INR plan price.');
+  if (!plan || plan.currency !== 'INR' || promotions.due(sub, plan) !== amountPaise) reject(400, 'Amount must match the current INR price after discounts.');
   const before = snapshot(sub);
   if (['suspended', 'cancelled'].includes(sub.status) || sub.cancelledAt) reject(409, 'Review the subscription status before posting payment.');
   await checkCapacity(tx, schoolId, sub, plan);
@@ -55,7 +56,7 @@ async function settle(tx, sub, { amountPaise, ref, paymentMethod, actor }) {
   const now = new Date();
   const start = sub.status === 'active' && sub.currentPeriodEnd > now ? sub.currentPeriodEnd : now;
   const end = billingEnd(start, plan.billingCycle);
-  const record = sub.invoices.create({ amount: amountPaise / 100, currency: 'INR', paidAt: now, status,
+  const record = sub.invoices.create({ discount: before.discount, amount: amountPaise / 100, currency: 'INR', paidAt: now, status,
     billingPeriodStart: start, billingPeriodEnd: end, paymentMethod, paymentReference: ref,
     kind: sub.status === 'trial' ? 'conversion' : sub.invoices.some(i => i.status === 'paid') ? 'renewal' : 'initial',
     planName: plan.name, recordedBy: actor });
@@ -64,6 +65,7 @@ async function settle(tx, sub, { amountPaise, ref, paymentMethod, actor }) {
     method: paymentMethod, recordedAt: now }).save({ session: tx });
   const updated = await School.updateOne({ _id: schoolId }, { $set: { plan: plan._id, planExpiresAt: end } }, { session: tx });
   if (!updated.matchedCount) reject(404, 'School unavailable.');
+  await promotions.release(tx, sub, true);
   sub.invoices.push(record);
   sub.status = 'active';
   sub.currentPeriodStart = start;
@@ -101,6 +103,7 @@ const payment = wrap(async (req, res) => {
       if (receipt) return previous(receipt, tx);
       const sub = await Subscription.findOne({ school: schoolId }).session(tx);
       if (!sub) reject(404, 'Subscription not found.');
+      if (req.body.version !== undefined) checkRevision(sub, req.body.version);
       invoice = await settle(tx, sub, { amountPaise, ref, paymentMethod, actor: req.user._id });
       replay = false;
     });
@@ -131,6 +134,7 @@ const change = wrap(async (req, res) => {
     const sub = existing || new Subscription({ school: schoolId, plan: plan._id });
     const now = new Date();
     const changedPlan = String(sub.plan) !== plan.id;
+    if (changedPlan && sub.discount) reject(409, 'Remove the reserved promotion before switching plans.');
     if (await require('../models/CompanyCampus').Branch.countDocuments({ main: schoolId }).session(tx) >= (plan.maxCampuses || 1)) {
       reject(409, 'The proposed plan cannot cover the current campus group.');
     }
@@ -196,6 +200,7 @@ const lifecycle = wrap(async (req, res) => {
     if ((action === 'cancel') === cancelled) reject(409, 'This decision has already been applied.');
     let expires;
     if (action === 'cancel') {
+      await promotions.release(tx, sub);
       sub.statusBeforeCancellation = sub.status;
       sub.status = 'cancelled';
       sub.cancelledAt = new Date();
@@ -219,4 +224,4 @@ const lifecycle = wrap(async (req, res) => {
   });
   res.json({ success: true, data: result });
 });
-module.exports = { payment, change, lifecycle, settle };
+module.exports = { payment, change, lifecycle, settle, snapshot, logEvent };

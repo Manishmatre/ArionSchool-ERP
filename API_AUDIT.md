@@ -100,3 +100,9 @@ Under /api/platform-admin/report-schedules use GET and POST /, PATCH and DELETE 
 Super administrators use /api/platform-admin/schools/:id/campus. GET / returns memberships, pending invitations and paged history. GET /find?code= resolves one existing candidate. PUT and DELETE /branches/:child require the expected code. POST /primary requires the current primary ID or null, the candidate account ID and keepPrevious. POST /invitations issues a private link for an email and name or source campus and sourceUser. PATCH and DELETE /invitations/:invitation require a matching revision. The unauthenticated rate-limited POST /api/platform-admin/public/campus-activate exchanges a single-use token and password.
 
 The global directory blocks changing tenant or moving an identity between portals. Legacy /api/users updates and deletes redirect leadership management to the authorized company directory with 409. Company password reset and support impersonation now require the displayed primary ID. Update the console and API together.
+
+## Promotions v2.0.162
+
+Under /api/platform-admin, GET /promotions supports page, search and archived with the finance grant. Super administrators can POST /promotions, PATCH /promotions/:id and DELETE /promotions/:id to archive. Changes require the current revision. Use percentage or INR decimal values and from/to calendar dates. Returned fixed amounts use paise and percentages use basis points.
+
+PUT /subscriptions/:schoolId/discount reserves a code with the current subscription version. DELETE releases it. Both require finance.write. The subscription list includes amountPaise. Manual posting and company payment order validation use the same server-side net price. An optional version check protects new manual invoice submissions. Existing receipt references remain idempotent. No new provider credentials or endpoints are exposed.

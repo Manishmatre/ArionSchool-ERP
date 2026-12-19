@@ -3,6 +3,7 @@ const crypto = require('node:crypto');
 const Razorpay = require('razorpay');
 const { Order, Event } = require('../models/CompanyOrder');
 const Subscription = require('../models/SchoolSubscription');
+const { due } = require('./companyPromotions');
 const { settle } = require('./companyBilling');
 const { reject, wrap: handler } = require('./companyAccess');
 
@@ -32,7 +33,7 @@ const payable = s => s?.plan && s.plan.currency === 'INR' && s.plan.price > 0 &&
   !(s.plan.billingCycle === 'lifetime' && s.status === 'active');
 const keyFor = s => ({ subscription: s._id, version: s.updatedAt, account });
 const matches = (s, order) => payable(s) && +s.updatedAt === +order.version &&
-  String(s.plan._id) === String(order.plan) && Math.round(s.plan.price * 100) === order.amountPaise;
+  String(s.plan._id) === String(order.plan) && due(s) === order.amountPaise;
 
 exports.list = wrap(async (req, res) => {
   const filter = {};
@@ -62,7 +63,9 @@ exports.create = wrap(async (req, res) => {
     if (!matches(sub, existing) || !['pending','failed'].includes(existing.status)) reject(409, 'Reconcile the existing order first.');
     return res.json({ success: true, providerId: existing.providerId });
   }
-  const amount = Math.round(sub.plan.price * 100);
+  const amount = due(sub);
+  if (!(amount > 0)) reject(409, 'Check the reserved discount and price.');
+  if (req.body.amountPaise !== undefined && req.body.amountPaise !== amount) reject(409, 'Price changed. Reload the subscription.');
   const receipt = 'company_' + new mongoose.Types.ObjectId().toString();
   let remote;
   try { remote = await api.orders.create({ amount, currency: 'INR', receipt, partial_payment: false }); }

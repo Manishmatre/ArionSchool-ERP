@@ -140,3 +140,15 @@ Windows, Node 22.19.0, Chrome and disposable MongoDB 7.0.24. The school producti
 | reportSchedules.test.js | One worker pass catches up three missed weekly runs | Passed alongside the existing two-worker contention test |
 
 Local evidence in backend/logs includes school161.log, branch161bbuild.log, branch161b.log and all161b.log. This verifies local software workflows. Real invitation delivery and production tenant migration remain unverified.
+
+## 19 December 2026 • Promotional pricing v2.0.162
+
+Windows, Node 22.19.0, Chrome and isolated MongoDB 7.0.24. Production builds passed in 66 s for school and 18.91 s for company. The isolated-check.js --recovery run passed 97/97 in 132.08 s, zero skips and empty school, company and campus browser error lists. Recovered 110 collections and 706 documents and verified the restored school API through fee balance in 12.47 s.
+
+| Check | Expected | Observed |
+|---|---|---|
+| companyPromotions.test.js | Round to paise, reject invalid campaigns and guard plan scope | Passed for percentage and fixed amounts, restricted roles, wrong plans, closed offers, date and limit validation, search and archive |
+| Concurrent reservation and ledger | One final slot, stable price under edits, no duplicate invoice, release on cancellation | Passed. Two schools returned 200 and 409. INR 999.95 less 10% posted INR 899.95 with a single use even after replay. Report matched the invoice |
+| sessionBrowser.test.js | Create, edit, reserve, release, reapply, record and archive a code | Passed. The console displayed INR 1,080 due on an INR 1,200 plan. The invoice recorded INR 120 off. The campaign showed one use after posting |
+
+Local logs include promo162.log, promoUI162.log, promoUI162build.log, school162.log and all162.log. This verified manual ledger posting in the isolated application. No merchant payment was executed.
