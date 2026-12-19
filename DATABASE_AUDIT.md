@@ -107,3 +107,9 @@ PlatformLead stores the actual conversion timestamp and document references in a
 ## v2.0.171 • Support rule and alert records
 
 CompanyEscalationRule stores revision history and CompanySupportAlert uses the ticket ID as a unique key. One MongoDB transaction claims an overdue ticket and persists the alert alongside the first internal system event. Mail dispatch is outside the transaction. CompanyTicket has a first reply, escalation and deadline index. Existing attachments pass the same download check as new uploads.
+
+## Communications v2.0.172
+
+WhatsAppPreference records number-bound active consent, latest decision and inbound time. WhatsAppIncoming uses the provider message ID as a deduplication key and expires after 30 days. WhatsAppDelivery stores the school, parent, request kind, pending content, consent decision, outcome, provider ID when confirmed and status times. Pending content is removed on processing. A signed reply and its deduplication record share a transaction. Requires a replica set. No migration of unverified legacy phone data. Direct database access includes sensitive contact data, so restrict operator access and set retention before going live.
+
+The recovery catalog now preserves single-field TTL settings. Indexes are rebuilt after row verification, then the restored catalog is compared against the original. Automated restore checks include the 2,592,000-second callback retention period.

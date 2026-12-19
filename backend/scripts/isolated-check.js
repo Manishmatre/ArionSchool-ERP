@@ -67,6 +67,14 @@ async function main() {
       if (/^(ARION_BACKUP_|ARION_RESTORE_|GROQ_|GOOGLE_|OPENAI_|SMTP_|EMAIL_|COMPANY_RAZORPAY_|RAZORPAY_|CLOUDINARY_|SMS_|WHATSAPP_|SUPER_ADMIN_)/.test(key)) env[key] = '';
     }
     // Exercise signed company webhook handling with a fresh local secret and no provider keys.
+    // Local inbound authentication tests only. A provider access token is never loaded.
+    env.WHATSAPP_APP_SECRET = randomBytes(32).toString('hex');
+    env.WHATSAPP_VERIFY_TOKEN = randomBytes(20).toString('hex');
+    env.WHATSAPP_CAMPUS_ID = randomBytes(12).toString('hex');
+    env.WHATSAPP_BUSINESS_ACCOUNT_ID = '100000000000002';
+    env.WHATSAPP_PHONE_ID = '100000000000003';
+    env.WHATSAPP_API_TOKEN = '';
+    env.WHATSAPP_GRAPH_VERSION = '';
     env.COMPANY_INVITE_EMAIL_ENABLED = 'false';
     env.COMPANY_SUPPORT_EMAIL_ENABLED = 'false';
     env.COMPANY_CLAMD_PORT = '';

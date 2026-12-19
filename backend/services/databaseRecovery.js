@@ -45,13 +45,20 @@ async function catalog(db) {
     const indexes = [];
     for (const spec of await db.collection(name).indexes()) {
       if (spec.name === '_id_') continue;
-      if (Object.keys(spec).some(k => !['key', 'v', 'background', 'ns', 'name', 'unique', 'sparse'].includes(k)) ||
+      if (Object.keys(spec).some(k => !['key', 'v', 'background', 'ns', 'name', 'unique', 'sparse', 'expireAfterSeconds'].includes(k)) ||
           !Object.values(spec.key).every(direction => [1, -1].includes(direction))) {
         throw new Error('Unsupported index type or options');
       }
       const index = { key: spec.key, name: spec.name };
       if (spec.unique) index.unique = true;
       if (spec.sparse) index.sparse = true;
+      if (Object.hasOwn(spec, 'expireAfterSeconds')) {
+        const seconds = spec.expireAfterSeconds;
+        if (Object.keys(spec.key).length !== 1 || !Number.isSafeInteger(seconds) || seconds < 0 || seconds > 2147483647) {
+          throw new Error('Unsupported expiration index');
+        }
+        index.expireAfterSeconds = seconds;
+      }
       indexes.push(index);
     }
     indexes.sort((a, b) => a.name.localeCompare(b.name));
@@ -218,7 +225,6 @@ async function restoreRecords(source, db, totals) {
       await flush();
       if (count !== item.count) throw new Error('Archive count mismatch');
       const { name, indexes } = expected.at(-1);
-      if (indexes.length) await target.createIndexes(indexes);
       const digest = hash();
       let actual = 0;
       for await (const raw of documents(db, name)) {
@@ -239,6 +245,10 @@ async function restoreRecords(source, db, totals) {
     }
   }
   if (!complete || header.collections !== totals.collections) throw new Error('Incomplete archive');
+  // Verify all restored rows before enabling expiration on an older snapshot.
+  for (const { name, indexes } of expected) {
+    if (indexes.length) await db.collection(name).createIndexes(indexes);
+  }
   const actual = (await catalog(db)).map(({ name, indexes }) => ({ name, indexes }));
   if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error('Restored catalog does not match');
 }

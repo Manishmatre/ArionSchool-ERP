@@ -44,8 +44,9 @@ test('encrypted recovery restores data and indexes to a clean database and refus
       student: child, amount: Decimal128.fromString('101.50'), externalId: Long.fromString('987654321098765432')
     });
     const documents = source.collection('documents');
+    await documents.createIndex({ receivedAt: 1 }, { expireAfterSeconds: 2592000 });
     await documents.insertMany(Array.from({ length: 212 }, (_, i) => ({
-      student: child, seq: i, scan: randomBytes(6000)
+      student: child, receivedAt: new Date(), seq: i, scan: randomBytes(6000)
     })));
     await assert.rejects(run('schedule', { ...config, ARION_BACKUP_CRON: 'invalid' }), /schedule/);
     await assert.rejects(run('backup', { ...config, ARION_BACKUP_KEY: '' }), /key/);
@@ -73,6 +74,8 @@ test('encrypted recovery restores data and indexes to a clean database and refus
     assert.equal(restored.documents, saved.documents);
     assert.equal(restored.collections, 5);
     assert.equal(await destination.collection('empty').countDocuments(), 0);
+    const ttl = (await destination.collection('documents').indexes()).find(index => index.key.receivedAt === 1);
+    assert.equal(ttl.expireAfterSeconds, 2592000);
     const recovered = await destination.collection('students').findOne({ email });
     assert.equal(recovered.active, true);
     assert.equal(recovered.born.toISOString(), born.toISOString());

@@ -140,3 +140,7 @@ Use the status filter to review commissions. Decisions require the owner, confir
 ## Support automation
 
 In **Customer support**, set first response targets for new tickets. Under **Automatic escalation**, enable the rule, select an active agent, enter a delay from 0 to 1,440 minutes after the deadline and save. Email is optional. Use **Check overdue tickets** to run a check now. The worker processes up to 100 tickets each minute. Filter by **Escalated** to inspect the assignment, internal event and email status. If the destination has lost support access, choose a new agent. Confirm uncertain email attempts before retrying.
+
+## School communications v2.0.172
+
+Open School communications and check WhatsApp status. Registered parents must send START to a configured school line. A recent inbound conversation is also required. STOP or UNSUBSCRIBE opts out. Use Refresh status to inspect outcomes. Queued means waiting for processing, accepted means a provider request ID was received and delivered or read requires a signed receipt. Investigate unconfirmed items with the provider before resending. The meeting scheduler remains available independently.

@@ -255,3 +255,20 @@ Windows, Node 22.19.0, Chrome, MongoDB 7.0.24. Both production builds passed (co
 | ARION_BROWSER_TEST=1 node scripts/isolated-check.js --recovery | All tests and restored HTTP workflow | all171.log initially matched another inactive employee. Scoped the wait to the actual account, retained the DB assertion. all171b.log passed 132/132 in 212.04 s with no skips. Restored 124 collections, 1,230 documents and checked API login, campus, class, student and fee balance in 20.00 s including restore. |
 
 Company owners can set an escalation deadline, assignee and optional alert, run checks and review outcomes. The worker rechecks staff access. Production support and proposal files require a passing scan. Both web builds passed, 132/132 tests passed and recovery restored 124 collections. Live email and scanner verification remain blocked. Commercial acceptance stays at 2/18. Next, close unsigned WhatsApp callbacks and inaccurate dispatch counts.
+
+## School WhatsApp and meeting isolation v2.0.172
+
+Fixed a public callback that accepted unsigned text and returned a student reply, and dispatch paths that reported success without a provider. Removed the default verification secret. The callback now authenticates the raw body, business account and phone line and binds them to an active school. It acknowledges signed requests without personal content. Parent-initiated consent and contact windows are tied to the registered number and active links. School admins see real eligibility and recent states. Parent meeting creation, lists, teacher lookup and booking enforce school boundaries. Concurrent booking uses a conditional update.
+
+Live WhatsApp connection, queue handoff and status receipts are BLOCKED. No live token or controlled phone was used. The service currently supports one dedicated line and campus per deployment and +91 registered numbers only. The school workflow is separate from company-wide campaigns.
+
+### Verification of v2.0.172
+
+Windows, Node 22.19.0, Chrome, MongoDB 7.0.24. School build passed in 85 s and company in 11.57 s. No external delivery attempted.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| companyWhatsApp.test.js and sessionBrowser.test.js | Authenticated callbacks, accurate audience and unavailable controls | wa172.log passed 6/6. Verified signature tampering, wrong account and phone, cross-campus denial, concurrent duplicates, opt-out ties, stale contacts, fee and attendance data, all four unavailable actions and one winner for concurrent appointment requests. Chrome reported no errors. |
+| Full regression and recovery | Production browsers, backup and restored API | all172.log passed 137 tests but backup rejected the callback TTL index. Added explicit TTL handling after digest checks and a retention assertion in databaseRecovery.test.js. all172b.log passed 137/137 with no skips in 182.54 s. Restored 127 collections and 1,266 documents. Restored login, campus, class, student and fee balance passed through the API in 14.66 s including restore. |
+
+School WhatsApp now verifies signatures and school identity, honors registered parent consent, and distinguishes queued, accepted and delivered states. Meeting bookings enforce school scope and concurrency. Recovery preserves TTL settings. Both production builds passed. WhatsApp provider testing remains blocked. Commercial acceptance stays at 2/18. Next, scope in-app announcements and scheduled publication.

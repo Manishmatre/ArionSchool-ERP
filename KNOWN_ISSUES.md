@@ -79,3 +79,7 @@ Finance approval of the real commission policy and payroll payout remain open. A
 ## v2.0.171 • External support verification
 
 No local ClamAV daemon is configured and email alerts are off. Production attachment uploads and downloads are blocked without a clean verdict. No positive scan, detection or real email delivery is claimed. The scanner integration currently covers company help and sales attachments. Other school uploads require their own acceptance evidence.
+
+## Communications v2.0.172
+
+Only local inbound validation and unavailable-channel behavior have been verified. Real provider connection, delivery callbacks, timeout reconciliation, external retry policy, number migration and multi-school provider mapping remain open. Interrupted submissions become unconfirmed to avoid resending blindly. Legacy in-app notice visibility needs separate tenant enforcement. Company email, push, SMS and cross-channel campaigns remain open.

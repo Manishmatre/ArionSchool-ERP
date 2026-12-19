@@ -1,33 +1,5 @@
 const automationEngine = require('../services/automationEngine');
 
-const { getRequestCampusId: getTenantFranchise } = require('../utils/tenantAccess');
-
-exports.runAbsenteeTrigger = async (req, res, next) => {
-  try {
-    const franchiseId = getTenantFranchise(req);
-    const result = await automationEngine.triggerDailyAbsenteeAlerts(franchiseId);
-    res.status(200).json({ success: true, message: 'Absentee alert workflow executed', data: result });
-  } catch (error) {
-    next(error);
-  }
-};
-
-exports.runFeeReminderTrigger = async (req, res, next) => {
-  try {
-    const franchiseId = getTenantFranchise(req);
-    const result = await automationEngine.triggerFeeDueReminders(franchiseId);
-    res.status(200).json({ success: true, message: 'Fee reminder workflow executed', data: result });
-  } catch (error) {
-    next(error);
-  }
-};
-
-exports.runBirthdayTrigger = async (req, res, next) => {
-  try {
-    const franchiseId = getTenantFranchise(req);
-    const result = await automationEngine.triggerBirthdayGreetings(franchiseId);
-    res.status(200).json({ success: true, message: 'Birthday greeting workflow executed', data: result });
-  } catch (error) {
-    next(error);
-  }
-};
+exports.runAbsenteeTrigger = automationEngine.triggerDailyAbsenteeAlerts;
+exports.runFeeReminderTrigger = automationEngine.triggerFeeDueReminders;
+exports.runBirthdayTrigger = automationEngine.triggerBirthdayGreetings;

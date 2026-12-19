@@ -75,6 +75,10 @@ const strictLimiter = rateLimit({
 });
 
 const bodyLimit = getMaxUploadLimitString();
+// Reject oversized or malformed callback bodies without logging their contents.
+app.use('/api/communications/whatsapp-webhook', express.json({
+  limit: '1mb', verify: (req, res, buf) => { req.rawBody = buf; }
+}), (err, req, res, next) => res.sendStatus(err.status === 413 ? 413 : 400));
 app.use(express.json({
   limit: bodyLimit,
   verify: (req, res, buf) => {
@@ -471,9 +475,11 @@ if (isSocketEnabled()) {
 let stopReportWorker;
 let stopRenewals;
 let stopEscalations;
+let stopWhatsApp;
 const startServer = async () => {
   try {
     await connectDB();
+    stopWhatsApp = require('./services/whatsappService').start();
     stopEscalations = require('./services/companyEscalation').start();
     stopRenewals = require('./services/companyRenewals').start();
     stopReportWorker = require('./services/companyReportWorker').start();
@@ -507,6 +513,7 @@ const gracefulShutdown = (signal) => {
   console.log(`${signal} received — closing server`);
   stopReportWorker?.();
   stopEscalations?.();
+  stopWhatsApp?.();
   stopRenewals?.();
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(1), 10000).unref();

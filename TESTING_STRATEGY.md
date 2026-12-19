@@ -260,3 +260,12 @@ Windows, Node 22.19.0, Chrome, MongoDB 7.0.24. Both production builds passed (co
 | companyEscalation.test.js and sessionBrowser.test.js | One escalation, revoked assignee excluded, no private details at school | Pass including owner edits, disabled email, reload and internal history. The initial browser run found a missing icon. Restored the existing brand icon and reran supportUI171b.log successfully. |
 | isolated-check.js --require-scan scripts/check-company-file-policy.js | Scanner offline, upload and download blocked | files171.log passed 1/1 including no stored records. No running ClamAV or mail provider exercised. |
 | ARION_BROWSER_TEST=1 node scripts/isolated-check.js --recovery | All tests and restored HTTP workflow | all171.log initially matched another inactive employee. Scoped the wait to the actual account, retained the DB assertion. all171b.log passed 132/132 in 212.04 s with no skips. Restored 124 collections, 1,230 documents and checked API login, campus, class, student and fee balance in 20.00 s including restore. |
+
+## 19 December 2026 • Signed WhatsApp intake and school communication controls v2.0.172
+
+Windows, Node 22.19.0, Chrome, MongoDB 7.0.24. School build passed in 85 s and company in 11.57 s. No external delivery attempted.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| companyWhatsApp.test.js and sessionBrowser.test.js | Authenticated callbacks, accurate audience and unavailable controls | wa172.log passed 6/6. Verified signature tampering, wrong account and phone, cross-campus denial, concurrent duplicates, opt-out ties, stale contacts, fee and attendance data, all four unavailable actions and one winner for concurrent appointment requests. Chrome reported no errors. |
+| Full regression and recovery | Production browsers, backup and restored API | all172.log passed 137 tests but backup rejected the callback TTL index. Added explicit TTL handling after digest checks and a retention assertion in databaseRecovery.test.js. all172b.log passed 137/137 with no skips in 182.54 s. Restored 127 collections and 1,266 documents. Restored login, campus, class, student and fee balance passed through the API in 14.66 s including restore. |

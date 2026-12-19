@@ -142,3 +142,7 @@ Under /api/platform-admin/sales, GET /performance accepts month, employee, statu
 ## v2.0.171 • First response escalations
 
 The /api/platform-admin/support owner routes are PUT /escalations/rule with enabled, afterMinutes, agent, email and revision, POST /escalations/check and POST /escalations/:id/resend. GET /options exposes settings only to the owner. Support staff can filter escalated tickets in their own scope. Customer responses omit internal events, assignee, alert and rule. Required scanner errors return 503 and scanner rejection returns 422.
+
+## Communications v2.0.172
+
+GET and POST /api/communications/whatsapp-webhook require the configured challenge or signature respectively. The POST body must use a matching business account and phone ID. GET /api/communications/whatsapp-status exposes per-school readiness, current eligible count and 12 recent outcomes without contact details. POST /api/communications/broadcast and /api/automation/trigger-{absentee,fee-reminders,birthdays} queue eligible recipients or reject the request, returning 503 when configuration is missing. HTTP 202 means queued only. GET /api/communications/ptm-teachers returns only active staff identifiers and names. Meeting reads, creation and booking check scope and booking rejects conflicts.

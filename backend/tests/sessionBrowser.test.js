@@ -262,6 +262,15 @@ test('production school app verifies session recovery, academics, enrollment and
     const instructor = await User.findOne({ email: 'mathbrowser@example.org', franchise: campus.id });
     assert.equal(instructor.role, 'teacher');
     assert.ok(await require('../models/Staff').exists({ user: instructor._id, franchise: campus.id }));
+    await page.goto(base + '/school/communications');
+    await page.getByText('WhatsApp sending is not configured for this school').waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Queue WhatsApp notice' }).isDisabled(), true);
+    await page.getByRole('button', { name: 'Refresh status' }).click();
+    await page.getByText('WhatsApp sending is not configured for this school').waitFor();
+    await page.getByText('Parent reminders', { exact: true }).click();
+    for (const name of ['Run Absentee Scanner', 'Run Fee Reminder Job', 'Run Birthday Dispatcher']) {
+      assert.equal(await page.getByRole('button', { name }).isDisabled(), true);
+    }
     await page.goto(base + '/school/profile');
     await page.getByRole('button', { name: 'Change password', exact: true }).click();
     await page.getByPlaceholder('Enter your current password').fill(password);
