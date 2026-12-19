@@ -59,3 +59,7 @@ Renewal requests and reminders work inside the applications. Scheduled debits, m
 ## v2.0.166 • Provider acceptance
 
 The local request ledger supports paid company gateway orders. Real merchant authorization, capture, refund submission, processed notification and reconciliation remain BLOCKED. External refunds without matching receipts, additional captures, unresolved orders and discrepancies require merchant review. A missing provider response keeps the reservation open. Existing gross revenue reports include original receipts. No amount is automatically deducted from the historical invoice and no tax credit is inferred.
+
+## v2.0.167 • Company finance boundaries
+
+The INR cash book is based on recorded payments, expenses and refund confirmations. Processor acceptance, settlement statements, external corrections, credit notes and GST treatment still require separate implementation or evidence. Confirm finance policy and tax identity before financial release.

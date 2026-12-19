@@ -201,3 +201,15 @@ Windows, Node 22.19.0, MongoDB 7.0.24 and Chrome. School production build passed
 | check:company-sandbox | No access attempt with missing configuration | BLOCKED as expected. Four merchant settings and the staging API origin are absent |
 
 An initial duplicate variable in the extended test was corrected before the focused rerun and full regression. Local logs include refund166b.log, refundUI166build.log, school166.log, refundUI166.log and all166.log. External payment and refund outcomes remain unverified.
+
+## 19 December 2026 • Company expenses and cash book v2.0.167
+
+Windows, Node 22.19.0, MongoDB 7.0.24 and Chrome. The school build took 54.59 s and the company build took 13.69 s. The isolated suite passed 109/109 tests in 175.57 s without skips. A fresh restore verified 115 collections, 968 documents and a working API in 18.84 s.
+
+| Check | Expected | Observed |
+|---|---|---|
+| companyFinance.test.js | Prevent role violations, concurrent double posting, impossible dates and stale edits | Passed. One post succeeded, one conflicted. School and read-only writes were blocked. Posted records rejected edits |
+| Cash book | Preserve the original date and later reversal. Export every matching row and escape formula prefixes | Passed. Separate days showed −5001 and +5001 paise. Net after a manual posting was 23321 paise. The 21-row case exported all rows from page two |
+| sessionBrowser.test.js | Create, edit, post, reload, search, filter, download CSV, reverse and discard another draft | Passed. The saved 5249 paise appeared in the export. A full reversal returned the isolated total to zero. MongoDB retained the four recorded actions. Browser error lists were empty |
+
+Local logs include expenses167.log, school167.log, cashUI167build.log, cashUI167.log and all167.log. No bank or provider was contacted.

@@ -112,3 +112,9 @@ Use **Billing & Invoices** and open the renewals queue. Run the check to refresh
 Go to **Billing & Invoices → Payment orders → Review refunds**. Check the school, invoice and available balance. Enter a rupee amount and reason to reserve it. In **Refunds**, filter requests and open **Request history**. Withdraw a request while it awaits approval. Finance staff cannot submit it to the processor.
 
 With a configured test merchant the owner can confirm **Submit test refund**. Check the merchant receipt and status after a timeout. **Check refund status** searches by the same receipt if the provider ID has yet to arrive. Retry only the same request after checking the merchant dashboard. Keep unexpected captures and amount differences for manual review. The original subscription and paid invoice stay in the ledger.
+
+## Company finance
+
+Open **Company finance → Expenses** and choose **New expense**. Use the original payment reference, date, amount and payee. Select the category and method, describe the business purpose and save a draft. Edit or discard a draft from the row. Post only after checking the payment. A posted entry is locked. The owner can reverse it with an explanation. Review **Expense history** for prior values.
+
+In **Cash book**, choose dates in IST and apply them. Filter by entry type or search for the school, payee, reference, description or category. The totals include all matching pages. **Export cash book** downloads the same selection with separate inflow and outflow columns. Use **Billing & Invoices** for the original payment and refund records.

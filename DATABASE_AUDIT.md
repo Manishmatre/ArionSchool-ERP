@@ -87,3 +87,7 @@ The subscription, trial or renewal kind and end timestamp identify each queue re
 ## v2.0.166 • CompanyRefund and CompanyRefundDelivery
 
 A unique request ID, a unique sparse provider ID, payment and invoice links, integer amount and status history keep refunds separate from existing payments. The order version serializes reservations without changing its business timestamp. Delivery IDs protect signed notifications against replay. In-flight requests retain the balance until a confirmed outcome. No historical invoice migration is required.
+
+## v2.0.167 • CompanyExpense
+
+Company expenses have a globally unique normalized payment reference, paid date, integer paise amount, category, payment method, vendor and purpose. Status, payment date and correction date support reporting. Version checks preserve concurrent edits. Draft changes keep prior values and an actor history. Discarded drafts and reversed postings remain available for audit. Existing school expenses and invoices are untouched.

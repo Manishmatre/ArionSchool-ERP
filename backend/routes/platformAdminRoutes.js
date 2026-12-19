@@ -79,6 +79,7 @@ router.post('/orders/:order/refunds', permit('finance.write'), refunds.create);
 router.post('/refunds/:id/withdraw', permit('finance.write'), refunds.withdraw);
 router.post('/refunds/:id/reconcile', permit('finance.write'), refunds.reconcile);
 router.post('/refunds/:id/submit', authorize('super_admin'), refunds.submit);
+router.use('/finance', require('./companyFinance'));
 router.get('/orders', permit('finance'), gateway.list);
 router.post('/orders/:id/reconcile', permit('finance.write'), gateway.reconcile);
 router.post('/subscriptions/:schoolId/orders', permit('finance.write'), gateway.create);

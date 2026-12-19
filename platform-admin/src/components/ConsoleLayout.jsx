@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
-  FiGrid, FiActivity, FiLifeBuoy, FiBriefcase, FiBarChart2, FiLayers, FiPackage, FiCreditCard, FiInbox, FiGlobe,
+  FiBookOpen, FiGrid, FiActivity, FiLifeBuoy, FiBriefcase, FiBarChart2, FiLayers, FiPackage, FiCreditCard, FiInbox, FiGlobe,
   FiUsers, FiSettings, FiShield, FiLogOut, FiMenu, FiX, FiExternalLink
 } from 'react-icons/fi';
 import { useAuth, accessible } from '../context/AuthContext';
@@ -12,6 +12,7 @@ const NAV_ITEMS = [
   { to: '/schools', label: 'Schools & Tenants', icon: FiLayers },
   { to: '/plans', label: 'Subscription Plans', icon: FiPackage },
   { to: '/billing', label: 'Billing & Invoices', icon: FiCreditCard },
+  { to: '/finance', label: 'Company finance', icon: FiBookOpen },
   { to: '/leads', label: 'School Onboarding Leads', icon: FiInbox },
   { to: '/domains', label: 'Subdomains & DNS', icon: FiGlobe },
   { to: '/sales', label: 'Sales pipeline', icon: FiBriefcase },

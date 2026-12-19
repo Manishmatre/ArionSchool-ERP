@@ -122,3 +122,7 @@ GET /api/platform-admin/renewals supports status, school and page under finance 
 ## v2.0.166 • Company refund ledger
 
 The /api/platform-admin routes include GET /refunds for finance readers with optional order, school, status and page, POST /orders/:order/refunds for finance writers with requestId, invoice, amountPaise and reason, and POST /refunds/:id/withdraw or /reconcile for finance writers. POST /refunds/:id/submit requires the super administrator, exact invoice and amount and dedicated sandbox configuration. The signed /public/company-payments handler accepts refund.created, refund.processed and refund.failed. Requests without a local receipt are ignored. Secrets and internal merchant IDs are omitted from responses.
+
+## v2.0.167 • Company finance
+
+Under /api/platform-admin/finance, GET /expenses accepts search, category, status and page. POST /expenses saves a draft. PATCH and DELETE /expenses/:id edit or discard the draft. POST /expenses/:id/post confirms the expense. POST /expenses/:id/reverse requires a reason and owner authorization. Updates require the current numeric version. Repeated references and stale writes return 409. GET /cashbook accepts from, to, type, page and search. Use format=csv to stream all matching rows. Read access requires finance. All writes require finance.write.

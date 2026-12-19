@@ -156,3 +156,23 @@ Windows, Node 22.19.0, MongoDB 7.0.24 and Chrome. School production build passed
 An initial duplicate variable in the extended test was corrected before the focused rerun and full regression. Local logs include refund166b.log, refundUI166build.log, school166.log, refundUI166.log and all166.log. External payment and refund outcomes remain unverified.
 
 Local request, withdrawal, history, access and signed failure handling passed. Both web builds and 106/106 tests passed with no skips. Recovery verified 114 collections. Live merchant acceptance is BLOCKED and production refund submission is disabled. Next implement company expenses and a cash book with exports. Commercial acceptance remains 2/18.
+
+## Company cash book and expenses v2.0.167
+
+The company Finance page uses the existing finance permissions. Drafts retain prior values and can be discarded. Posting locks a recorded payment. Only an owner can reverse a posted expense with a reason. The correction appears on the day it is recorded. A previously posted expense stays on its original payment date.
+
+The INR cash book combines paid invoices, processed refund records, posted expenses and reversals. The original billing ledger stays unchanged. The cash book uses India calendar dates, excludes waived and unpaid invoices, separates inflows and outflows and exports the whole matching period. Its net is collections minus processed refunds and posted expenses plus expense corrections. It does not confirm bank settlement or calculate tax.
+
+### Verification of v2.0.167
+
+Windows, Node 22.19.0, MongoDB 7.0.24 and Chrome. The school build took 54.59 s and the company build took 13.69 s. The isolated suite passed 109/109 tests in 175.57 s without skips. A fresh restore verified 115 collections, 968 documents and a working API in 18.84 s.
+
+| Check | Expected | Observed |
+|---|---|---|
+| companyFinance.test.js | Prevent role violations, concurrent double posting, impossible dates and stale edits | Passed. One post succeeded, one conflicted. School and read-only writes were blocked. Posted records rejected edits |
+| Cash book | Preserve the original date and later reversal. Export every matching row and escape formula prefixes | Passed. Separate days showed −5001 and +5001 paise. Net after a manual posting was 23321 paise. The 21-row case exported all rows from page two |
+| sessionBrowser.test.js | Create, edit, post, reload, search, filter, download CSV, reverse and discard another draft | Passed. The saved 5249 paise appeared in the export. A full reversal returned the isolated total to zero. MongoDB retained the four recorded actions. Browser error lists were empty |
+
+Local logs include expenses167.log, school167.log, cashUI167build.log, cashUI167.log and all167.log. No bank or provider was contacted.
+
+Expense drafts, posting, audit history, owner corrections, cash book and CSV passed locally. Both clients built and 109/109 tests passed without skips. Restore verified 115 collections. Merchant and bank verification remain open. Next implement opt-in tax settings and credit notes. Commercial acceptance remains 2/18.

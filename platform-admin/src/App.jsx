@@ -6,6 +6,7 @@ import DashboardPage from './pages/DashboardPage';
 import SchoolProfilePage from './pages/SchoolProfilePage';
 import SchoolsPage from './pages/SchoolsPage';
 import PlansPage from './pages/PlansPage';
+import FinancePage from './pages/FinancePage';
 import BillingPage from './pages/BillingPage';
 import LeadsPage from './pages/LeadsPage';
 import DomainsPage from './pages/DomainsPage';
@@ -19,7 +20,7 @@ import HealthPage from './pages/HealthPage';
 import SalesPage from './pages/SalesPage';
 
 const pages = {
-  '/': DashboardPage, '/schools': SchoolsPage, '/schools/:id': SchoolProfilePage, '/plans': PlansPage, '/billing': BillingPage,
+  '/': DashboardPage, '/schools': SchoolsPage, '/schools/:id': SchoolProfilePage, '/plans': PlansPage, '/billing': BillingPage, '/finance': FinancePage,
   '/leads': LeadsPage, '/domains': DomainsPage, '/users': UsersPage, '/audit': AuditPage,
   '/settings': SettingsPage, '/reports': ReportsPage, '/support': SupportPage,
   '/team': TeamPage, '/sales': SalesPage, '/health': HealthPage
