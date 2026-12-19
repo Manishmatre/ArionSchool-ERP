@@ -95,3 +95,7 @@ The configured Cloudinary API answered a read-only ping. No storage workflow was
 ## Monitoring v2.0.175
 
 The operational view is local to the ERP and requires its API and database to be available. Independent uptime and outage alerts, external paging and load acceptance remain open. A successful worker check does not imply a delivered message or a settled invoice.
+
+## Company settings v2.0.176
+
+Google sign-up enforcement shares the registration check but needs a live OAuth acceptance test. Company timezone and invoice currency remain fixed at Asia/Kolkata and INR. The maintenance option is advisory. Verify DNS and certificates separately before changing deployment origins. The dedicated company payment preflight still exits 2 with four missing merchant inputs and no staging HTTPS origin.

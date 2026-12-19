@@ -24,6 +24,7 @@ const mode = process.env.COMPANY_RAZORPAY_MODE || 'test';
 const webhookReady = !!(account && webhookKey && webhookKey !== process.env.RAZORPAY_WEBHOOK_SECRET);
 const configured = !!(webhookReady && keyId && secret && ['test','live'].includes(mode) &&
   keyId.startsWith('rzp_' + mode + '_') && keyId !== process.env.RAZORPAY_KEY_ID && secret !== process.env.RAZORPAY_KEY_SECRET);
+exports.displayMode = configured ? (mode === 'test' ? 'Test mode' : 'Live mode') : 'Not configured';
 function client() {
   if (!configured) unavailable(503, 'Company payment gateway is not configured.');
   return new Razorpay({ key_id: keyId, key_secret: secret });

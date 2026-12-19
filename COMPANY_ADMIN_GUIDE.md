@@ -160,3 +160,9 @@ Open Integrations as company owner. Search by service or filter by configuration
 Open System health to review the most recent database measurements and worker checks. Queue counts show pending records, including future scheduled notices. Errors show records in the listed problem states updated within 24 hours. Unknown means no sample has been recorded. Stale means the last sample is over five minutes old, or 32 minutes for the renewal worker. Disabled indicates an unconfigured WhatsApp channel. Worker samples refresh every minute. Open a worker's details for previous checks and its related workspace. Retry only after checking the prior outcome.
 
 Owners can open a warning or critical incident with a short note. Acknowledge it before resolving it. Record verification in the resolution note and use the status filter to find it later. Omit credentials and student details. Incident closure records operator action independently of worker state.
+
+## Company configuration v2.0.176
+
+Open System & Broadcasts to edit public product and support details, school registration and the maintenance advisory. Save company settings, then check Recent settings changes. A stale revision requires reloading before making another change. Reload settings replaces edits on screen. The advisory appears in the school web app within a minute and leaves access available. Disabling public registration closes new student and parent sign-up, including first-time Google sign-up. Existing accounts can continue signing in.
+
+New subscription plans start with the default trial days and can override that value. Use zero for no trial. Gateway mode, currency and reporting time zone show the active rules. Change gateway credentials through authorized server configuration. Hostname edits do not update DNS or certificates.

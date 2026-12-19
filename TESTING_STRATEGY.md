@@ -300,3 +300,13 @@ Windows, Node 22.19.0, Chrome, MongoDB 7.0.24. Company build passed in 11.73 s a
 | companyIntegrationChecks.test.js | Current worker samples, no leak of owner notes, guarded transitions and retained timeline | opsHttp175.log passed 2/2 including duplicate transition rejection, inactive WhatsApp and active worker checks. |
 | companyNoticeBrowser.test.js | Read current report worker state, create, acknowledge, resolve, reload and filter | opsUI175.log passed 3/3 with no browser errors. |
 | Full isolated regression and recovery | All tests and restored API | all175.log passed 146/146 in 224.39 s with no skips and no reported browser errors. Restored 130 collections and 1,383 documents. Restored login, campus, class, student and fee balance passed through HTTP in 22.59 s including restore. |
+
+## 19 December 2026 • Company settings and registration enforcement v2.0.176
+
+Windows, Node 22.19.0, Chrome and MongoDB 7.0.24. Production builds completed for platform-admin (14.89 s), frontend (70 s), landing (6.71 s) and website (7.62 s and service worker generation). The Vite chunk-size and Browserslist notices and Node util._extend deprecation remain advisory.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| companyNoticeBrowser.test.js | Save, reload, revision conflict, invalid fields, server gateway guard, public response, trial inheritance, advisory, disable and re-enable public signup | Initial settings176.log caught the password signup returning 201 after closure. Added the missing registration check. The full suite confirmed 403 with no created user, registration at 201 after reopening and retention of the 17-day plan trial after reverting defaults. Google OAuth remains an external check. |
+| npm run check:company-sandbox | Stop on missing credentials | preflight176.log exited 2, four merchant inputs and public staging origin missing. No merchant request was made. |
+| ARION_BROWSER_TEST=1 node scripts/isolated-check.js --recovery | Passing regression, production Chrome and restored API | all176.log passed 147/147, skipped 0 in 253.39 s. The local restore rebuilt 131 collections and 1,398 documents. Login, school, class, student and fee balance were verified in 20.40 s including restore. |

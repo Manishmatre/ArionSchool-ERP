@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import usePlatformSettings from '../hooks/usePlatformSettings';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'react-toastify';
@@ -20,6 +21,7 @@ const Register = () => {
   const [errors, setErrors] = useState({});
   const { register } = useAuth();
   const navigate = useNavigate();
+  const settings = usePlatformSettings();
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -57,6 +59,16 @@ const Register = () => {
       setLoading(false);
     }
   };
+
+  if (settings?.allowSelfRegistration === false) {
+    return (
+      <main className="max-w-lg mx-auto px-6 py-16 space-y-4">
+        <h1 className="text-xl font-bold">Public registration is closed</h1>
+        <p>Contact your school administrator or {settings.supportEmail} to request access.</p>
+        <Link className="text-sm font-semibold underline" to="/login">Return to sign in</Link>
+      </main>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary-600 to-indigo-800 flex items-center justify-center p-4">

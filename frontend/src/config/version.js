@@ -1,6 +1,6 @@
 // Arion School Web Platform Version
 // Auto-synced across all panels and navigation bars
-export const APP_VERSION = '2.0.175';
+export const APP_VERSION = '2.0.176';
 export const APP_NAME = 'Arion School';
 export const APP_FULL_TITLE = 'Arion School';
 export const APP_RELEASE_DATE = 'Dec 2026';

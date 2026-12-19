@@ -13,9 +13,7 @@ const User = require('../models/User');
 const notices = require('./notificationController');
 const LoginActivity = require('../models/LoginActivity');
 const AiUsageLog = require('../models/AiUsageLog');
-const pkg = require('../package.json');
-
-const APP_VERSION = pkg.version;
+const settings = require('../services/companySettings');
 
 const RESERVED_SUBDOMAINS = new Set([
   'www', 'app', 'admin', 'api', 'console', 'platform', 'mail', 'smtp',
@@ -37,7 +35,7 @@ exports.checkSubdomainAvailability = async (req, res, next) => {
     const clean = sanitizeSubdomain(req.params.subdomain);
     const config = await PlatformConfig.findOne({ singletonKey: 'GLOBAL_PLATFORM_CONFIG' }).select('primaryDomain').lean();
     const configuredDomain = config?.primaryDomain || 'seseducare.com';
-    const primaryDomain = configuredDomain === 'arionschool.com' ? 'seseducare.com' : configuredDomain;
+    const primaryDomain = configuredDomain;
     if (!clean || clean.length < 3) {
       return res.status(400).json({
         success: false,
@@ -70,30 +68,7 @@ exports.checkSubdomainAvailability = async (req, res, next) => {
 
 // @desc    Get public school platform and domain config
 // @route   GET /api/platform-admin/public/config
-exports.getPublicPlatformConfig = async (req, res, next) => {
-  try {
-    let config = await PlatformConfig.findOne({ singletonKey: 'GLOBAL_PLATFORM_CONFIG' });
-    if (!config) {
-      config = await PlatformConfig.create({ singletonKey: 'GLOBAL_PLATFORM_CONFIG' });
-    }
-    res.status(200).json({
-      success: true,
-      data: {
-        productName: config.productName === 'Arion School' ? 'Arion School' : config.productName,
-        companyName: config.companyName === 'ArionexTech' ? 'STARTOLOGY EDUCARE SERVICES PRIVATE LIMITED' : config.companyName,
-        primaryDomain: config.primaryDomain === 'arionschool.com' ? 'seseducare.com' : config.primaryDomain,
-        appDomain: config.appDomain === 'app.arionschool.com' ? 'myapp.seseducare.com' : config.appDomain,
-        maintenanceMode: config.maintenanceMode,
-        maintenanceMessage: config.maintenanceMessage,
-        supportEmail: config.supportEmail,
-        supportPhone: config.supportPhone,
-        version: APP_VERSION
-      }
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+exports.getPublicPlatformConfig = settings.publicView;
 
 // @desc    Submit a school demo request from the public school ERP site
 // @route   POST /api/platform-admin/public/leads
@@ -478,7 +453,7 @@ exports.getPlans = async (req, res, next) => {
       activeTenants: countMap[p._id.toString()] || 0
     }));
 
-    res.status(200).json({ success: true, count: enriched.length, data: enriched, modules: require("../services/schoolAccess").moduleKeys });
+    res.status(200).json({ success: true, count: enriched.length, data: enriched, defaultTrialDays: await settings.trialDays(), modules: require("../services/schoolAccess").moduleKeys });
   } catch (error) {
     next(error);
   }
@@ -732,40 +707,8 @@ exports.getBroadcasts = notices.getBroadcasts;
 exports.broadcastAnnouncement = notices.broadcastAnnouncement;
 exports.deleteBroadcast = notices.deleteBroadcast;
 
-exports.getPlatformConfig = async (req, res, next) => {
-  try {
-    let config = await PlatformConfig.findOne({ singletonKey: 'GLOBAL_PLATFORM_CONFIG' });
-    if (!config) {
-      config = await PlatformConfig.create({ singletonKey: 'GLOBAL_PLATFORM_CONFIG' });
-    }
-    const data = config.toObject();
-    if (data.productName === 'Arion School') data.productName = 'Arion School';
-    if (data.companyName === 'ArionexTech') data.companyName = 'STARTOLOGY EDUCARE SERVICES PRIVATE LIMITED';
-    if (data.primaryDomain === 'arionschool.com') data.primaryDomain = 'seseducare.com';
-    if (data.appDomain === 'app.arionschool.com') data.appDomain = 'myapp.seseducare.com';
-    if (data.adminConsoleDomain === 'admin.arionschool.com') data.adminConsoleDomain = 'admin.seseducare.com';
-    if (data.supportEmail === 'support@arionschool.com') data.supportEmail = 'seseducare@gmail.com';
-    if (String(data.maintenanceMessage || '').includes('Arion School')) {
-      data.maintenanceMessage = 'Arion School School ERP is undergoing scheduled maintenance. Please check back soon.';
-    }
-    res.status(200).json({ success: true, data });
-  } catch (error) {
-    next(error);
-  }
-};
-
-exports.updatePlatformConfig = async (req, res, next) => {
-  try {
-    const config = await PlatformConfig.findOneAndUpdate(
-      { singletonKey: 'GLOBAL_PLATFORM_CONFIG' },
-      { ...req.body, updatedBy: req.user._id },
-      { new: true, upsert: true, runValidators: true }
-    );
-    res.status(200).json({ success: true, message: 'Platform configuration saved', data: config });
-  } catch (error) {
-    next(error);
-  }
-};
+exports.getPlatformConfig = settings.read;
+exports.updatePlatformConfig = settings.save;
 
 // ============================================================
 // 9. AUDIT LOGS & AI CONSUMPTION TELEMETRY

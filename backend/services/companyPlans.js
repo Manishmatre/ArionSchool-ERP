@@ -42,7 +42,9 @@ function validate(body) {
 }
 
 exports.createPlan = wrap(async (req, res) => {
-  const plan = await Plan.create(validate(req.body));
+  const data = validate(req.body);
+  if (data.trialDays === undefined) data.trialDays = await require('./companySettings').trialDays();
+  const plan = await Plan.create(data);
   res.status(201).json({ success: true, data: plan });
 });
 exports.updatePlan = wrap(async (req, res) => {

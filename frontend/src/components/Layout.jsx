@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import usePlatformSettings from '../hooks/usePlatformSettings';
 import Navbar from './Navbar';
 import Sidebar from './Sidebar';
 import SectionNavTabs from './SectionNavTabs';
@@ -8,6 +9,7 @@ import HeaderPortalContext from '../context/HeaderPortalContext';
 
 const Layout = ({ children, title, breadcrumbs, actions }) => {
   const { user } = useAuth();
+  const settings = usePlatformSettings();
   const [headerPortalEl, setHeaderPortalEl] = useState(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => {
     if (typeof window === 'undefined') return true;
@@ -66,6 +68,11 @@ const Layout = ({ children, title, breadcrumbs, actions }) => {
           pageBreadcrumbs={breadcrumbs}
         />
 
+        {settings?.maintenanceMode && (
+          <aside role="status" className="bg-amber-50 px-5 py-2 text-sm text-amber-950 border-b border-amber-200 break-words">
+            {settings.maintenanceMessage}
+          </aside>
+        )}
         {/* Horizontal Sub-Navigation Tab Strip */}
         <SectionNavTabs extraActions={actions} portalRef={setHeaderPortalEl} />
 

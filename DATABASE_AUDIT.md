@@ -125,3 +125,7 @@ CompanyIntegrationCheck stores provider, actor, start time, elapsed milliseconds
 ## Worker history v2.0.175
 
 CompanyWorkerRun records the worker name, start and end, duration and outcome. A seven-day TTL bounds retention. Worker failures are sampled without persisting raw error strings. CompanyIncident stores the affected worker, title, severity and ordered notes with actor and timestamp. A status and update time index supports the owner-only paginated list. Closure retains history.
+
+## Company configuration v2.0.176
+
+PlatformConfig gains revision, defaulting to zero for existing configurations. CompanySettingsRevision stores a unique revision number, actor, timestamp, changed field names and approved non-secret before and after values. The singleton and revision are written together on a MongoDB replica set. Reads have no initialization side effect. Existing plans and subscriptions are unchanged.

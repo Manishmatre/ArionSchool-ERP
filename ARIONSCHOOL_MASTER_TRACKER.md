@@ -1,5 +1,9 @@
 # ARIONSCHOOL ERP — Master Development Tracker
 
+## 19 December 2026 • Company settings and registration enforcement v2.0.176
+
+Company settings persist with validation, stale-write protection and audit history. The school web app displays the advisory, public signup checks the policy, and new plans pick up the default trial period. The payment status reflects actual server configuration. All four web production builds passed. Hold release at 2/18. First external priority is the dedicated company Razorpay sandbox lifecycle including provider-confirmed refund and reconciliation. Regression passed 147/147 with no skips. Restored 131 collections and verified the API. [Execution record](COMMERCIAL_EXECUTION.md) · [Company tracker](COMPANY_PORTAL_TRACKER.md)
+
 ## 19 December 2026 • Worker monitoring and incident resolution v2.0.175
 
 System health shows five workers, queue counts, 24-hour errors and recent history. Owners can log, acknowledge and resolve incidents. Health readers have aggregate access only. Both production builds and 146/146 tests passed. Recovery restored 130 collections. External monitoring and paging remain open. Commercial acceptance stays at 2/18. Next, connect company settings to their actual workflows. [Execution record](COMMERCIAL_EXECUTION.md) · [Company tracker](COMPANY_PORTAL_TRACKER.md)
@@ -120,7 +124,7 @@ See [the verification log](TESTING_STRATEGY.md#foundation-20149) and [release re
 
 **Company:** ArionexTech  
 **Product:** ArionSchool ERP / School Operating System / Multi-Tenant SaaS  
-**Last Updated:** 19 December 2026 | Version: v2.0.175
+**Last Updated:** 19 December 2026 | Version: v2.0.176
 **Integrity Rule:** No feature marked `VERIFIED` or `PRODUCTION_READY` without automated test + real UI/API/DB execution evidence.
 
 ---
@@ -208,4 +212,4 @@ See [the verification log](TESTING_STRATEGY.md#foundation-20149) and [release re
 - **Frontend Production Build:** Built cleanly with Vite (1590 modules, `dist/` generated with 0 errors)
 - **Mobile Multi-Role Suite:** 19 modules verified with balanced architecture, full parent/teacher/admin views
 - **Campus Operations Fixes:** Flattened RBAC middleware, fixed PageHeader button rendering and empty states, updated Hostel/Transport/Inventory/Clinic/Maintenance suites for `school_admin`, `principal`, and `school_owner`.
-- **Current Version:** Web Platform `v2.0.175` • Mobile Application `v1.0.53 (build 54)`
+- **Current Version:** Web Platform `v2.0.176` • Mobile Application `v1.0.53 (build 54)`

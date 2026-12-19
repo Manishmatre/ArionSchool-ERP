@@ -158,3 +158,7 @@ Owner-only GET /api/platform-admin/integrations returns server configuration iss
 ## Company operations v2.0.175
 
 GET /api/platform-admin/operations requires health access. It returns aggregate counts and at most ten sample times per worker. Owner-only GET and POST /api/platform-admin/operations/incidents list and open incidents. GET supports page and status filters. PATCH /api/platform-admin/operations/incidents/:id acknowledges an open record or resolves an acknowledged record. Duplicate or out-of-order attempts return 409.
+
+## Company configuration v2.0.176
+
+Owner GET /api/platform-admin/config returns editable values and revision, recent change metadata and actual gateway mode. PUT accepts the same editable values and current revision. No gateway, AI or credential fields can be saved through this route. Public GET /api/platform-admin/public/config returns contact and product details, primary and app domains, advisory status and current message, public registration policy and web version. GET /api/platform-admin/plans includes defaultTrialDays. POST uses that value when omitted. POST /api/auth/register and first-time Google sign-up enforce the public registration switch.

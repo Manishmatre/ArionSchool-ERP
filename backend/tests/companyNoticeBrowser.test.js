@@ -187,5 +187,54 @@ test('company announcement reaches a real school inbox, respects preference and 
       const row = await mongoose.connection.db.collection('companyincidents').findOne({ title: 'Chrome operator drill' });
       assert.deepEqual(row.events.map(event => event.action), ['open','acknowledged','resolved']);
     });
+    await t.test('owner settings persist, prevent stale edits and govern trials and registration', async () => {
+      const access = require('jsonwebtoken').sign({ id: owner.id }, process.env.JWT_SECRET, { expiresIn: '2m' });
+      const request = async (path, code, body, method = 'GET', authorized = true) => {
+        const response = await fetch(target + '/api' + path, { method,
+          body: body && JSON.stringify(body), headers: { 'Content-Type': 'application/json',
+            ...(authorized ? { Authorization: 'Bearer ' + access } : {}) } });
+        const value = await response.json();
+        assert.equal(response.status, code, path + ' ' + value.message);
+        return value;
+      };
+      const configPath = '/platform-admin/config';
+      const plans = '/platform-admin/plans';
+      const original = (await request(configPath, 200)).data;
+      await request(configPath, 400, { ...original, razorpayMode: 'live' }, 'PUT');
+      await request(configPath, 400, { ...original, defaultTrialDays: -5 }, 'PUT');
+      await request(configPath, 400, { ...original, appDomain: 'https://example.org/login' }, 'PUT');
+      await request(configPath, 400, { ...original, supportEmail: 'a@' }, 'PUT');
+      await page.goto(url + '/settings');
+      const settings = page.getByRole('region', { name: 'Company configuration' });
+      await settings.getByLabel('Default trial days').fill('17');
+      await settings.getByLabel('Allow public student and parent registration').uncheck();
+      await settings.getByLabel('Show a maintenance advisory in the school app').check();
+      await settings.getByLabel('Maintenance message').fill('Scheduled maintenance check 176');
+      await settings.getByRole('button', { name: 'Save company settings' }).click();
+      await settings.getByText('Revision ' + (original.revision + 1), { exact: true }).waitFor();
+      await page.reload();
+      assert.equal(await settings.getByLabel('Default trial days').inputValue(), '17');
+      await request(configPath, 409, { ...original, defaultTrialDays: 18 }, 'PUT');
+      const publicView = (await request('/platform-admin/public/config', 200, null, 'GET', false)).data;
+      assert.equal(publicView.adminConsoleDomain, undefined);
+      assert.equal(publicView.allowSelfRegistration, false);
+      assert.equal(publicView.revision, undefined);
+      assert.equal((await request(plans, 200)).defaultTrialDays, 17);
+      const newPlan = (await request(plans, 201, { name: 'Settings trial test', code: 'TRIAL176', price: 120 }, 'POST')).data;
+      assert.equal(newPlan.trialDays, 17);
+      const registration = { name: 'New parent', role: 'parent', email: 'registration176@example.org', password };
+      await request('/auth/register', 403, registration, 'POST', false);
+      assert.equal(await User.countDocuments({ email: registration.email }), 0);
+      await school.reload();
+      await school.getByText('Scheduled maintenance check 176').waitFor();
+      await school.goto(schoolUrl + '/register');
+      await school.getByRole('heading', { name: 'Public registration is closed' }).waitFor();
+      const restored = await request(configPath, 200, { ...original, revision: original.revision + 1 }, 'PUT');
+      assert.equal(restored.data.allowSelfRegistration, true);
+      await request('/auth/register', 201, registration, 'POST', false);
+      assert.equal((await User.findOne({ email: registration.email })).role, 'parent');
+      assert.equal((await require('../models/SubscriptionPlan').findById(newPlan._id)).trialDays, 17);
+      assert.equal((await request(configPath, 200)).history.length, 2);
+    });
     assert.deepEqual(errors, []);
   });

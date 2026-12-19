@@ -1,5 +1,27 @@
 # ArionSchool commercial execution record
 
+## Company release checkpoint v2.0.176
+
+**Release on hold.** Seventeen implementation versions follow the verified v2.0.159 baseline. See the version entries below for the changes, failure investigations, reruns and recovery evidence.
+
+| Measure | Evidence and limits |
+| --- | --- |
+| Development | Company dashboard and reporting, branches, licensing, finance, access, CRM, support, communication, integration checks, operations and configuration have implementation checkpoints. External campaigns and provider-dependent flows remain open. |
+| Functional verification | Production web clients ran against the API and disposable MongoDB. Tested workflows include lead conversion through school login, sales, finance, role changes, escalation, scoped publication, consent, history, incidents and registration settings. No native device or complete academic lifecycle acceptance is claimed. |
+| Automated tests | 147/147 tests passed with no skips. Recovery restored 131 collections and 1,398 documents. See the final verification table below. Line and branch coverage percentages were not measured. |
+| Security verification | Targeted authorization, callback signature, replay, school isolation, session, secret redaction and file-policy checks ran. Independent review and broader role and tenant testing remain open. |
+| Commercial acceptance | Two of 18 criteria have acceptance evidence. See [the full release checklist](RELEASE_READINESS.md). |
+| External systems | Cloudinary ping passed. SMTP verification returned 525. Company Razorpay sandbox credentials and origin, WhatsApp settings, scanner, controlled email and push recipients, staging assets and DNS are outstanding. See [the provider checklist](COMPANY_PROVIDER_CHECKLIST.md). |
+
+### Next acceptance work
+
+First run the dedicated company Razorpay sandbox through real checkout, signed capture, failure, replay, refund and reconciliation. Record redacted provider IDs and compare the invoice, subscription period and refund balance. No production deployment is authorized. Complete provider and school acceptance in the order defined by the company-first directive. The first school lifecycle task is enquiry conversion through admission, enrollment, transfer and promotion. Mobile, independent security review, load acceptance and infrastructure recovery still require separate verification.
+
+### Implementation references
+
+- [Company feature status](COMPANY_PORTAL_TRACKER.md), [operator workflows](COMPANY_ADMIN_GUIDE.md) and [known issues](KNOWN_ISSUES.md)
+- [API changes](API_AUDIT.md), [database changes](DATABASE_AUDIT.md), [recovery procedure](DATABASE_RECOVERY.md) and [test evidence](TESTING_STRATEGY.md)
+
 ## Verified baseline on 19 December 2026
 
 The company portal remains first. Work started from clean main at 88dad70. GitHub main matched that SHA. The application version, both web manifests and the backend manifest reported 2.0.159. The release checklist still records 2 of 18 gates. This count measures release evidence only.
@@ -323,3 +345,21 @@ Windows, Node 22.19.0, Chrome, MongoDB 7.0.24. Company build passed in 11.73 s a
 | Full isolated regression and recovery | All tests and restored API | all175.log passed 146/146 in 224.39 s with no skips and no reported browser errors. Restored 130 collections and 1,383 documents. Restored login, campus, class, student and fee balance passed through HTTP in 22.59 s including restore. |
 
 System health shows five workers, queue counts, 24-hour errors and recent history. Owners can log, acknowledge and resolve incidents. Health readers have aggregate access only. Both production builds and 146/146 tests passed. Recovery restored 130 collections. External monitoring and paging remain open. Commercial acceptance stays at 2/18. Next, connect company settings to their actual workflows.
+
+## Company settings, registration policy and trial defaults v2.0.176
+
+The company configuration page now reads only editable settings plus revision metadata. Form validation covers contact details, distinct hostnames, trial limits, maintenance text and public registration. A transaction records the new revision with the operator and before/after history. Stale edits return 409. New plans inherit the company trial length when no value is supplied. An explicit zero remains valid. Existing agreements keep their terms.
+
+Password registration and first-time Google auto-registration check the same policy. Existing login stays available. Maintenance is a visible school web advisory. It does not take the school offline. Razorpay mode follows the server gateway. INR and Asia/Kolkata reflect current billing and reporting rules. No live payment control, currency conversion, alternate time-zone calculation, DNS change or TLS provisioning is implied.
+
+### Verification of v2.0.176
+
+Windows, Node 22.19.0, Chrome and MongoDB 7.0.24. Production builds completed for platform-admin (14.89 s), frontend (70 s), landing (6.71 s) and website (7.62 s and service worker generation). The Vite chunk-size and Browserslist notices and Node util._extend deprecation remain advisory.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| companyNoticeBrowser.test.js | Save, reload, revision conflict, invalid fields, server gateway guard, public response, trial inheritance, advisory, disable and re-enable public signup | Initial settings176.log caught the password signup returning 201 after closure. Added the missing registration check. The full suite confirmed 403 with no created user, registration at 201 after reopening and retention of the 17-day plan trial after reverting defaults. Google OAuth remains an external check. |
+| npm run check:company-sandbox | Stop on missing credentials | preflight176.log exited 2, four merchant inputs and public staging origin missing. No merchant request was made. |
+| ARION_BROWSER_TEST=1 node scripts/isolated-check.js --recovery | Passing regression, production Chrome and restored API | all176.log passed 147/147, skipped 0 in 253.39 s. The local restore rebuilt 131 collections and 1,398 documents. Login, school, class, student and fee balance were verified in 20.40 s including restore. |
+
+Company settings persist with validation, stale-write protection and audit history. The school web app displays the advisory, public signup checks the policy, and new plans pick up the default trial period. The payment status reflects actual server configuration. All four web production builds passed. Hold release at 2/18. First external priority is the dedicated company Razorpay sandbox lifecycle including provider-confirmed refund and reconciliation. Regression passed 147/147 with no skips. Restored 131 collections and verified the API.

@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 const platformConfigSchema = new mongoose.Schema({
+  revision: { type: Number, default: 0 },
   singletonKey: {
     type: String,
     default: 'GLOBAL_PLATFORM_CONFIG',
@@ -40,7 +41,7 @@ const platformConfigSchema = new mongoose.Schema({
   },
   maintenanceMessage: {
     type: String,
-    default: 'Arion School School ERP is undergoing scheduled maintenance. Please check back soon.'
+    default: 'SES Educare is undergoing scheduled maintenance. Please check back soon.'
   },
   defaultTrialDays: {
     type: Number,

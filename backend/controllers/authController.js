@@ -61,6 +61,9 @@ exports.getLoginActivity = async (req, res) => {
 // @access  Public
 exports.register = async (req, res) => {
   try {
+    if (!await require('../services/companySettings').registrationAllowed()) {
+      return res.status(403).json({ success: false, message: 'Public registration is closed. Contact your school administrator.' });
+    }
     const { name, email, mobile, password } = req.body;
     const normalizedEmail = String(email || '').toLowerCase().trim();
     const requestedRole = String(req.body.role || 'student').trim().toLowerCase();
@@ -503,6 +506,9 @@ exports.googleLogin = async (req, res) => {
         await user.save();
       }
     } else {
+      if (!await require('../services/companySettings').registrationAllowed()) {
+        return res.status(403).json({ success: false, message: 'Public registration is closed. Contact your school administrator.' });
+      }
       // Auto-register new student user
       const randomPassword = crypto.randomBytes(24).toString('hex');
       user = await User.create({

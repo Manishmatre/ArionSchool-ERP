@@ -12,6 +12,7 @@ const EMPTY_PLAN = {
 };
 
 export default function PlansPage() {
+  const [defaultTrial, setDefaultTrial] = useState(null);
   const [plans, setPlans] = useState([]);
   const [modules, setModules] = useState([]);
   const [saving, setSaving] = useState(false);
@@ -25,6 +26,7 @@ export default function PlansPage() {
     try {
       const res = await platformApi.getPlans();
       setModules(res.data.modules);
+      setDefaultTrial(res.data.defaultTrialDays);
       setPlans(res.data?.data || []);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to load subscription plans');
@@ -37,7 +39,8 @@ export default function PlansPage() {
 
   const openCreate = () => {
     setEditing(null);
-    setForm({ ...EMPTY_PLAN, allowedModules: modules });
+    if (defaultTrial === null) return toast.error('Reload the plan defaults before creating a plan.');
+    setForm({ ...EMPTY_PLAN, trialDays: defaultTrial, allowedModules: modules });
     setModalOpen(true);
   };
 
