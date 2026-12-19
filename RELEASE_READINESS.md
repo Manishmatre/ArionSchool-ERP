@@ -112,3 +112,7 @@ Both production builds, 113/113 tests without skips and recovery of 117 collecti
 ## 19 December 2026 • Team roles and invitations v2.0.169
 
 Custom roles, multiple assignments, individual exceptions, audit, session revocation and link activation verified locally. Both builds and 125/125 tests passed without skips. Recovery verified 119 collections. Live invitation email is unverified. Next implement sales targets, incentives, analytics and documents. Commercial acceptance remains 2/18. [Execution record](COMMERCIAL_EXECUTION.md)
+
+## 19 December 2026 • Sales performance and documents v2.0.170
+
+Both web builds, 129/129 tests without skips and recovery of 122 collections passed. Team and individual sales settings, conversion metrics, scoped PDF exchange and first-invoice commissions were verified locally. Real compensation approval, payouts and file scanner acceptance remain open. Next implement automatic support escalation, agent alerts and scanning. Commercial acceptance remains 2/18. [Execution record](COMMERCIAL_EXECUTION.md)

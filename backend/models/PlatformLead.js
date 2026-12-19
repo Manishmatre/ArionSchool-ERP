@@ -72,6 +72,7 @@ const platformLeadSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  convertedAt: Date,
   convertedSchool: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'SchoolCampus',
@@ -81,6 +82,7 @@ const platformLeadSchema = new mongoose.Schema({
   pipeline: { type: String, enum: ['new','contacted','demo_scheduled','proposal_sent','negotiation','lost'] },
   interactions: [{
     actor: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    document: mongoose.Schema.Types.ObjectId, fileName: String,
     name: String, type: { type: String, required: true }, stage: String, note: String, quote: Number,
     at: { type: Date, default: Date.now }
   }],
@@ -95,6 +97,8 @@ const platformLeadSchema = new mongoose.Schema({
 
 platformLeadSchema.index({ status: 1, createdAt: -1 });
 platformLeadSchema.index({ createdAt: -1 });
+platformLeadSchema.index({ convertedSchool: 1 });
+platformLeadSchema.index({ assignedTo: 1, convertedAt: -1 });
 platformLeadSchema.index({ email: 1 });
 
 module.exports = mongoose.model('PlatformLead', platformLeadSchema);

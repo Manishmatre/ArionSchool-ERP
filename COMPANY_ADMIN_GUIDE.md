@@ -130,3 +130,9 @@ Open **Invoices Ledger → Tax and credit notes** to inspect a posted invoice. R
 In **Company team** choose **New role** to define permissions or **Edit role** to revise a role. Review the number of affected employees. A saved update signs them out, including employees who have individual exceptions. Reassign users before deleting a role. **Recent role changes** shows the operator and permission history.
 
 In **Invite employee** or **Edit**, select the primary template and optional additional roles. Selecting roles restores their combined defaults. Adjust the effective permissions after selecting roles and check them before saving. **Activity** lists employee changes and recent requests. Reinviting invalidates earlier links. The link expires after 48 hours and works once. Treat it as private even after the email server accepts a message.
+
+## Sales performance
+
+From **Sales pipeline**, open **Targets and commissions**. Select the IST month and either the whole team or an active salesperson. Supply a school conversion target, commission percentage and approval reference. Individual rates override the team rate. Enter zero to stop new accruals for the selected scope. A conversion during a trial counts toward the school target. Only the first qualifying paid invoice generates an incentive, based on gross INR after discount including tax.
+
+Use the status filter to review commissions. Decisions require the owner, confirmation and a reason. Check flagged credits or refunds separately. Approval does not initiate a payout. Return to the pipeline to assign leads and attach a proposal, quotation or agreement as a PDF up to 3 MiB. Open a document from the lead history.

@@ -134,3 +134,7 @@ GET /api/platform-admin/finance/tax/:school returns the latest profile and up to
 ## v2.0.169 • Company team
 
 The existing super-admin team list now returns custom definitions, roleRevision and recent changes. POST, PATCH and DELETE /api/platform-admin/team-roles accept name and revision, plus permissions for create or edit. The invitation and employee-edit endpoints accept primary job, roles, selected permissions and roleRevision. A member revision guards edits from the UI. Activation is single use. Activity includes the employee access history. Mail status accompanies invitation results without a delivery claim.
+
+## v2.0.170 • Sales performance
+
+Under /api/platform-admin/sales, GET /performance accepts month, employee, status and page. PUT /goals accepts month, optional employee, target, rateBps, reason and revision. New settings use revision -1. POST /commissions/:school requires the current amountPaise, decision status and reason. Settings and decisions require the owner. POST /:id/documents accepts one PDF, kind and current lead version. GET /:id/documents/:file checks current lead access and the file link. Unconverted lead deletion removes its files transactionally.

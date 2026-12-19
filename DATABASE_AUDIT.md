@@ -99,3 +99,7 @@ CompanyTaxProfile keeps a unique school and revision pair. SchoolSubscription.in
 ## v2.0.169 • Employee access
 
 User.company stores the primary job, assigned roles, exceptions and effective grants. Existing employees keep their original stored access. CompanyRoleBook serializes catalog and assignment changes. CompanyTeamEvent records employee, actor, action, affected roles and prior and updated grants. Updates invalidate active tokens through the existing user version. Invitation tokens remain hashed in storage.
+
+## v2.0.170 • Sales records
+
+PlatformLead stores the actual conversion timestamp and document references in activity. CompanySalesDocument stores the private PDF. CompanySalesGoal stores monthly target and commission policy revisions. CompanyCommission uses a school ID primary key with unique lead and invoice references. No historical commission is generated. Payment terms and owner decisions remain recorded separately from invoices.

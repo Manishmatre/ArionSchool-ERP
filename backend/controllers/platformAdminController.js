@@ -639,7 +639,7 @@ exports.updateLead = async (req, res, next) => {
       ['schoolName', 'contactName', 'designation', 'email', 'phone', 'city', 'state', 'studentCount',
         'board', 'requestedSubdomain', 'status', 'notes'].includes(key)));
     const lead = await PlatformLead.findOneAndUpdate({ _id: req.params.id, convertedSchool: null },
-      { $set: changes }, { new: true, runValidators: true });
+      { $set: changes, $inc: { __v: 1 } }, { new: true, runValidators: true });
     if (!lead) return res.status(404).json({ success: false, message: 'Lead not found' });
     res.status(200).json({ success: true, message: 'Lead updated', data: lead });
   } catch (error) {
@@ -649,7 +649,11 @@ exports.updateLead = async (req, res, next) => {
 
 exports.deleteLead = async (req, res, next) => {
   try {
-    const lead = await PlatformLead.findOneAndDelete({ _id: req.params.id, convertedSchool: null });
+    let lead;
+    await mongoose.connection.transaction(async session => {
+      lead = await PlatformLead.findOneAndDelete({ _id: req.params.id, convertedSchool: null }, { session });
+      if (lead) await require('../models/CompanySalesDocument').deleteMany({ lead: lead._id }, { session });
+    });
     if (!lead) return res.status(404).json({ success: false, message: 'Lead not found' });
     res.status(200).json({ success: true, message: 'Lead deleted' });
   } catch (error) {

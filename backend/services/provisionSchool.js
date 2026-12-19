@@ -91,7 +91,7 @@ async function provisionSchool(body, leadId, reserved) {
     if (leadId) {
       const claimed = await PlatformLead.findOneAndUpdate(
         { _id: leadId, convertedSchool: null, status: { $ne: 'converted' } },
-        { $set: { status: 'converted', convertedSchool: school._id } }, { session, runValidators: true }
+        { $set: { status: 'converted', convertedSchool: school._id, convertedAt: now }, $inc: { __v: 1 } }, { session, runValidators: true }
       );
       if (!claimed) reject(409, 'Lead is unavailable or has already been converted.');
     }

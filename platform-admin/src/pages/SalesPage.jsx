@@ -3,6 +3,7 @@ import { toast } from 'react-toastify';
 import { Link } from 'react-router-dom';
 import api from '../api/platformApi';
 import { useAuth, can } from '../context/AuthContext';
+import SalesPerformance, { AttachProposal, SalesFile } from '../components/SalesPerformance';
 import ConsoleLayout from '../components/ConsoleLayout';
 const stages = ['new','contacted','demo_scheduled','proposal_sent','negotiation','lost'];
 const stage = row => row.status === 'proposal_sent' && row.pipeline === 'negotiation' ? 'negotiation' : row.status;
@@ -13,6 +14,7 @@ const base = '/platform-admin/sales';
 
 export default function SalesPage() {
   const { user } = useAuth();
+  const [performance, setPerformance] = useState(false);
   const [query, setQuery] = useState({ search: '', stage: 'all', page: 1 });
   const [result, setResult] = useState();
   const [busy, setBusy] = useState(false);
@@ -32,9 +34,10 @@ export default function SalesPage() {
     } catch (err) { toast.error(err.response?.data?.message || 'Update failed'); }
     finally { setBusy(false); }
   }
-  return <ConsoleLayout title="Sales pipeline" subtitle="Follow-ups, assignments and sales activity" actions={<button className="btn-secondary" onClick={() => setQuery({ ...query })}>Refresh</button>}>
-    <section className="card p-4">
+  return <ConsoleLayout title="Sales pipeline" subtitle="Follow-ups, assignments and sales activity" actions={<button className="btn-secondary" onClick={() => setPerformance(v => !v)}>{performance ? 'Back to pipeline' : 'Targets and commissions'}</button>}>
+    {performance ? <SalesPerformance /> : <section className="card p-4">
       <div className="flex flex-wrap gap-3 items-center mb-4">
+        <button className="btn-secondary" onClick={() => setQuery({ ...query })}>Refresh</button>
         <input type="search" className="input max-w-sm" placeholder="Search school leads" value={query.search} maxLength={100}
           onChange={e => setQuery({ ...query, search: e.target.value, page: 1 })} />
         <select aria-label="Sales stage" className="input max-w-xs" value={query.stage} onChange={e => setQuery({ ...query, stage: e.target.value, page: 1 })}>
@@ -50,7 +53,8 @@ export default function SalesPage() {
             <p>{row.contactName} · {row.email} · {row.phone} · {row.source}</p><p>{row.notes}</p>
             {row.convertedSchool && <p>Onboarded as {row.convertedSchool.name} ({row.convertedSchool.code})</p>}
             {row.interactions?.map(event => <p key={event._id} className="text-xs border-t pt-2 break-words">
-              {time(event.at)} · {event.name} · {event.type} · {event.note} {event.quote != null && '₹' + event.quote}</p>)}
+              {time(event.at)} · {event.name} · {event.type} · {event.note} {event.quote != null && '₹' + event.quote}
+              {event.document && <SalesFile lead={row._id} item={event} />}</p>)}
             {can(user, 'sales.edit') && row.status !== 'converted' && <>
               {can(user, 'sales.all') && <label className="label">Assign salesperson
                 <select aria-label="Assign salesperson" disabled={busy} className="input mt-1" value={row.assignedTo?._id || ''} onChange={e => log(row,{ type: 'assignment', assignedTo: e.target.value })}>
@@ -68,12 +72,13 @@ export default function SalesPage() {
                 {['quotation','proposal'].includes(type) && <label>Amount in INR<input name="quote" className="input" type="number" min="0" step=".01" required /></label>}
                 <label className="sm:col-span-2">Notes<textarea className="input" name="note" maxLength={2000} required /></label>
                 <button className="btn-primary" disabled={busy}>Log activity</button></form>
+              <AttachProposal lead={row} refresh={() => setQuery({ ...query })} />
             </>}
           </div>}
         </article>)}
       {result && <div className="flex flex-wrap items-center gap-3 text-sm mt-4"><span className="mr-auto">{result.total} leads · Page {query.page}</span>
         <button className="btn-secondary" disabled={query.page === 1} onClick={() => setQuery({ ...query, page: query.page - 1 })}>Previous</button>
         <button className="btn-secondary" disabled={query.page * 15 >= result.total} onClick={() => setQuery({ ...query, page: query.page + 1 })}>Next</button></div>}
-    </section>
+    </section>}
   </ConsoleLayout>;
 }

@@ -238,3 +238,15 @@ Windows, Node 22.19.0, MongoDB 7.0.24 and Chrome. Production builds passed in 71
 | Invitation transport | Keep mail disabled during isolated runs. Validate absent configuration and origin | Passed. No SMTP connection or message was attempted |
 
 Local logs include school169.log, roles169.log, rolesUI169build.log, rolesUI169b.log and all169.log. Delivery requires an approved staging portal origin and test mailbox.
+
+## 19 December 2026 • Sales performance and documents v2.0.170
+
+Windows, Node 22.19.0, MongoDB 7.0.24 and Chrome. Production builds passed for school in 60 s and company in 20.18 s. The full test suite passed 129/129 in 200.39 s without skips. Backup recovery restored 122 collections and 1,187 documents, then verified the API in 20.73 s.
+
+| Check | Expected | Observed |
+|---|---|---|
+| companySalesPerformance.test.js | Reject foreign document access, stale updates, excessive rates, double commissions and review conflicts | Passed. A trial, retry and renewal earned no extra commission. A credit blocked approval. Two final decisions produced one success and one conflict |
+| Attachment cleanup | Delete only the removed lead’s PDFs | Passed. The removed lead retained zero documents and another lead kept its own PDF |
+| sessionBrowser.test.js | Set targets, assign the salesperson, compare PDF bytes, convert the lead and approve the correct amount | Passed. Individual 5% overrode team 2%. The discounted ₹1,080 posting produced one ₹54 commission. No browser errors |
+
+The first Chrome run exposed a JSON content type on the PDF request and a billing reload error while the console was rebuilding. Explicit multipart upload and a clean rerun passed all six focused checks. The full run also passed. Local logs include sales170.log, school170.log, salesUI170bbuild.log, salesUI170b.log and all170.log.

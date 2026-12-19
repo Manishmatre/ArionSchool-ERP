@@ -217,3 +217,23 @@ Windows, Node 22.19.0, MongoDB 7.0.24 and Chrome. Production builds passed in 71
 Local logs include school169.log, roles169.log, rolesUI169build.log, rolesUI169b.log and all169.log. Delivery requires an approved staging portal origin and test mailbox.
 
 Custom roles, multiple assignments, individual exceptions, audit, session revocation and link activation verified locally. Both builds and 125/125 tests passed without skips. Recovery verified 119 collections. Live invitation email is unverified. Next implement sales targets, incentives, analytics and documents. Commercial acceptance remains 2/18.
+
+## Sales targets, documents and commission review v2.0.170
+
+Company sales uses dated lead conversions and the original first paid invoice transaction. The owner can set an IST calendar month target and rate for the team or an active salesperson. An individual setting overrides the team, including an explicit zero rate. No commission rate is assumed. A qualifying first paid invoice creates one pending record using the actual gross collected after discount. The school, lead and invoice are unique. A later rate change, payment replay or renewal does not recalculate that record.
+
+Only the owner can approve or reject with a reason. Credits or outstanding refund requests flag the entry for review. There is no transfer of funds. The sales desk reports new leads, dated conversions, leads opened and converted in the same month and outstanding follow-ups. It restricts individual contributors to their assigned leads. Dated analytics start with captured conversion times. No missing historical dates have been invented.
+
+### Verification of v2.0.170
+
+Windows, Node 22.19.0, MongoDB 7.0.24 and Chrome. Production builds passed for school in 60 s and company in 20.18 s. The full test suite passed 129/129 in 200.39 s without skips. Backup recovery restored 122 collections and 1,187 documents, then verified the API in 20.73 s.
+
+| Check | Expected | Observed |
+|---|---|---|
+| companySalesPerformance.test.js | Reject foreign document access, stale updates, excessive rates, double commissions and review conflicts | Passed. A trial, retry and renewal earned no extra commission. A credit blocked approval. Two final decisions produced one success and one conflict |
+| Attachment cleanup | Delete only the removed lead’s PDFs | Passed. The removed lead retained zero documents and another lead kept its own PDF |
+| sessionBrowser.test.js | Set targets, assign the salesperson, compare PDF bytes, convert the lead and approve the correct amount | Passed. Individual 5% overrode team 2%. The discounted ₹1,080 posting produced one ₹54 commission. No browser errors |
+
+The first Chrome run exposed a JSON content type on the PDF request and a billing reload error while the console was rebuilding. Explicit multipart upload and a clean rerun passed all six focused checks. The full run also passed. Local logs include sales170.log, school170.log, salesUI170bbuild.log, salesUI170b.log and all170.log.
+
+Both web builds, 129/129 tests without skips and recovery of 122 collections passed. Team and individual sales settings, conversion metrics, scoped PDF exchange and first-invoice commissions were verified locally. Real compensation approval, payouts and file scanner acceptance remain open. Next implement automatic support escalation, agent alerts and scanning. Commercial acceptance remains 2/18.

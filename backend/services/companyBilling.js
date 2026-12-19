@@ -69,6 +69,7 @@ async function settle(tx, sub, { amountPaise, ref, paymentMethod, actor }) {
   if (!updated.matchedCount) reject(404, 'School unavailable.');
   await promotions.release(tx, sub, true);
   require('./companyAddOns').grantPeriod(sub, start, end, now);
+  await require('./companySalesPerformance').accrue(tx, sub, record, amountPaise);
   sub.invoices.push(record);
   sub.status = 'active';
   sub.currentPeriodStart = start;
