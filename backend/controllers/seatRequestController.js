@@ -1,6 +1,6 @@
 const SeatRequest = require('../models/SeatRequest');
 const Course = require('../models/Course');
-const { getIO } = require('../utils/socket');
+const { emitToCampus } = require('../utils/socket');
 
 exports.getStats = async (req, res, next) => {
   try {
@@ -48,9 +48,7 @@ exports.createSeatRequest = async (req, res, next) => {
 
     // Notify super admins (all sockets) and the requesting school room.
     try {
-      const io = getIO();
-      io.emit('seat-request-created', { id: seatRequest._id, franchise });
-      io.to(`franchise:${franchise}`).emit('seat-request-created', { id: seatRequest._id });
+      emitToCampus(franchise, 'seat-request-created', { id: seatRequest._id, franchise });
     } catch (e) { /* socket optional */ }
 
     res.status(201).json({ success: true, data: seatRequest });
@@ -133,10 +131,8 @@ exports.updateSeatRequest = async (req, res, next) => {
 
     // Notify the school (seats changed) and admins so lists refresh live.
     try {
-      const io = getIO();
       const payload = { id: request._id, status: request.status, franchise: request.franchise };
-      io.emit('seat-request-updated', payload);
-      io.to(`franchise:${request.franchise}`).emit('seat-request-updated', payload);
+      emitToCampus(request.franchise, 'seat-request-updated', payload);
     } catch (e) { /* socket optional */ }
 
     res.status(200).json({ success: true, data: request });
@@ -182,9 +178,7 @@ exports.deleteSeatRequest = async (req, res, next) => {
     await SeatRequest.findByIdAndDelete(requestId);
 
     try {
-      const io = getIO();
-      io.emit('seat-request-updated', { id: requestId, deleted: true, franchise: removedFranchise });
-      io.to(`franchise:${removedFranchise}`).emit('seat-request-updated', { id: requestId, deleted: true });
+      emitToCampus(removedFranchise, 'seat-request-updated', { id: requestId, deleted: true, franchise: removedFranchise });
     } catch (e) { /* socket optional */ }
 
     res.status(200).json({ success: true, message: 'Seat request deleted successfully' });

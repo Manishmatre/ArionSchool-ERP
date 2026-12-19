@@ -1,15 +1,11 @@
 const AiConversation = require('../models/AiConversation');
 const AiUsageLog = require('../models/AiUsageLog');
 const aiService = require('../services/aiService');
-const Franchise = require('../models/SchoolCampus');
+const { getRequestCampusId, getSchoolTenantId } = require('../utils/tenantAccess');
 
-// Helper to resolve active campus / school ID
-const resolveFranchiseId = async (req) => {
-  if (req.user.franchise) return req.user.franchise;
-  if (req.query.franchiseId || req.body.franchiseId) return req.query.franchiseId || req.body.franchiseId;
-  const firstCampus = await Franchise.findOne({ status: 'active' }).select('_id');
-  return firstCampus ? firstCampus._id : null;
-};
+const resolveFranchiseId = (req) => req.user.role === 'super_admin'
+  ? getRequestCampusId(req) : getSchoolTenantId(req.user);
+const conversationScope = (req) => ({ user: req.user._id, franchise: resolveFranchiseId(req) });
 
 // 1. Interactive Assistant Chat
 exports.chatWithAssistant = async (req, res) => {
@@ -19,7 +15,7 @@ exports.chatWithAssistant = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Message content is required' });
     }
 
-    const franchiseId = await resolveFranchiseId(req);
+    const franchiseId = resolveFranchiseId(req);
     const result = await aiService.chatAssistant({
       user: req.user,
       franchiseId,
@@ -44,7 +40,7 @@ exports.chatWithAssistant = async (req, res) => {
 // 2. Conversation Management
 exports.getConversations = async (req, res) => {
   try {
-    const conversations = await AiConversation.find({ user: req.user._id, active: true })
+    const conversations = await AiConversation.find({ ...conversationScope(req), active: true })
       .sort({ updatedAt: -1 })
       .limit(20)
       .select('title module messages updatedAt createdAt');
@@ -60,7 +56,7 @@ exports.getConversations = async (req, res) => {
 
 exports.getConversationById = async (req, res) => {
   try {
-    const conversation = await AiConversation.findOne({ _id: req.params.id, user: req.user._id });
+    const conversation = await AiConversation.findOne({ _id: req.params.id, ...conversationScope(req) });
     if (!conversation) {
       return res.status(404).json({ success: false, message: 'Conversation not found' });
     }
@@ -72,7 +68,7 @@ exports.getConversationById = async (req, res) => {
 
 exports.deleteConversation = async (req, res) => {
   try {
-    const result = await AiConversation.findOneAndDelete({ _id: req.params.id, user: req.user._id });
+    const result = await AiConversation.findOneAndDelete({ _id: req.params.id, ...conversationScope(req) });
     if (!result) {
       return res.status(404).json({ success: false, message: 'Conversation not found' });
     }
@@ -84,7 +80,7 @@ exports.deleteConversation = async (req, res) => {
 
 exports.clearConversation = async (req, res) => {
   try {
-    const conversation = await AiConversation.findOne({ _id: req.params.id, user: req.user._id });
+    const conversation = await AiConversation.findOne({ _id: req.params.id, ...conversationScope(req) });
     if (!conversation) {
       return res.status(404).json({ success: false, message: 'Conversation not found' });
     }
@@ -99,7 +95,7 @@ exports.clearConversation = async (req, res) => {
 // 3. Dashboard Insights
 exports.getDashboardInsights = async (req, res) => {
   try {
-    const franchiseId = await resolveFranchiseId(req);
+    const franchiseId = resolveFranchiseId(req);
     const insights = await aiService.generateDashboardInsights({
       user: req.user,
       franchiseId,
@@ -127,7 +123,7 @@ exports.getStudentSummary = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Student ID is required' });
     }
 
-    const franchiseId = await resolveFranchiseId(req);
+    const franchiseId = resolveFranchiseId(req);
     const summary = await aiService.generateStudentSummary({
       user: req.user,
       studentId,
@@ -139,7 +135,7 @@ exports.getStudentSummary = async (req, res) => {
       data: summary
     });
   } catch (error) {
-    console.error('[AI Student Summary Error]:', error);
+    if (!error.statusCode || error.statusCode >= 500) console.error('[AI Student Summary Error]:', error.message);
     res.status(error.statusCode || 500).json({
       success: false,
       message: error.message || 'Failed to generate student intelligence summary'
@@ -155,7 +151,7 @@ exports.generateLessonPlan = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Class, Subject, and Topic are required' });
     }
 
-    const franchiseId = await resolveFranchiseId(req);
+    const franchiseId = resolveFranchiseId(req);
     const plan = await aiService.generateLessonPlan({
       user: req.user,
       franchiseId,
@@ -187,7 +183,7 @@ exports.generateQuestions = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Class, Subject, and Topic are required' });
     }
 
-    const franchiseId = await resolveFranchiseId(req);
+    const franchiseId = resolveFranchiseId(req);
     const questions = await aiService.generateQuestions({
       user: req.user,
       franchiseId,
@@ -221,7 +217,7 @@ exports.generateCommunicationDraft = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Title / Subject is required' });
     }
 
-    const franchiseId = await resolveFranchiseId(req);
+    const franchiseId = resolveFranchiseId(req);
     const draft = await aiService.generateCommunicationDraft({
       user: req.user,
       franchiseId,
@@ -249,8 +245,8 @@ exports.generateCommunicationDraft = async (req, res) => {
 // 8. AI Usage Statistics
 exports.getUsageStats = async (req, res) => {
   try {
-    const franchiseId = await resolveFranchiseId(req);
-    const match = franchiseId && !['super_admin', 'school_owner'].includes(req.user.role) ? { franchise: franchiseId } : {};
+    const franchiseId = resolveFranchiseId(req);
+    const match = franchiseId ? { franchise: franchiseId } : {};
 
     const totalRequests = await AiUsageLog.countDocuments(match);
     const successRequests = await AiUsageLog.countDocuments({ ...match, status: 'success' });

@@ -139,7 +139,7 @@ exports.createTestimonial = async (req, res) => {
       });
     }
 
-    const isSuperAdmin = ['super_admin', 'school_owner'].includes(req.user.role);
+    const isSuperAdmin = req.user.role === 'super_admin';
     const isFranchiseStudentReview = isSchoolTenantUser(req.user) && userRole === 'student';
 
     // Determine course title if course ID is provided
@@ -320,7 +320,7 @@ exports.updateTestimonial = async (req, res) => {
       });
     }
 
-    const isSuperAdmin = ['super_admin', 'school_owner'].includes(req.user.role);
+    const isSuperAdmin = req.user.role === 'super_admin';
     const isOwner = testimonial.user && testimonial.user.toString() === req.user._id.toString();
     const isFranchiseOwner = isSchoolTenantUser(req.user) &&
       testimonial.franchise &&
@@ -425,7 +425,7 @@ exports.deleteTestimonial = async (req, res) => {
       });
     }
 
-    const isSuperAdmin = ['super_admin', 'school_owner'].includes(req.user.role);
+    const isSuperAdmin = req.user.role === 'super_admin';
     const isOwner = testimonial.user && testimonial.user.toString() === req.user._id.toString();
     const isFranchiseOwner = isSchoolTenantUser(req.user) &&
       testimonial.franchise &&

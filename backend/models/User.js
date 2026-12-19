@@ -114,6 +114,33 @@ const userSchema = new mongoose.Schema({
   }
 });
 
+// Never serialize credentials, including newly created or explicitly selected fields.
+userSchema.set('toJSON', { transform(_doc, value) {
+  for (const key of ['password', 'resetPasswordToken', 'resetPasswordExpire', 'tokenVersion', 'googleId']) delete value[key];
+  return value;
+} });
+
+// Keep password replacement and session revocation in the same conditional write.
+userSchema.statics.replacePassword = async function (filter, password) {
+  const hash = await bcrypt.hash(password, 10);
+  return this.findOneAndUpdate({ ...filter, isActive: true }, {
+    $set: { password: hash },
+    $inc: { tokenVersion: 1 },
+    $unset: { resetPasswordToken: 1, resetPasswordExpire: 1 }
+  }, { new: true });
+};
+
+// Admin edits must invalidate sessions too, including disable/re-enable cycles.
+userSchema.pre('save', function () {
+  if (!this.isNew && ['password', 'role', 'franchise', 'isActive', 'email'].some(key => this.isModified(key))) {
+    this.$inc('tokenVersion', 1);
+    this.set('resetPasswordToken', undefined);
+    this.set('resetPasswordExpire', undefined);
+    this.markModified('resetPasswordToken');
+    this.markModified('resetPasswordExpire');
+  }
+});
+
 // Hash password before saving
 userSchema.pre('save', async function(next) {
   if (!this.isModified('password')) return next();

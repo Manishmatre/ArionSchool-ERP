@@ -8,3 +8,7 @@
 6. **P3 • later extensions.** Hostel, cafeteria, AI, advanced dashboards, hardware, external integrations and customization. Existing access and privacy defects remain P0 even here.
 
 Track each capability in MASTER_FEATURE_CHECKLIST.md. P0 and P1 are required for launch. No standalone mobile or public-site release is implied by a web build.
+
+## 19 December 2026 checkpoint
+
+Session lifecycle and the first tenant regression suite are in place. Next enforce campus and subscription state across authenticated operations and notifications. Follow with transactional onboarding and academic setup, then admissions, attendance, fees, examinations and backup restoration. Keep all remaining feature rows open until verified.

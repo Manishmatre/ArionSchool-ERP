@@ -1,5 +1,10 @@
 # ArionSchool ERP Development Tracker
 
+## 19 December 2026 • Access and session verification
+
+See [the verification log](TESTING_STRATEGY.md#foundation-20149) and [release register](MASTER_FEATURE_CHECKLIST.md). Owner access, session revocation and school-scoped notifications now have isolated integration coverage. Full tenant assurance, billing, setup, academic and financial checks remain open. Earlier claims below do not establish production acceptance.
+
+
 This tracker records repository evidence, not planned functionality. A module is **VERIFIED COMPLETE** only after its real UI → API → database workflow and authorization paths have been exercised.
 
 | Priority | Module | Database | Backend | Frontend | Validation | Permissions | Integration | Tests | Production verification | Status |

@@ -23,10 +23,6 @@ const authorize = (...rolesInput) => {
       });
     }
 
-    if (userRole === 'school_owner' && (roles.includes('super_admin') || roles.includes('school_owner') || roles.includes('school_admin') || roles.includes('franchise_admin'))) {
-      return next();
-    }
-
     const effectiveRoles = [...roles];
     if (roles.includes('franchise_admin') || roles.includes('school_admin')) {
       for (const r of ['school_admin', 'franchise_admin', 'principal', 'vice_principal', 'school_owner']) {

@@ -67,13 +67,9 @@ const visitorPassSchema = new mongoose.Schema({
   remarks: String
 }, { timestamps: true });
 
-// Auto-generate passNumber: VPASS-YYYY-NNNN
-visitorPassSchema.pre('save', async function (next) {
-  if (this.passNumber) return next();
-  const year = new Date().getFullYear();
-  const count = await mongoose.model('VisitorPass').countDocuments();
-  this.passNumber = `VPASS-${year}-${String(count + 1).padStart(4, '0')}`;
-  next();
+// Generate independently of other schools and concurrent check-ins.
+visitorPassSchema.pre('validate', function () {
+  if (this.isNew) this.passNumber = 'VPASS-' + new Date().getFullYear() + '-' + this._id.toString().toUpperCase();
 });
 
 visitorPassSchema.index({ franchise: 1, status: 1 });

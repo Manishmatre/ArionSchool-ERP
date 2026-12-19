@@ -73,6 +73,10 @@ exports.protect = async (req, res, next) => {
     }
 
     trackPlatformAction(req, res, req.user);
+    if (require('../utils/tenantAccess').isSchoolTenantUser(req.user) && !req.user.franchise &&
+        !['/api/auth', '/api/users'].includes(req.baseUrl)) {
+      return res.status(403).json({ success: false, message: 'A school assignment is required.' });
+    }
     
     next();
   } catch (error) {
@@ -83,55 +87,7 @@ exports.protect = async (req, res, next) => {
   }
 };
 
-// Authorize specific roles with school_admin/franchise_admin equivalence
-exports.authorize = (...rolesInput) => {
-  // Normalize roles input to support both authorize('admin', 'user') and authorize(['admin', 'user'])
-  const roles = rolesInput.flat ? rolesInput.flat(Infinity) : rolesInput.reduce((acc, val) => acc.concat(Array.isArray(val) ? val : [val]), []);
-  return (req, res, next) => {
-    if (!req.user) {
-      return res.status(401).json({
-        success: false,
-        message: 'Not authorized - No user found'
-      });
-    }
-
-    const userRole = req.user.role;
-    // Platform Super admin has global bypass for all administrative routes
-    if (userRole === 'super_admin') {
-      return next();
-    }
-
-    // Strict guard: /api/platform-admin is reserved exclusively for ArionexTech Company super_admin
-    const isPlatformAdminApi = String(req.baseUrl || '').startsWith('/api/platform-admin');
-    if (isPlatformAdminApi) {
-      return res.status(403).json({
-        success: false,
-        message: 'Forbidden: Only Company Platform Super Admins can access this endpoint'
-      });
-    }
-
-    // School Owner (multi-campus super admin for school group) has full access to school ERP admin routes
-    if (userRole === 'school_owner' && (roles.includes('super_admin') || roles.includes('school_owner') || roles.includes('school_admin') || roles.includes('franchise_admin'))) {
-      return next();
-    }
-
-    // Treat school_admin, principal, vice_principal, and legacy franchise_admin as equivalent
-    const effectiveRoles = [...roles];
-    if (roles.includes('franchise_admin') || roles.includes('school_admin')) {
-      for (const r of ['school_admin', 'franchise_admin', 'principal', 'vice_principal', 'school_owner']) {
-        if (!effectiveRoles.includes(r)) effectiveRoles.push(r);
-      }
-    }
-
-    if (!effectiveRoles.includes(userRole)) {
-      return res.status(403).json({
-        success: false,
-        message: `User role '${userRole}' is not authorized to access this route`
-      });
-    }
-    next();
-  };
-};
+exports.authorize = require('./roleCheck');
 
 // Check fine-grained action permission or administrative role
 exports.hasPermission = (permission) => {

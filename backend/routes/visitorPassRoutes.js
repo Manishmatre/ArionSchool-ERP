@@ -4,17 +4,15 @@ const visitorPassController = require('../controllers/visitorPassController');
 const { protect } = require('../middlewares/auth');
 const roleCheck = require('../middlewares/roleCheck');
 
-router.use(protect);
+router.use(protect, roleCheck('school_admin', 'security_staff'));
 
 router.get('/', visitorPassController.getPasses);
 router.post(
   '/',
-  roleCheck(['super_admin', 'school_admin', 'franchise_admin', 'security_staff', 'principal']),
   visitorPassController.createPass
 );
 router.put(
   '/:id/checkout',
-  roleCheck(['super_admin', 'school_admin', 'franchise_admin', 'security_staff', 'principal']),
   visitorPassController.checkoutPass
 );
 

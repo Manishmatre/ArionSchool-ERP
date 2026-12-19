@@ -4,19 +4,8 @@ const HostelRoom = require('../models/HostelRoom');
 const HostelAllocation = require('../models/HostelAllocation');
 const Student = require('../models/Student');
 const FeeObligation = require('../models/FeeObligation');
-const Franchise = require('../models/SchoolCampus');
 
-const getTenantFranchise = async (req) => {
-  if (['super_admin', 'school_owner'].includes(req.user.role) && req.query.franchise) {
-    return req.query.franchise;
-  }
-  let fid = req.user.franchise || req.body.franchise;
-  if (!fid) {
-    const f = await Franchise.findOne({ status: 'active' }) || await Franchise.findOne();
-    if (f) fid = f._id;
-  }
-  return fid;
-};
+const { getRequestCampusId: getTenantFranchise } = require('../utils/tenantAccess');
 
 // ==========================================
 // 1. BUILDINGS

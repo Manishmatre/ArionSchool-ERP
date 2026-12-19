@@ -50,7 +50,6 @@ export default function ExamDetails() {
   useEffect(() => {
     if (!socket || !examId) return undefined;
 
-    socket.emit('join-exam', examId);
 
     const onExamSubmitted = (data) => {
       if (String(data.examId) === String(examId)) {

@@ -3,21 +3,10 @@ const TransportRoute = require('../models/TransportRoute');
 const VehicleTelemetry = require('../models/VehicleTelemetry');
 const StudentTransportAllocation = require('../models/StudentTransportAllocation');
 const Student = require('../models/Student');
-const { getIO } = require('../utils/socket');
+const { emitToCampus } = require('../utils/socket');
 
-const Franchise = require('../models/SchoolCampus');
 
-const getTenantFranchise = async (req) => {
-  if (['super_admin', 'school_owner'].includes(req.user.role) && req.query.franchise) {
-    return req.query.franchise;
-  }
-  let fid = req.user.franchise || req.body.franchise;
-  if (!fid) {
-    const f = await Franchise.findOne({ status: 'active' }) || await Franchise.findOne();
-    if (f) fid = f._id;
-  }
-  return fid;
-};
+const { getRequestCampusId: getTenantFranchise } = require('../utils/tenantAccess');
 
 // ==========================================
 // 1. VEHICLE FLEET MANAGEMENT
@@ -117,21 +106,18 @@ exports.ingestTelemetry = async (req, res, next) => {
 
     // Broadcast live telemetry coordinates over WebSocket
     try {
-      const io = getIO();
-      if (io) {
-        io.emit('transport:telemetry', {
-          vehicleId: vehicle._id,
-          busNumber: vehicle.busNumber,
-          driverName: vehicle.driverName,
-          driverMobile: vehicle.driverMobile,
-          latitude: Number(latitude),
-          longitude: Number(longitude),
-          speedKmh: Number(speedKmh),
-          isOverSpeed,
-          sosAlert: Boolean(sos),
-          timestamp: new Date()
-        });
-      }
+      emitToCampus(vehicle.franchise, 'transport:telemetry', {
+        vehicleId: vehicle._id,
+        busNumber: vehicle.busNumber,
+        driverName: vehicle.driverName,
+        driverMobile: vehicle.driverMobile,
+        latitude: Number(latitude),
+        longitude: Number(longitude),
+        speedKmh: Number(speedKmh),
+        isOverSpeed,
+        sosAlert: Boolean(sos),
+        timestamp: new Date()
+      });
     } catch (e) {}
 
     res.status(201).json({

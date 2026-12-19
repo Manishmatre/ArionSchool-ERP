@@ -33,7 +33,7 @@ const buildPaidAtFilter = (startDate, endDate) => {
   return { paidAt };
 };
 
-const isSingleCampusRole = (role) => ['school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(role);
+const isSingleCampusRole = (role) => ['school_owner', 'accountant', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(role);
 
 const buildFranchiseScope = (req, franchiseId) => {
   if (isSingleCampusRole(req.user?.role) && req.user?.franchise) {

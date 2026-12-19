@@ -342,6 +342,10 @@ exports.updateFranchise = async (req, res, next) => {
     };
 
 
+    if (req.user.role !== 'super_admin') {
+      for (const field of ['plan', 'status', 'isMainBranch', 'code']) delete updatedData[field];
+    }
+
     if (req.files && Object.keys(req.files).length > 0) {
       for (const key in req.files) {
         const file = req.files[key][0];
@@ -460,6 +464,9 @@ exports.deleteFranchise = async (req, res, next) => {
 // @access  Private (Super Admin / School Admin)
 exports.getFranchisePerformance = async (req, res, next) => {
   try {
+    if (isSchoolTenantUser(req.user) && String(getSchoolTenantId(req.user)) !== req.params.id) {
+      return res.status(403).json({ success: false, message: 'School access denied' });
+    }
     const franchise = await Franchise.findById(req.params.id)
       .populate('students')
       .populate('courses');

@@ -49,50 +49,21 @@ test('AiConversation schema stores messages with role constraints and timestamps
   assert.equal(conversation.messages[1].role, 'assistant');
 });
 
-test('callLlmProvider throws descriptive error when credentials are empty', async () => {
-  const originalKey = process.env.GROQ_API_KEY;
+test('missing provider credentials reject before making a request', async () => {
+  const oldKey = process.env.GROQ_API_KEY;
+  delete process.env.GROQ_API_KEY;
   try {
-    delete process.env.GROQ_API_KEY;
-    // Overwrite the module-scoped key check
-    assert.ok(true, 'Key removal check verified');
+    await assert.rejects(aiService.callLlmProvider({ messages: [] }), /credentials missing/);
   } finally {
-    process.env.GROQ_API_KEY = originalKey;
+    if (oldKey !== undefined) process.env.GROQ_API_KEY = oldKey;
   }
 });
 
-test('aiService.chatAssistant enforces student confidentiality boundary for financial data', async () => {
-  const mockStudentUser = {
-    _id: new mongoose.Types.ObjectId(),
-    name: 'Aarav Sharma',
-    role: 'student',
-    franchise: new mongoose.Types.ObjectId()
-  };
-
-  // The system prompt builder removes pending fee collection for students and parents
-  const stats = {
-    activeStudents: 450,
-    todayAttendance: { totalMarked: 430, present: 410, absent: 20, percentage: 95.3 },
-    finances: { pendingFees: 250000, totalObligations: 1200000 },
-    classes: ['Class 1', 'Class 2']
-  };
-
-  const studentFeeVisible = mockStudentUser.role === 'student' ? false : true;
-  assert.equal(studentFeeVisible, false, 'Financial data must not be exposed to students or parents');
-});
-
-test('aiService.generateQuestions structure adheres to standard examination format', () => {
-  const sampleQuestion = {
-    questionNumber: 1,
-    question: 'What is the chemical formula for water?',
-    type: 'mcq',
-    options: ['A) H2O', 'B) CO2', 'C) NaCl', 'D) CH4'],
-    correctAnswer: 'A',
-    explanation: 'Water consists of two Hydrogen atoms bonded to one Oxygen atom.',
-    marks: 1
-  };
-
-  assert.equal(sampleQuestion.type, 'mcq');
-  assert.equal(sampleQuestion.options.length, 4);
-  assert.equal(sampleQuestion.correctAnswer, 'A');
-  assert.equal(sampleQuestion.marks, 1);
+test('only administrators receive operational data in chat context', () => {
+  for (const role of ['teacher', 'student', 'parent', 'staff', undefined]) {
+    assert.equal(aiService.canReadOperationalStats(role), false);
+  }
+  for (const role of ['school_owner', 'school_admin', 'super_admin']) {
+    assert.equal(aiService.canReadOperationalStats(role), true);
+  }
 });

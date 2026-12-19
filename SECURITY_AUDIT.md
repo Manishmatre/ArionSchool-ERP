@@ -5,3 +5,11 @@ Highest severity findings, affected components and initial tests are in PROJECT_
 Use isolated disposable accounts for school A, school B, parent, student, staff, owner and platform administrator. Verify missing, inactive, revoked and incorrect credentials. Prove denied writes leave documents unchanged. Cover sockets, attachments, background jobs, aggregate reports, finance and AI separately. Never include bearer tokens, credential bodies or full database URIs in logs or reports.
 
 Remaining assurance requires file access review, webhook replay and signing checks, rate-limit and dependency remediation, OAuth audience validation, processor review, and independent staging acceptance. See KNOWN_ISSUES.md for unresolved items.
+
+## Foundation changes in v2.0.149
+
+- Authenticated school owners are scoped to their assigned campus. Super admin rights require the platform role. Twenty-two controller helpers now share the school resolver. Review resource IDs, nested references and aggregate pipelines separately.
+- Reset tokens are consumed by conditional database updates. Password changes compare the active hash and version. Role, school, email, status and password edits through User.save invalidate previous sessions. Audit direct updates separately.
+- Socket handshakes verify the access token. Only the server assigns rooms. Dispatch rechecks recipient versions, roles and campuses in a batched read. Check-in events carry only a pass ID. No unauthenticated receipt generator is mounted. Production CORS permits configured origins.
+- Student fee detail, receipt detail, concessions and collection now check the student relationship before disclosure or writes. AI summary access checks school and class assignment. No provider was used to test refusals.
+- Remaining risk includes old routes with their own authorization, offline token retention, public uploads, credentials previously shared outside the repository, and incomplete subscription and quota enforcement. Rotate exposed credentials outside source control.

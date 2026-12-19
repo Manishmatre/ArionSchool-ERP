@@ -7,7 +7,7 @@ const AcademicSession = require('../models/AcademicSession');
 const SchoolClass = require('../models/SchoolClass');
 const Section = require('../models/Section');
 
-const isSingleSchoolTenant = (user) => isSchoolTenantUser(user) && !['school_owner', 'super_admin'].includes(user?.role);
+const isSingleSchoolTenant = isSchoolTenantUser;
 
 const getAdmissionScope = (user) => isSingleSchoolTenant(user)
   ? { franchise: getSchoolTenantId(user) || null }

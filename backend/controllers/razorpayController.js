@@ -23,7 +23,7 @@ const recordId = (value) => value?._id?.toString() || value?.toString() || '';
 const ensureCanPayStudentFees = (req, student) => {
   if (!student) return { status: 404, message: 'Student not found' };
   const role = req.user?.role;
-  if (['super_admin', 'school_owner'].includes(role)) return null;
+  if (role === 'super_admin') return null;
 
   if (role === 'student') {
     return recordId(student.user) === recordId(req.user._id)
@@ -34,16 +34,13 @@ const ensureCanPayStudentFees = (req, student) => {
   if (role === 'parent') {
     const linkedByRecord = recordId(student.parent) === recordId(req.user._id)
       || (Array.isArray(req.user.linkedStudents) && req.user.linkedStudents.some((id) => recordId(id) === recordId(student)));
-    const linkedByGuardianPhone = Boolean(req.user.mobile && (
-      student.guardianInfo?.mobile === req.user.mobile || student.contactInfo?.mobile === req.user.mobile
-    ));
-    return linkedByRecord || linkedByGuardianPhone
+    return linkedByRecord
       ? null
       : { status: 403, message: 'You are not authorized to pay fees for this student.' };
   }
 
-  if (['school_admin', 'franchise_admin', 'principal', 'vice_principal', 'accountant'].includes(role)) {
-    return recordId(student.franchise) === recordId(req.user.franchise)
+  if (['school_owner', 'school_admin', 'franchise_admin', 'principal', 'vice_principal', 'accountant'].includes(role)) {
+    return recordId(student.franchise) && recordId(student.franchise) === recordId(req.user.franchise)
       ? null
       : { status: 403, message: 'Student is outside your school campus.' };
   }
@@ -434,7 +431,7 @@ exports.getTransactions = async (req, res) => {
     };
 
     if (status) query.paymentStatus = status;
-    if (req.user.franchise && !['super_admin', 'school_owner'].includes(req.user.role)) {
+    if (req.user.franchise && req.user.role !== 'super_admin') {
       query.franchise = req.user.franchise;
     }
 

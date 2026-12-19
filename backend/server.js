@@ -28,6 +28,7 @@ app.disable('x-powered-by');
 app.use(helmet());
 app.use(compression());
 
+morgan.token('url', req => req.originalUrl.split('?')[0].replace(/(\/reset-password\/)[^/]+/gi, '$1[redacted]'));
 if (isProduction()) {
   app.use(morgan('tiny'));
 } else {
@@ -84,6 +85,7 @@ app.use(express.urlencoded({ extended: true, limit: bodyLimit }));
 app.use('/api/', apiLimiter);
 app.use('/api/auth/login', strictLimiter);
 app.use('/api/auth/register', strictLimiter);
+app.use(['/api/auth/forgot-password', '/api/auth/reset-password', '/api/users/change-password'], strictLimiter);
 
 const corsOrigins = [
   'http://localhost:3000',
@@ -116,18 +118,8 @@ app.use(cors({
   origin: (origin, callback) => {
     // Allow requests with no origin (like mobile apps, React Native, curl, Postman)
     if (!origin) return callback(null, true);
-    if (
-      corsOrigins.includes(origin) ||
-      process.env.NODE_ENV !== 'production' ||
-      origin.includes('localhost') ||
-      origin.includes('127.0.0.1') ||
-      origin.startsWith('http://10.') ||
-      origin.startsWith('http://192.168.') ||
-      origin.startsWith('exp://')
-    ) {
-      return callback(null, true);
-    }
-    callback(null, true);
+    // Production browser clients must match a configured origin exactly.
+    callback(null, !isProduction() || corsOrigins.includes(origin));
   },
   optionsSuccessStatus: 200,
   credentials: true
@@ -443,12 +435,11 @@ app.use('/api/company-information', require('./routes/companyInformationRoutes')
 app.use('/api/company-information/documents', require('./routes/companyDocumentRoutes'));
 app.use('/api/template-assets', require('./routes/templateAssetRoutes'));
 app.use('/api/search', require('./routes/searchRoutes'));
-app.use('/api/temp', require('./routes/tempRoutes'));
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({
     success: true,
-    message: 'EduTest Pro API is running',
+    message: 'Arion School API is running',
     timestamp: new Date().toISOString(),
     env: process.env.NODE_ENV || 'development'
   });
@@ -476,7 +467,7 @@ const startServer = async () => {
     const { autoSyncAppVersions } = require('./controllers/appVersionController');
     autoSyncAppVersions().catch(err => console.log('App version auto-sync non-blocking:', err.message));
 
-    server.listen(PORT, () => {
+    server.listen(PORT, process.env.HOST || undefined, () => {
       console.log(`Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
       if (isProduction()) {
         console.log('Production safety: PDF=off, scheduler=off (unless explicitly enabled in .env)');

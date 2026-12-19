@@ -1,12 +1,9 @@
+const Student = require('../models/Student');
+const Staff = require('../models/Staff');
 const VisitorPass = require('../models/VisitorPass');
-const { getIO } = require('../utils/socket');
+const { emitToCampus } = require('../utils/socket');
 
-const getTenantFranchise = (req) => {
-  if (['super_admin', 'school_owner'].includes(req.user.role) && req.query.franchise) {
-    return req.query.franchise;
-  }
-  return req.user.franchise || req.body.franchise;
-};
+const { getRequestCampusId: getTenantFranchise } = require('../utils/tenantAccess');
 
 exports.getPasses = async (req, res, next) => {
   try {
@@ -14,11 +11,12 @@ exports.getPasses = async (req, res, next) => {
     const query = franchiseId ? { franchise: franchiseId } : {};
 
     if (req.query.status) query.status = req.query.status;
-    if (req.query.search) {
+    if (typeof req.query.search === 'string' && req.query.search.trim()) {
+      const literal = req.query.search.trim().slice(0, 100).replace(/[.*+?^{}$()|[\]\\]/g, '\\$&');
       query.$or = [
-        { visitorName: { $regex: req.query.search, $options: 'i' } },
-        { mobileNumber: { $regex: req.query.search, $options: 'i' } },
-        { passNumber: { $regex: req.query.search, $options: 'i' } }
+        { visitorName: { $regex: literal, $options: 'i' } },
+        { mobileNumber: { $regex: literal, $options: 'i' } },
+        { passNumber: { $regex: literal, $options: 'i' } }
       ];
     }
 
@@ -37,8 +35,19 @@ exports.getPasses = async (req, res, next) => {
 exports.createPass = async (req, res, next) => {
   try {
     const franchiseId = getTenantFranchise(req);
+    const { visitorName, mobileNumber, purpose, visitingPersonType, student, staff,
+      personToMeet, numberOfPersons, remarks, idProofType, idProofNumber, photo } = req.body;
+    if (!franchiseId || ![visitorName, mobileNumber, purpose].every(value => typeof value === 'string' && value.trim()) ||
+        (numberOfPersons != null && (!Number.isSafeInteger(Number(numberOfPersons)) || Number(numberOfPersons) < 1))) {
+      return res.status(400).json({ success: false, message: 'Check school, visitor details and party size' });
+    }
+    if ((student && !await Student.exists({ _id: student, franchise: franchiseId })) ||
+        (staff && !await Staff.exists({ _id: staff, franchise: franchiseId }))) {
+      return res.status(400).json({ success: false, message: 'Choose a person from this school' });
+    }
     const pass = await VisitorPass.create({
-      ...req.body,
+      visitorName, mobileNumber, purpose, visitingPersonType, student: student || undefined, staff: staff || undefined,
+      personToMeet, numberOfPersons, remarks, idProofType, idProofNumber, photo,
       franchise: franchiseId,
       issuedBy: req.user._id,
       checkInTime: new Date(),
@@ -49,12 +58,7 @@ exports.createPass = async (req, res, next) => {
       .populate('student', 'personalInfo.firstName personalInfo.lastName studentId')
       .populate('staff', 'personalInfo.firstName personalInfo.lastName staffId');
 
-    try {
-      const io = getIO();
-      if (io) {
-        io.emit('visitor:checkin', { pass: populated });
-      }
-    } catch (e) {}
+    emitToCampus(pass.franchise, 'visitor:checkin', { id: pass._id });
 
     res.status(201).json({
       success: true,
@@ -68,8 +72,9 @@ exports.createPass = async (req, res, next) => {
 
 exports.checkoutPass = async (req, res, next) => {
   try {
-    const pass = await VisitorPass.findByIdAndUpdate(
-      req.params.id,
+    const franchise = getTenantFranchise(req);
+    const pass = await VisitorPass.findOneAndUpdate(
+      { _id: req.params.id, status: 'inside', ...(franchise ? { franchise } : {}) },
       {
         status: 'checked_out',
         checkOutTime: new Date()

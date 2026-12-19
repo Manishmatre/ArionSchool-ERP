@@ -20,10 +20,9 @@ const resolveTenant = (options = {}) => {
       }
 
       const userRole = req.user.role;
-      let targetTenantId = null;
 
-      // 2. Super Administrator / School Owner: Has multi-campus scope, can optionally target a specific tenant
-      if (userRole === 'super_admin' || userRole === 'school_owner') {
+      // 2. Company Super Administrator: Has multi-campus scope, can optionally target a specific tenant
+      if (userRole === 'super_admin') {
         const headerTenant = req.headers['x-tenant-id'] || req.headers['x-campus-id'];
         const paramTenant = req.query?.franchise || req.query?.campusId || req.body?.franchise || req.body?.campusId;
         const resolvedId = headerTenant || paramTenant || req.user.franchise || null;

@@ -107,11 +107,11 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const logout = () => {
+  const logout = ({ revoked = false } = {}) => {
     const token = localStorage.getItem('token');
     localStorage.removeItem('token');
     setUser(null);
-    if (token) {
+    if (token && !revoked) {
       api.post('/auth/logout', {}, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
     }
   };

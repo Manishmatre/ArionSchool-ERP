@@ -9,7 +9,7 @@ const Staff = require('../models/Staff');
 const { isSchoolTenantUser, getSchoolTenantId } = require('../utils/tenantAccess');
 
 const tenantScope = (user) => {
-  if (['super_admin', 'school_owner'].includes(user?.role)) return {};
+  if (user?.role === 'super_admin') return {};
   return { franchise: getSchoolTenantId(user) || null };
 };
 
@@ -21,7 +21,7 @@ const scopedUpdate = (req, update) => {
 
 // Helper to resolve school tenant ID from request
 const getFranchiseId = (req) => {
-  if (['super_admin', 'school_owner'].includes(req.user?.role)) {
+  if (req.user?.role === 'super_admin') {
     return req.query?.franchise || req.query?.campusId || req.body?.franchise || req.body?.campusId || req.user?.franchise || null;
   }
   if (isSchoolTenantUser(req.user)) {
@@ -33,7 +33,7 @@ const getFranchiseId = (req) => {
 // Helper to ensure an active campus exists for super_admin fallback
 const ensureCampusId = async (req) => {
   let fid = getFranchiseId(req);
-  if (!fid && ['super_admin', 'school_owner'].includes(req.user?.role)) {
+  if (!fid && req.user?.role === 'super_admin') {
     let defaultCampus = await Franchise.findOne({ status: 'active' }) || await Franchise.findOne();
     if (!defaultCampus) {
       defaultCampus = await Franchise.create({
@@ -124,7 +124,7 @@ exports.updateAcademicSession = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Academic session not found' });
     }
 
-    if (!['super_admin', 'school_owner'].includes(req.user?.role)) {
+    if (req.user?.role !== 'super_admin') {
       const userFid = req.user?.franchise?._id ? req.user.franchise._id.toString() : req.user?.franchise?.toString();
       if (session.franchise?.toString() !== userFid) {
         return res.status(403).json({ success: false, message: 'Not authorized to modify this session' });
@@ -160,7 +160,7 @@ exports.deleteAcademicSession = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Academic session not found' });
     }
 
-    if (!['super_admin', 'school_owner'].includes(req.user?.role)) {
+    if (req.user?.role !== 'super_admin') {
       const userFid = req.user?.franchise?._id ? req.user.franchise._id.toString() : req.user?.franchise?.toString();
       if (session.franchise?.toString() !== userFid) {
         return res.status(403).json({ success: false, message: 'Not authorized to delete this session' });
@@ -276,7 +276,7 @@ exports.updateSchoolClass = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Class not found' });
     }
 
-    if (!['super_admin', 'school_owner'].includes(req.user?.role)) {
+    if (req.user?.role !== 'super_admin') {
       const userFid = req.user?.franchise?._id ? req.user.franchise._id.toString() : req.user?.franchise?.toString();
       if (existingClass.franchise?.toString() !== userFid) {
         return res.status(403).json({ success: false, message: 'Not authorized to modify this class' });
@@ -312,7 +312,7 @@ exports.deleteSchoolClass = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Class not found' });
     }
 
-    if (!['super_admin', 'school_owner'].includes(req.user?.role)) {
+    if (req.user?.role !== 'super_admin') {
       const userFid = req.user?.franchise?._id ? req.user.franchise._id.toString() : req.user?.franchise?.toString();
       if (schoolClass.franchise?.toString() !== userFid) {
         return res.status(403).json({ success: false, message: 'Not authorized to delete this class' });

@@ -21,7 +21,7 @@ const Sidebar = ({ role, user, isOpen = true, toggleSidebar = () => { } }) => {
   const { schoolName, shortName, logoUrl, branding, isLightSidebar } = useBranding();
   const pathname = location.pathname;
   const portalLabel = 
-    role === 'school_owner' ? 'School Owner Super Admin' :
+    role === 'school_owner' ? 'School Owner' :
     role === 'super_admin' ? 'Multi-Campus Super Admin' :
     (role === 'franchise_admin' || role === 'school_admin' || role === 'principal' || role === 'vice_principal') ? 'Campus Admin Portal' :
     (role === 'teacher' || role === 'class_teacher') ? 'Teacher Portal' :
@@ -728,8 +728,8 @@ const Sidebar = ({ role, user, isOpen = true, toggleSidebar = () => { } }) => {
   };
 
   const menu =
-    (role === 'super_admin' || role === 'school_owner') ? superAdminMenu :
-    (role === 'franchise_admin' || role === 'school_admin' || role === 'principal' || role === 'vice_principal') ? franchiseAdminMenu :
+    role === 'super_admin' ? superAdminMenu :
+    (role === 'school_owner' || role === 'franchise_admin' || role === 'school_admin' || role === 'principal' || role === 'vice_principal') ? franchiseAdminMenu :
     (role === 'teacher' || role === 'class_teacher') ? teacherMenu :
     role === 'parent' ? parentMenu :
     role === 'accountant' ? accountantMenu :

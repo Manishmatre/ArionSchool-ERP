@@ -6,14 +6,8 @@ const Transaction = require('../models/Transaction');
 const Student = require('../models/Student');
 const SchoolClass = require('../models/SchoolClass');
 const AcademicSession = require('../models/AcademicSession');
-const Franchise = require('../models/SchoolCampus');
 
-const getTenantFranchiseId = (req) => {
-  if (['super_admin', 'school_owner'].includes(req.user.role) && req.query.franchise) {
-    return req.query.franchise;
-  }
-  return req.user.franchise || req.body.franchise;
-};
+const { getRequestCampusId: getTenantFranchiseId, canAccessStudentRecord } = require('../utils/tenantAccess');
 
 // ==========================================
 // 1. CLASS-WISE FEE STRUCTURES
@@ -62,6 +56,11 @@ exports.saveFeeStructure = async (req, res, next) => {
 
     if (!schoolClass) {
       return res.status(400).json({ success: false, message: 'Class selection is required' });
+    }
+
+    if (!await SchoolClass.exists({ _id: schoolClass, franchise: franchiseId }) ||
+        (academicSession && !await AcademicSession.exists({ _id: academicSession, franchise: franchiseId }))) {
+      return res.status(400).json({ success: false, message: 'Select a class and session from this school' });
     }
 
     let policy = await FeePolicy.findOne({
@@ -121,27 +120,17 @@ exports.getStudentFees = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Student not found' });
     }
 
-    // Role security check
-    if (req.user.role === 'student' && student.user.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ success: false, message: 'Access denied to other student fees' });
-    }
-    if (req.user.role === 'parent') {
-      const isParentLinked =
-        (student.parent && student.parent.toString() === req.user._id.toString()) ||
-        (Array.isArray(req.user.linkedStudents) && req.user.linkedStudents.map((id) => id.toString()).includes(student._id.toString())) ||
-        (student.guardianInfo?.mobile === req.user.mobile);
-      if (!isParentLinked) {
-        return res.status(403).json({ success: false, message: 'Access denied: not authorized parent' });
-      }
+    if (!canAccessStudentRecord(req.user, student)) {
+      return res.status(403).json({ success: false, message: 'Student access denied' });
     }
 
-    const obligations = await FeeObligation.find({ student: student._id })
+    const obligations = await FeeObligation.find({ franchise: student.franchise, student: student._id })
       .sort({ dueDate: 1, createdAt: 1 });
 
-    const receipts = await SchoolFeeReceipt.find({ student: student._id })
+    const receipts = await SchoolFeeReceipt.find({ franchise: student.franchise, student: student._id })
       .sort({ paidAt: -1 });
 
-    const concessions = await FeeConcession.find({ student: student._id, status: 'approved' });
+    const concessions = await FeeConcession.find({ franchise: student.franchise, student: student._id, status: 'approved' });
 
     const totalDue = obligations.reduce((acc, o) => acc + (o.amountDue || 0), 0);
     const totalPaid = obligations.reduce((acc, o) => acc + (o.amountPaid || 0), 0);
@@ -196,6 +185,9 @@ exports.collectFee = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Student not found' });
     }
 
+    if (!canAccessStudentRecord(req.user, student)) {
+      return res.status(403).json({ success: false, message: 'Student access denied' });
+    }
     const paymentAmount = Number(amount);
     if (isNaN(paymentAmount) || paymentAmount <= 0) {
       return res.status(400).json({ success: false, message: 'Valid payment amount required' });
@@ -254,6 +246,7 @@ exports.collectFee = async (req, res, next) => {
     // 2. Distribute payment across open obligations
     let remainingToAllocate = paymentAmount;
     const openObligations = await FeeObligation.find({
+      franchise: franchiseId,
       student: student._id,
       status: { $in: ['open', 'partial', 'overdue'] }
     }).sort({ dueDate: 1, createdAt: 1 });
@@ -397,6 +390,10 @@ exports.createConcession = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Student not found' });
     }
 
+    if (!canAccessStudentRecord(req.user, targetStudent) ||
+        (franchiseId && String(franchiseId) !== String(targetStudent.franchise))) {
+      return res.status(403).json({ success: false, message: 'Student access denied' });
+    }
     const concession = await FeeConcession.create({
       student,
       franchise: franchiseId || targetStudent.franchise,
@@ -496,9 +493,10 @@ exports.getSchoolFeeReceipts = async (req, res, next) => {
     }
 
     // Search filter across student name, roll number, admission number, or receipt number
-    if (req.query.search && req.query.search.trim()) {
-      const search = req.query.search.trim();
+    if (typeof req.query.search === 'string' && req.query.search.trim()) {
+      const search = req.query.search.trim().slice(0, 100).replace(/[.*+?^{}$()|[\]\\]/g, '\\$&');
       const matchingStudents = await Student.find({
+        ...(franchiseId ? { franchise: franchiseId } : {}),
         $or: [
           { 'personalInfo.firstName': { $regex: search, $options: 'i' } },
           { 'personalInfo.lastName': { $regex: search, $options: 'i' } },
@@ -578,7 +576,14 @@ exports.getSchoolFeeReceipts = async (req, res, next) => {
 
 exports.getSchoolFeeReceiptById = async (req, res, next) => {
   try {
-    const receipt = await SchoolFeeReceipt.findById(req.params.id)
+    const record = await SchoolFeeReceipt.findById(req.params.id).select('student franchise').lean();
+    if (!record) return res.status(404).json({ success: false, message: 'Receipt not found' });
+    const student = await Student.findOne({ _id: record.student, franchise: record.franchise })
+      .select('user parent franchise').lean();
+    if (!canAccessStudentRecord(req.user, student)) {
+      return res.status(403).json({ success: false, message: 'Receipt access denied' });
+    }
+    const receipt = await SchoolFeeReceipt.findOne({ _id: record._id, student: student._id, franchise: record.franchise })
       .populate({
         path: 'student',
         select: 'personalInfo parentInfo contactInfo guardianInfo studentId admissionNumber rollNumber schoolClass section fees',

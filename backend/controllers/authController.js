@@ -71,7 +71,7 @@ exports.register = async (req, res) => {
       });
     }
 
-    if (!String(name || '').trim() || !normalizedEmail || !password) {
+    if (typeof name !== 'string' || !name.trim() || typeof email !== 'string' || !normalizedEmail || typeof password !== 'string' || password.trim().length < 6 || Buffer.byteLength(password) > 72) {
       return res.status(400).json({
         success: false,
         message: 'Name, email, and password are required'
@@ -96,7 +96,7 @@ exports.register = async (req, res) => {
     const user = await User.create({
       name,
       email: normalizedEmail,
-      mobile,
+      ...(mobile ? { mobile: String(mobile).trim() } : {}),
       password,
       role: requestedRole
     });
@@ -112,6 +112,7 @@ exports.register = async (req, res) => {
       token,
       user: {
         id: user._id,
+        _id: user._id,
         name: user.name,
         email: user.email,
         mobile: user.mobile,
@@ -121,6 +122,7 @@ exports.register = async (req, res) => {
       }
     });
   } catch (error) {
+    if (error.name === 'ValidationError') return res.status(400).json({ success: false, message: 'Enter a valid name, email, mobile number and password.' });
     if (error.code === 11000) {
       return res.status(400).json({
         success: false,
@@ -211,7 +213,7 @@ exports.resetPassword = async (req, res) => {
       });
     }
 
-    if (!password || String(password).length < 6) {
+    if (typeof password !== 'string' || password.trim().length < 6 || Buffer.byteLength(password) > 72) {
       return res.status(400).json({
         success: false,
         message: 'Please provide a password with at least 6 characters'
@@ -220,10 +222,7 @@ exports.resetPassword = async (req, res) => {
 
     const resetPasswordToken = crypto.createHash('sha256').update(token).digest('hex');
 
-    const user = await User.findOne({
-      resetPasswordToken,
-      resetPasswordExpire: { $gt: Date.now() }
-    }).select('+resetPasswordToken +resetPasswordExpire');
+    const user = await User.replacePassword({ resetPasswordToken, resetPasswordExpire: { $gt: new Date() } }, password);
 
     if (!user) {
       return res.status(400).json({
@@ -232,11 +231,6 @@ exports.resetPassword = async (req, res) => {
       });
     }
 
-    user.password = password;
-    user.tokenVersion = (user.tokenVersion || 0) + 1;
-    user.resetPasswordToken = undefined;
-    user.resetPasswordExpire = undefined;
-    await user.save();
     await recordUserAction(req, user, {
       action: 'updated', resource: 'password', path: '/api/auth/reset-password/:token',
     });
@@ -266,7 +260,7 @@ exports.login = async (req, res) => {
     const identifier = identifierValue.includes('@') ? identifierValue.toLowerCase() : identifierValue;
     const { password } = req.body; // identifier can be email or mobile
 
-    if (!identifier || !password) {
+    if (!identifier || typeof password !== 'string' || !password) {
       return res.status(400).json({
         success: false,
         message: 'Please provide email/mobile and password'
@@ -332,6 +326,7 @@ exports.login = async (req, res) => {
       token,
       user: {
         id: user._id,
+        _id: user._id,
         name: user.name,
         email: user.email,
         mobile: user.mobile,
@@ -381,6 +376,7 @@ exports.getMe = async (req, res) => {
       success: true,
       user: {
         id: user._id,
+        _id: user._id,
         name: user.name,
         email: user.email,
         mobile: user.mobile,
@@ -401,8 +397,7 @@ exports.getMe = async (req, res) => {
 
 exports.logout = async (req, res) => {
   try {
-    req.user.tokenVersion = (req.user.tokenVersion || 0) + 1;
-    await req.user.save({ validateBeforeSave: false });
+    await User.updateOne({ _id: req.user._id }, { $inc: { tokenVersion: 1 } });
     return res.status(200).json({ success: true, message: 'Signed out successfully' });
   } catch (error) {
     return res.status(500).json({ success: false, message: 'Unable to end this session' });
@@ -542,6 +537,7 @@ exports.googleLogin = async (req, res) => {
       token: jwtToken,
       user: {
         id: user._id,
+        _id: user._id,
         name: user.name,
         email: user.email,
         mobile: user.mobile,

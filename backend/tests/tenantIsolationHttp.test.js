@@ -7,13 +7,17 @@ const SchoolCampus = require('../models/SchoolCampus');
 const User = require('../models/User');
 const Student = require('../models/Student');
 
+const SchoolFeeReceipt = require('../models/SchoolFeeReceipt');
+const FeeConcession = require('../models/FeeConcession');
 const enabled = process.env.RUN_TENANT_HTTP_INTEGRATION === '1';
 
 test('live student APIs enforce school, parent, and student ownership', { skip: !enabled }, async () => {
   assert.equal(process.env.NODE_ENV, 'development', 'Refusing to create integration fixtures outside development');
   assert.ok(process.env.MONGODB_URI && process.env.JWT_SECRET, 'Development database and JWT configuration are required');
   const dbHost = new URL(process.env.MONGODB_URI).hostname;
-  assert.equal(dbHost.endsWith('.mongodb.net'), true, 'Use the configured development MongoDB deployment only');
+  const isolated = process.env.ARION_ISOLATED_TEST === '1' && dbHost === '127.0.0.1' &&
+    /^\/arion_staging_[a-f0-9]{16}$/.test(new URL(process.env.MONGODB_URI).pathname);
+  assert.ok(isolated || dbHost.endsWith('.mongodb.net'), 'Use an isolated local fixture or the configured development MongoDB deployment');
 
   const suffix = `it${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const campusIds = [];
@@ -112,6 +116,67 @@ test('live student APIs enforce school, parent, and student ownership', { skip: 
       console.log(`PASS ${label}: HTTP ${response.status}`);
       await response.body?.cancel();
     }
+
+    if (isolated) {
+      const owner = await createUser('school_owner', 'owner-a', campusA);
+      const teacher = await createUser('teacher', 'teacher-a', campusA);
+      const unrelated = await createUser('parent', 'unrelated-a', campusA);
+      const unassigned = await createUser('school_admin', 'unassigned', {});
+      const base = 'http://127.0.0.1:' + process.env.PORT + '/api';
+      const check = async (user, path, status, body, method = body ? 'POST' : 'GET') => {
+        const response = await fetch(base + path, {
+          method,
+          headers: { Authorization: 'Bearer ' + tokenFor(user), 'Content-Type': 'application/json' },
+          body: body ? JSON.stringify(body) : undefined
+        });
+        const result = await response.json();
+        assert.equal(response.status, status, user.role + ' ' + method + ' ' + path + ' ' + result.message);
+        console.log('PASS', user.role, method, path, status);
+        return result;
+      };
+      const receiptA = await SchoolFeeReceipt.create({
+        receiptNumber: suffix + '-A', student: student._id, franchise: campusA._id, amount: 100
+      });
+      const receiptB = await SchoolFeeReceipt.create({
+        receiptNumber: suffix + '-B', student: otherStudent._id, franchise: campusB._id, amount: 150
+      });
+      const receipts = '/school-fees/receipts';
+      const target = '/school-fees/student/';
+      await check(owner, target + student._id, 200);
+      await check(owner, target + otherStudent._id, 403);
+      await check(studentUser, target + otherStudent._id, 403);
+      await check(parentUser, target + student._id, 200);
+      await check(unrelated, target + student._id, 403);
+      await check(unassigned, receipts, 403);
+      await check(parentUser, receipts + '/' + receiptA._id, 200);
+      await check(unrelated, receipts + '/' + receiptA._id, 403);
+      await check(owner, receipts + '/' + receiptB._id, 403);
+      const list = JSON.stringify(await check(owner, receipts + '?franchise=' + campusB._id, 200));
+      assert.ok(list.includes(receiptA.receiptNumber) && !list.includes(receiptB.receiptNumber));
+      const literal = await check(owner, receipts + '?search=.*', 200);
+      assert.ok(!JSON.stringify(literal).includes(receiptA.receiptNumber));
+      await check(owner, '/school-fees/collect', 403, { studentId: otherStudent._id, amount: 90 });
+      await check(owner, '/school-fees/concessions', 403, { student: otherStudent._id, value: 5 });
+      assert.equal(await SchoolFeeReceipt.countDocuments({ student: otherStudent._id }), 1);
+      assert.equal(await FeeConcession.countDocuments({ student: otherStudent._id }), 0);
+      await check(owner, '/students/' + otherStudent._id, 403, undefined, 'DELETE');
+      assert.equal((await Student.findById(otherStudent._id)).status, otherStudent.status);
+      await check(owner, '/subscriptions/plans', 403, {});
+      await check(owner, '/campuses/' + campusB._id + '/performance', 403);
+      await check(owner, '/users', 403);
+      await check(studentUser, '/reports/dashboard-stats', 403);
+      await check(studentUser, '/ai/insights/dashboard', 403);
+      await check(parentUser, '/ai/student/summary', 403, { studentId: student._id });
+      await check(owner, '/ai/student/summary/' + otherStudent._id, 404);
+      await check(teacher, '/ai/student/summary/' + student._id, 404);
+      await check(owner, '/ai/student/summary', 422, { studentId: student._id });
+      await check(owner, '/ai/student/summary/invalid', 400);
+      await verifyVisitorSockets({ base, tokenFor, owner, adminA, adminB, unrelated, check, otherStudent });
+      const { isRoleAllowed, getHomeRouteForRole } = await import('../../frontend/src/utils/roles.js');
+      assert.equal(getHomeRouteForRole('school_owner'), '/school/dashboard');
+      assert.equal(isRoleAllowed('school_owner', ['super_admin']), false);
+      assert.equal(isRoleAllowed('school_owner', ['school_admin']), true);
+    }
   } finally {
     if (studentIds.length) await Student.deleteMany({ _id: { $in: studentIds } });
     if (userIds.length) await User.deleteMany({ _id: { $in: userIds } });
@@ -119,3 +184,51 @@ test('live student APIs enforce school, parent, and student ownership', { skip: 
     await mongoose.disconnect();
   }
 });
+
+async function verifyVisitorSockets({ base, tokenFor, owner, adminA, adminB, unrelated, check, otherStudent }) {
+  const { io } = require('socket.io-client');
+  const { once } = require('node:events');
+  const clients = [];
+  const open = (user) => {
+    const socket = io(new URL(base).origin, {
+      auth: user ? { token: tokenFor(user) } : {},
+      query: { userId: String(owner._id) },
+      transports: ['websocket'], reconnection: false, timeout: 3000
+    });
+    clients.push(socket);
+    return socket;
+  };
+  const wait = (socket, event) => once(socket, event, { signal: AbortSignal.timeout(5000) });
+  try {
+    const [err] = await wait(open(), 'connect_error');
+    assert.match(err.message, /Sign in required/);
+    const [local, foreign, parent, revocable] = [owner, adminB, unrelated, adminA].map(open);
+    await Promise.all(clients.slice(1).map(socket => wait(socket, 'connect')));
+    const leaked = [];
+    for (const socket of [foreign, parent, revocable]) {
+      socket.emit('join-franchise', String(owner.franchise));
+      socket.on('visitor:checkin', data => leaked.push(data));
+    }
+    await check(adminA, '/auth/logout', 200, {});
+    await check(unrelated, '/visitor-pass', 403);
+    const details = { visitorName: 'Integration Visitor', purpose: 'Meeting', mobileNumber: '9123456789' };
+    await check(owner, '/visitor-pass', 400, { ...details, student: otherStudent._id });
+    const delivery = wait(local, 'visitor:checkin');
+    const revoked = wait(revocable, 'disconnect');
+    const pass = (await check(owner, '/visitor-pass', 201, details)).data;
+    assert.deepEqual((await delivery)[0], { id: pass._id });
+    await revoked;
+    assert.equal((await check(owner, '/visitor-pass?search=Meeting', 200)).count, 0);
+    assert.equal((await check(owner, '/visitor-pass?search=Integration', 200)).count, 1);
+    assert.equal((await check(adminB, '/visitor-pass', 200)).count, 0);
+    const checkout = '/visitor-pass/' + pass._id + '/checkout';
+    await check(adminB, checkout, 404, {}, 'PUT');
+    const result = await check(owner, checkout, 200, {}, 'PUT');
+    assert.equal(result.data.status, 'checked_out');
+    await check(owner, checkout, 404, {}, 'PUT');
+    assert.deepEqual(leaked, []);
+    console.log('PASS live notifications isolate school, role and revoked sessions');
+  } finally {
+    for (const socket of clients) socket.close();
+  }
+}

@@ -19,35 +19,37 @@ const {
   getPayrollReport
 } = require('../controllers/reportsController');
 
-const { protect } = require('../middlewares/auth');
+const { protect, authorize } = require('../middlewares/auth');
+
+router.use(protect, authorize('school_admin', 'accountant'));
 
 // Dashboard stats
-router.get('/dashboard-stats', protect, getDashboardStats);
+router.get('/dashboard-stats', getDashboardStats);
 
 
 // Student Reports
-router.get('/student-performance/:studentId?', protect, getStudentPerformanceReport);
-router.get('/student-attendance', protect, getStudentAttendanceReport);
-router.get('/student-enrollment', protect, getStudentEnrollmentReport);
-router.get('/student-certificates', protect, getStudentCertificateReport);
+router.get('/student-performance/:studentId?', getStudentPerformanceReport);
+router.get('/student-attendance', getStudentAttendanceReport);
+router.get('/student-enrollment', getStudentEnrollmentReport);
+router.get('/student-certificates', getStudentCertificateReport);
 
 // Course Reports
-router.get('/course-completion', protect, getCourseCompletionReport);
-router.get('/course-revenue', protect, getCourseRevenueReport);
-router.get('/course-popularity', protect, getCoursePopularityReport);
+router.get('/course-completion', getCourseCompletionReport);
+router.get('/course-revenue', getCourseRevenueReport);
+router.get('/course-popularity', getCoursePopularityReport);
 
 // Financial Reports
-router.get('/revenue', protect, getRevenueReport);
-router.get('/payments', protect, getPaymentReport);
-router.get('/outstanding-payments', protect, getOutstandingPaymentsReport);
+router.get('/revenue', getRevenueReport);
+router.get('/payments', getPaymentReport);
+router.get('/outstanding-payments', getOutstandingPaymentsReport);
 
 // School Reports
-router.get('/campus-performance', protect, getFranchisePerformanceReport);
-router.get('/campus-compliance', protect, getFranchiseComplianceReport);
+router.get('/campus-performance', getFranchisePerformanceReport);
+router.get('/campus-compliance', getFranchiseComplianceReport);
 
 // Staff Reports
-router.get('/staff-performance', protect, getStaffPerformanceReport);
-router.get('/staff-attendance', protect, getStaffAttendanceReport);
-router.get('/payroll', protect, getPayrollReport);
+router.get('/staff-performance', getStaffPerformanceReport);
+router.get('/staff-attendance', getStaffAttendanceReport);
+router.get('/payroll', getPayrollReport);
 
 module.exports = router;

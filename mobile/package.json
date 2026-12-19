@@ -1,6 +1,6 @@
 {
   "name": "mobile",
-  "version": "1.0.53",
+  "version": "1.0.54",
   "main": "index.js",
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
@@ -37,7 +37,12 @@
     "build:ipa": "node scripts/build_ipa.js",
     "build:eas:apk": "eas build -p android --profile preview",
     "build:aab": "eas build -p android --profile production",
-    "build:ios": "eas build -p ios --profile production"
+    "build:ios": "eas build -p ios --profile production",
+    "lint": "expo lint"
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~57.0.2"
+  }
 }

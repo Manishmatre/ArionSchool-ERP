@@ -69,8 +69,8 @@ export default function LandingPage() {
 
   const getDashboardLink = () => {
     if (!user) return '/login';
-    if (user.role === 'super_admin' || user.role === 'school_owner') return '/admin/dashboard';
-    if (user.role === 'franchise_admin' || user.role === 'school_admin' || user.role === 'principal' || user.role === 'vice_principal') return '/school/dashboard';
+    if (user.role === 'super_admin') return '/admin/dashboard';
+    if (user.role === 'school_owner' || user.role === 'franchise_admin' || user.role === 'school_admin' || user.role === 'principal' || user.role === 'vice_principal') return '/school/dashboard';
     if (user.role === 'teacher' || user.role === 'class_teacher') return '/teacher/dashboard';
     if (user.role === 'parent') return '/parent/dashboard';
     if (user.role === 'accountant') return '/accountant/dashboard';

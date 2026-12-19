@@ -97,7 +97,4 @@ const websiteSettingsSchema = new mongoose.Schema({
   timestamps: true
 });
 
-// Only one settings document should exist
-websiteSettingsSchema.index({ _id: 1 }, { unique: true });
-
 module.exports = mongoose.model('WebsiteSettings', websiteSettingsSchema);

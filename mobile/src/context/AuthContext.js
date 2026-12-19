@@ -178,7 +178,10 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const logout = async () => {
+  const logout = async ({ revoked = false } = {}) => {
+    if (!revoked && token) {
+      await api.post('/auth/logout', {}, { timeout: 5000 }).catch(() => {});
+    }
     try {
       await AsyncStorage.removeItem(STORAGE_KEY_TOKEN);
       await AsyncStorage.removeItem(STORAGE_KEY_USER);

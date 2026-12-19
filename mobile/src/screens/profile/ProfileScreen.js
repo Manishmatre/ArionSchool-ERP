@@ -10,8 +10,7 @@ import {
   Modal,
   TextInput,
   ActivityIndicator,
-  RefreshControl,
-  Platform
+  RefreshControl
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -32,6 +31,7 @@ export default function ProfileScreen({ navigation }) {
   const [showPasswordModal, setShowPasswordModal] = useState(false);
 
   // Password fields
+  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [changingPass, setChangingPass] = useState(false);
@@ -126,7 +126,20 @@ export default function ProfileScreen({ navigation }) {
     ]);
   };
 
+  const closePasswordModal = () => {
+    setShowPasswordModal(false);
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setShowNewPass(false);
+    setShowConfirmPass(false);
+  };
+
   const handleChangePassword = async () => {
+    if (!currentPassword) {
+      Alert.alert('Current password required', 'Enter your current password.');
+      return;
+    }
     if (!newPassword) {
       Alert.alert('Validation Error', 'Please enter your new password.');
       return;
@@ -143,14 +156,14 @@ export default function ProfileScreen({ navigation }) {
     setChangingPass(true);
     try {
       const res = await api.put('/users/change-password', {
+        currentPassword,
         newPassword,
       });
 
       if (res.data?.success) {
-        setShowPasswordModal(false);
-        setNewPassword('');
-        setConfirmPassword('');
-        Alert.alert('Success', 'Your password has been changed successfully.');
+        closePasswordModal();
+        await logout({ revoked: true });
+        Alert.alert('Password changed', 'Sign in again with your new password.');
       } else {
         Alert.alert('Error', res.data?.message || 'Failed to update password.');
       }
@@ -432,7 +445,7 @@ export default function ProfileScreen({ navigation }) {
         visible={showPasswordModal}
         transparent
         animationType="slide"
-        onRequestClose={() => setShowPasswordModal(false)}
+        onRequestClose={() => closePasswordModal()}
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
@@ -443,14 +456,21 @@ export default function ProfileScreen({ navigation }) {
                 </View>
                 <Text style={styles.modalTitle}>Change Password</Text>
               </View>
-              <TouchableOpacity onPress={() => setShowPasswordModal(false)}>
+              <TouchableOpacity onPress={() => closePasswordModal()}>
                 <Ionicons name="close-circle" size={24} color="#94a3b8" />
               </TouchableOpacity>
             </View>
 
             <Text style={styles.modalSubtitle}>
-              Create a new secure password for your student portal. You will use this password to sign in next time.
+              Changing your password signs you out on all devices.
             </Text>
+
+            <Text style={styles.inputLabel}>Current Password</Text>
+            <View style={styles.passInputWrapper}>
+              <TextInput style={styles.modalInput} value={currentPassword} onChangeText={setCurrentPassword}
+                secureTextEntry autoCapitalize="none" autoComplete="current-password" accessibilityLabel="Current password"
+                placeholder="Enter current password" placeholderTextColor="#94a3b8" />
+            </View>
 
             <Text style={styles.inputLabel}>New Password (min 6 characters)</Text>
             <View style={styles.passInputWrapper}>
@@ -487,7 +507,7 @@ export default function ProfileScreen({ navigation }) {
             <View style={styles.modalBtnRow}>
               <TouchableOpacity
                 style={styles.modalCancelBtn}
-                onPress={() => setShowPasswordModal(false)}
+                onPress={() => closePasswordModal()}
               >
                 <Text style={styles.modalCancelText}>Cancel</Text>
               </TouchableOpacity>

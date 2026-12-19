@@ -3,33 +3,13 @@ const Attendance = require('../models/Attendance');
 const { isSchoolTenantUser, canAccessStudentRecord } = require('../utils/tenantAccess');
 const Student = require('../models/Student');
 const SchoolClass = require('../models/SchoolClass');
-const Staff = require('../models/Staff');
-const TimetableEntry = require('../models/TimetableEntry');
 const Franchise = require('../models/SchoolCampus');
 const QRCode = require('qrcode');
-const { getIO } = require('../utils/socket');
+const { emitToCampus } = require('../utils/socket');
 
-const canAccessSchoolClass = async (req, schoolClass, sectionId = '') => {
-  if (['super_admin', 'school_owner'].includes(req.user.role)) return true;
-  const campusId = (req.user.franchise?._id || req.user.franchise)?.toString();
-  const classCampusId = schoolClass.franchise?.toString();
-  if (!campusId || campusId !== classCampusId) return false;
+const { canAccessSchoolClass } = require('../utils/tenantAccess');
 
-  if (!['teacher', 'class_teacher'].includes(req.user.role)) return true;
-  const staff = await Staff.findOne({ user: req.user._id }).select('_id').lean();
-  if (!staff) return false;
-  if (schoolClass.classTeacher?.toString() === staff._id.toString()) return true;
-
-  const assignmentQuery = {
-    franchise: campusId,
-    schoolClass: schoolClass._id,
-    teacher: staff._id
-  };
-  if (sectionId) assignmentQuery.section = sectionId;
-  return Boolean(await TimetableEntry.exists(assignmentQuery));
-};
-
-const isPlatformAttendanceManager = (user) => ['super_admin', 'school_owner'].includes(user?.role);
+const isPlatformAttendanceManager = (user) => user?.role === 'super_admin';
 const tenantIdFor = (user) => (user?.franchise?._id || user?.franchise)?.toString() || '';
 const canManageStudentAttendance = (user, student) => isPlatformAttendanceManager(user) || (
   isSchoolTenantUser(user) && tenantIdFor(user) && tenantIdFor(user) === (student?.franchise?._id || student?.franchise)?.toString()
@@ -211,8 +191,7 @@ exports.markAttendance = async (req, res, next) => {
     await student.save();
 
     try {
-      const io = getIO();
-      io.emit('attendance-updated', {
+      emitToCampus(attendance.franchise, 'attendance-updated', {
         action: 'marked',
         attendanceId: attendance._id,
         studentId,
@@ -314,8 +293,7 @@ exports.bulkMarkAttendance = async (req, res, next) => {
     });
 
     try {
-      const io = getIO();
-      io.emit('attendance-updated', {
+      emitToCampus(req.user.franchise, 'attendance-updated', {
         action: 'bulk_marked',
         marked: attendanceRecords.length,
         failed: errors.length,
@@ -389,8 +367,7 @@ exports.updateAttendance = async (req, res, next) => {
     }
 
     try {
-      const io = getIO();
-      io.emit('attendance-updated', {
+      emitToCampus(attendance.franchise, 'attendance-updated', {
         action: 'updated',
         attendanceId: attendance._id,
         studentId: attendance.student,
@@ -451,8 +428,7 @@ exports.deleteAttendance = async (req, res, next) => {
     await attendance.deleteOne();
 
     try {
-      const io = getIO();
-      io.emit('attendance-updated', {
+      emitToCampus(attendance.franchise, 'attendance-updated', {
         action: 'deleted',
         attendanceId: attendance._id,
         studentId: attendance.student,
@@ -482,7 +458,7 @@ exports.getAttendanceStats = async (req, res, next) => {
   try {
     let query = {};
 
-    if (!['super_admin', 'school_owner'].includes(req.user.role)) {
+    if (req.user.role !== 'super_admin') {
       query.franchise = req.user.franchise?._id || req.user.franchise;
     } else if (req.query.franchise && req.query.franchise !== 'all') {
       query.franchise = req.query.franchise;
@@ -746,8 +722,7 @@ exports.punchQRAttendance = async (req, res, next) => {
 
     // 5. Emit real-time socket event for live attendance dashboards
     try {
-      const io = getIO();
-      io.emit('attendance-updated', {
+      emitToCampus(student.franchise, 'attendance-updated', {
         action: 'qr-punch',
         attendanceId: attendance._id,
         studentId: student._id,
@@ -916,20 +891,17 @@ exports.rfidPunch = async (req, res, next) => {
 
     // Emit live socket event to security gate dashboard
     try {
-      const io = getIO();
-      if (io) {
-        io.emit('attendance:rfid-punch', {
-          student: {
-            name: `${student.personalInfo?.firstName} ${student.personalInfo?.lastName}`,
-            studentId: student.studentId,
-            className: student.schoolClass?.name,
-            sectionName: student.section?.name,
-            photo: student.personalInfo?.photo
-          },
-          terminalId,
-          punchTime: now
-        });
-      }
+      emitToCampus(student.franchise, 'attendance:rfid-punch', {
+        student: {
+          name: `${student.personalInfo?.firstName} ${student.personalInfo?.lastName}`,
+          studentId: student.studentId,
+          className: student.schoolClass?.name,
+          sectionName: student.section?.name,
+          photo: student.personalInfo?.photo
+        },
+        terminalId,
+        punchTime: now
+      });
     } catch (e) {}
 
     return res.status(200).json({
@@ -976,7 +948,7 @@ exports.getSchoolDailyAttendance = async (req, res, next) => {
 
     const studentQuery = { schoolClass, status: 'active' };
     if (section) studentQuery.section = section;
-    if (!['super_admin', 'school_owner'].includes(req.user.role)) studentQuery.franchise = campusId;
+    if (req.user.role !== 'super_admin') studentQuery.franchise = campusId;
 
     const students = await Student.find(studentQuery)
       .select('personalInfo studentId rollNumber admissionNumber')
@@ -1047,7 +1019,7 @@ exports.saveSchoolDailyAttendance = async (req, res, next) => {
       schoolClass
     };
     if (section) rosterQuery.section = section;
-    if (!['super_admin', 'school_owner'].includes(req.user.role)) rosterQuery.franchise = campusId;
+    if (req.user.role !== 'super_admin') rosterQuery.franchise = campusId;
     const authorizedStudents = await Student.countDocuments(rosterQuery);
     if (authorizedStudents !== new Set(records.map((record) => String(record.studentId))).size) {
       return res.status(403).json({ success: false, message: 'Attendance contains a student outside the selected class or section.' });

@@ -18,25 +18,23 @@ export const SocketProvider = ({ children }) => {
   const { user } = useAuth();
 
   useEffect(() => {
-    if (!user?._id || !isSocketEnabled()) {
+    const token = localStorage.getItem('token');
+    if (!user?._id || !token || !isSocketEnabled()) {
       setSocket(null);
       return undefined;
     }
 
-    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-    const newSocket = io(apiUrl, {
-      query: { userId: user._id },
+    const apiUrl = new URL(import.meta.env.VITE_API_URL || '/', window.location.origin);
+    // Local builds use the same proxy as /api, even when preview runs on another port.
+    const localApi = ['localhost', '127.0.0.1', '[::1]'].includes(apiUrl.hostname);
+    const socketOrigin = import.meta.env.VITE_SOCKET_URL || (localApi ? window.location.origin : apiUrl.origin);
+    const newSocket = io(socketOrigin, {
+      auth: { token },
       transports: ['websocket', 'polling'],
       reconnection: true,
       reconnectionAttempts: 5,
       reconnectionDelay: 3000,
       timeout: 20000,
-    });
-
-    newSocket.on('connect', () => {
-      if (user.franchise) {
-        newSocket.emit('join-franchise', user.franchise);
-      }
     });
 
     setSocket(newSocket);
@@ -45,7 +43,7 @@ export const SocketProvider = ({ children }) => {
       newSocket.removeAllListeners();
       newSocket.close();
     };
-  }, [user?._id]);
+  }, [user]);
 
   return (
     <SocketContext.Provider value={socket}>

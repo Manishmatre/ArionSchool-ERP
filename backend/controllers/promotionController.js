@@ -25,7 +25,7 @@ exports.getPromotionEligibleStudents = async (req, res) => {
       schoolClass: classId,
       status: { $in: ['active', 'promoted', 'detained'] }
     };
-    if (franchiseId && !['super_admin', 'school_owner'].includes(req.user.role)) {
+    if (franchiseId && req.user.role !== 'super_admin') {
       query.franchise = franchiseId;
     }
     if (sectionId) {
@@ -272,7 +272,7 @@ exports.getPromotionHistory = async (req, res) => {
   try {
     const franchiseId = req.user.franchise?._id || req.user.franchise;
     const query = {};
-    if (franchiseId && !['super_admin', 'school_owner'].includes(req.user.role)) {
+    if (franchiseId && req.user.role !== 'super_admin') {
       query.franchise = franchiseId;
     }
 

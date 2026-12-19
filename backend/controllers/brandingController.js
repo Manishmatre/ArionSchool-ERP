@@ -71,7 +71,7 @@ const resolveTenantId = async (req) => {
   if (req.body?.franchise) {
     return req.body.franchise;
   }
-  if (['super_admin', 'school_owner'].includes(req.user?.role)) {
+  if (req.user?.role === 'super_admin') {
     const campus = await SchoolCampus.findOne({ status: 'active' }) || await SchoolCampus.findOne();
     return campus?._id || null;
   }

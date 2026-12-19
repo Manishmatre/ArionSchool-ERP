@@ -9,7 +9,7 @@ const validateEnv = () => {
   }
 
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 16) {
-    warnings.push('JWT_SECRET is missing or too short');
+    (isProduction() ? errors : warnings).push('JWT_SECRET is missing or too short');
   }
 
   if (isProduction()) {

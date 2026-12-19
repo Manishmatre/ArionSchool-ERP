@@ -1,23 +1,8 @@
 const Notification = require('../models/Notification');
-const { getIO } = require('./socket');
+const { emitToCampus, emitToUser } = require('./socket');
 
-const emitExamSubmitted = (payload) => {
-  const io = getIO();
-  io.emit('exam-submitted', payload);
-
-  if (payload.examId) {
-    io.to(`exam:${payload.examId}`).emit('exam-submitted', payload);
-  }
-
-  if (payload.franchiseId) {
-    io.to(`franchise:${payload.franchiseId}`).emit('exam-submitted', payload);
-  }
-};
-
-const emitExamResultReady = (userId, payload) => {
-  const io = getIO();
-  io.to(`user:${userId}`).emit('exam-result-ready', payload);
-};
+const emitExamSubmitted = (payload) => emitToCampus(payload.franchiseId, 'exam-submitted', payload);
+const emitExamResultReady = (userId, payload) => emitToUser(userId, 'exam-result-ready', payload);
 
 const createExamResultNotifications = async ({
   studentUserId,

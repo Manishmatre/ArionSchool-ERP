@@ -7,8 +7,8 @@ const SchoolSubscription = require('../models/SchoolSubscription');
 
 const checkCampusStatus = async (req, res, next) => {
   try {
-    // 1. Super admin & School Owner have multi-campus override
-    if (req.user?.role === 'super_admin' || req.user?.role === 'school_owner') {
+    // 1. Company administrators manage recovery
+    if (req.user?.role === 'super_admin') {
       return next();
     }
 
@@ -56,7 +56,7 @@ const checkCampusStatus = async (req, res, next) => {
 
       if (subscription.status === 'trial' && subscription.trialEndsAt && now > subscription.trialEndsAt) {
         // Check grace period
-        const graceEnd = new Date(subscription.trialEndsAt.getTime() + (subscription.gracePeriodDays || 7) * 24 * 60 * 60 * 1000);
+        const graceEnd = new Date(subscription.trialEndsAt.getTime() + (subscription.gracePeriodDays ?? 7) * 24 * 60 * 60 * 1000);
         if (now > graceEnd) {
           return res.status(402).json({
             success: false,
@@ -67,7 +67,7 @@ const checkCampusStatus = async (req, res, next) => {
       }
 
       if (subscription.status === 'active' && subscription.currentPeriodEnd && now > subscription.currentPeriodEnd) {
-        const graceEnd = new Date(subscription.currentPeriodEnd.getTime() + (subscription.gracePeriodDays || 7) * 24 * 60 * 60 * 1000);
+        const graceEnd = new Date(subscription.currentPeriodEnd.getTime() + (subscription.gracePeriodDays ?? 7) * 24 * 60 * 60 * 1000);
         if (now > graceEnd) {
           return res.status(402).json({
             success: false,
@@ -81,7 +81,7 @@ const checkCampusStatus = async (req, res, next) => {
     next();
   } catch (error) {
     console.error('Error checking campus status:', error);
-    next(); // Fail open for resilience if database error
+    res.status(503).json({ success: false, message: 'Unable to verify school access. Please try again.' });
   }
 };
 

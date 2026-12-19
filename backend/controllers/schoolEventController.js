@@ -1,11 +1,6 @@
 const SchoolEvent = require('../models/SchoolEvent');
 
-const getTenantFranchise = (req) => {
-  if (['super_admin', 'school_owner'].includes(req.user.role) && req.query.franchise) {
-    return req.query.franchise;
-  }
-  return req.user.franchise || req.body.franchise;
-};
+const { getRequestCampusId: getTenantFranchise } = require('../utils/tenantAccess');
 
 exports.getEvents = async (req, res, next) => {
   try {

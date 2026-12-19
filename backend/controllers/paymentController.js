@@ -4,7 +4,7 @@ const Student = require('../models/Student');
 const Course = require('../models/Course');
 const { createOrder, verifyPaymentSignature } = require('../utils/paymentService');
 const { sendPaymentReceiptEmail } = require('../utils/emailService');
-const { getIO } = require('../utils/socket');
+const { emitToCampus } = require('../utils/socket');
 const { syncFromPayment, getFinancialStats } = require('../utils/transactionService');
 const { isServerPdfDisabled } = require('../utils/productionSafety');
 
@@ -348,8 +348,7 @@ exports.verifyPayment = async (req, res, next) => {
     await payment.save();
 
     // Emit real-time payment update
-    const io = getIO();
-    io.emit('payment-verified', {
+    emitToCampus(payment.franchise, 'payment-verified', {
       message: `Payment of ₹${payment.amount} received for ${payment.course?.title || 'course'}`,
       payment: payment,
       studentId: payment.student._id,

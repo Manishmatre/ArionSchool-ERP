@@ -76,7 +76,14 @@ test('live auth APIs accept case-insensitive email, validate credentials, and re
     await user.save({ validateBeforeSave: false });
     console.log('PASS deactivated account login rejected: HTTP 401');
 
-    const authHeaders = { Authorization: `Bearer ${loginBody.token}` };
+    const beforeDisable = await fetch(base + '/me', { headers: { Authorization: 'Bearer ' + loginBody.token } });
+    assert.equal(beforeDisable.status, 401, 'reactivation must not restore old sessions');
+    const reactivated = await fetch(base + '/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier: email, password: 'AuthTestPassword123!' })
+    });
+    assert.equal(reactivated.status, 200);
+    const authHeaders = { Authorization: 'Bearer ' + (await reactivated.json()).token };
     const me = await fetch(`${base}/me`, { headers: authHeaders });
     assert.equal(me.status, 200, 'new token must load authenticated user');
     console.log('PASS authenticated /me: HTTP 200');
@@ -116,10 +123,13 @@ test('live auth APIs accept case-insensitive email, validate credentials, and re
     user.resetPasswordExpire = new Date(Date.now() + 5 * 60 * 1000);
     await user.save({ validateBeforeSave: false });
 
-    const reset = await fetch(`${base}/reset-password/${resetToken}`, {
+    const resetOnce = () => fetch(base + '/reset-password/' + resetToken, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ password: 'AuthResetPassword456!' })
     });
+    const attempts = await Promise.all([resetOnce(), resetOnce()]);
+    assert.deepEqual(attempts.map(r => r.status).sort(), [200, 400], 'a reset token works exactly once');
+    const reset = attempts.find(r => r.ok);
     assert.equal(reset.status, 200, 'valid password reset token must update the password');
     const resetBody = await reset.json();
     const staleAfterReset = await fetch(`${base}/me`, {
@@ -130,7 +140,38 @@ test('live auth APIs accept case-insensitive email, validate credentials, and re
       headers: { Authorization: `Bearer ${resetBody.token}` }
     });
     assert.equal(activeAfterReset.status, 200, 'reset response token must be current');
-    console.log('PASS password reset revokes old token and issues current token');
+    const headers = { Authorization: 'Bearer ' + resetBody.token, 'Content-Type': 'application/json' };
+    const change = body => fetch(base.replace('/auth', '/users/change-password'), {
+      method: 'PUT', headers, body: JSON.stringify(body)
+    });
+    const newPassword = 'AfterChange789!';
+    for (const currentPassword of [undefined, 'wrong', {}, null]) {
+      assert.equal((await change({ currentPassword, newPassword })).status, 400);
+    }
+    assert.equal((await fetch(base + '/me', { headers })).status, 200, 'wrong current password does not sign user out');
+    const currentPassword = 'AuthResetPassword456!';
+    assert.equal((await change({ currentPassword, newPassword: currentPassword })).status, 400);
+    await User.updateOne({ _id: user._id }, { resetPasswordToken: 'old-link', resetPasswordExpire: new Date(Date.now() + 60000) });
+    const changes = await Promise.all([change({ currentPassword, newPassword }), change({ currentPassword, newPassword })]);
+    assert.equal(changes.filter(r => r.ok).length, 1);
+    assert.ok(changes.every(r => [200, 400, 401, 409].includes(r.status)));
+    assert.equal((await fetch(base + '/me', { headers })).status, 401);
+    const fresh = await User.findById(user._id).select('+password +resetPasswordToken +resetPasswordExpire');
+    assert.ok(await fresh.comparePassword(newPassword));
+    assert.equal(fresh.resetPasswordToken, undefined);
+    assert.equal(fresh.resetPasswordExpire, undefined);
+    assert.equal(fresh.toJSON().password, undefined);
+    const loginWith = password => fetch(base + '/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifier: email, password }) });
+    assert.equal((await loginWith(currentPassword)).status, 401);
+    const current = await loginWith(newPassword);
+    assert.equal(current.status, 200);
+    const { token } = await current.json();
+    fresh.isActive = false;
+    await fresh.save();
+    fresh.isActive = true;
+    await fresh.save();
+    assert.equal((await fetch(base + '/me', { headers: { Authorization: 'Bearer ' + token } })).status, 401);
+    console.log('PASS password change, single-use reset, session revocation and reactivation');
   } finally {
     if (user?._id) {
       const userId = user._id;

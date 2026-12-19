@@ -39,8 +39,8 @@ const Navbar = ({
   const pathname = location.pathname;
 
   const getDashboardLink = () => {
-    if (user?.role === 'super_admin' || user?.role === 'school_owner') return '/admin/dashboard';
-    if (['school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role)) return '/school/dashboard';
+    if (user?.role === 'super_admin') return '/admin/dashboard';
+    if (['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role)) return '/school/dashboard';
     if (user?.role === 'teacher' || user?.role === 'class_teacher') return '/teacher/dashboard';
     if (user?.role === 'parent') return '/parent/dashboard';
     if (user?.role === 'accountant') return '/accountant/dashboard';
@@ -293,7 +293,7 @@ const Navbar = ({
 
   // Resolve breadcrumbs into a clean array of navigable items with Home icon at start
   const resolveBreadcrumbItems = () => {
-    const rolePrefix = ['school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role) ? 'school' : user?.role === 'student' ? 'student' : 'admin';
+    const rolePrefix = ['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role) ? 'school' : user?.role === 'student' ? 'student' : 'admin';
 
     const sectionPathMap = {
       'students': `/${rolePrefix}/students`,
@@ -443,14 +443,14 @@ const Navbar = ({
     setSearchQuery('');
     
     if (result.type === 'course') {
-      navigate(`/${user?.role === 'student' ? 'student' : ['school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role) ? 'franchise_admin' : 'admin'}/courses/${result._id}`);
+      navigate(`/${user?.role === 'student' ? 'student' : ['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role) ? 'franchise_admin' : 'admin'}/courses/${result._id}`);
     } else if (result.type === 'topic') {
       navigate(`/${user?.role === 'student' ? 'student' : 'admin'}/topic/${result._id}`);
     } else if (result.type === 'test') {
       navigate(`/${user?.role === 'student' ? 'student' : 'admin'}/exams/${result._id}`);
     } else if (result.type === 'user') {
       if (result.role === 'student') {
-        navigate(`/${['school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role) ? 'franchise_admin' : 'admin'}/students/${result._id}`);
+        navigate(`/${['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role) ? 'franchise_admin' : 'admin'}/students/${result._id}`);
       } else {
         navigate(`/admin/users`);
       }
@@ -682,8 +682,8 @@ const Navbar = ({
           <button
             type="button"
             onClick={() => {
-              if (user?.role === 'super_admin' || user?.role === 'school_owner') navigate('/admin/notifications');
-              else if (['school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role)) navigate('/school/notifications');
+              if (user?.role === 'super_admin') navigate('/admin/notifications');
+              else if (['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role)) navigate('/school/notifications');
               else navigate('/student/notifications');
             }}
             className={`relative p-2 rounded-lg transition ${isLightHeader ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' : 'text-white/80 hover:text-white hover:bg-white/10'}`}
@@ -719,7 +719,7 @@ const Navbar = ({
                   {user?.name || 'Admin'}
                 </p>
                 <p className={`text-[10px] capitalize leading-tight ${isLightHeader ? 'text-slate-500' : 'text-white/75'}`}>
-                  {['school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role) ? 'School Admin' : user?.role?.replace('_', ' ') || 'Super Admin'}
+                  {['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role) ? 'School Admin' : user?.role?.replace('_', ' ') || 'Super Admin'}
                 </p>
               </div>
 
@@ -733,12 +733,12 @@ const Navbar = ({
                   <p className="font-bold text-slate-900">{user?.name}</p>
                   <p className="text-[11px] text-slate-500 truncate">{user?.email}</p>
                   <span className="inline-block mt-1 px-2 py-0.5 text-[10px] font-bold rounded-full bg-primary-100 text-primary-700 capitalize">
-                    {['school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role) ? 'School Admin' : user?.role?.replace('_', ' ')}
+                    {['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role) ? 'School Admin' : user?.role?.replace('_', ' ')}
                   </span>
                 </div>
 
                 <Link
-                  to={(user?.role === 'super_admin' || user?.role === 'school_owner') ? '/admin/profile' : ['school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role) ? '/school/profile' : '/student/profile'}
+                  to={(user?.role === 'super_admin') ? '/admin/profile' : ['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role) ? '/school/profile' : '/student/profile'}
                   onClick={() => setIsProfileOpen(false)}
                   className="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 hover:bg-slate-50 hover:text-primary-600 transition"
                 >

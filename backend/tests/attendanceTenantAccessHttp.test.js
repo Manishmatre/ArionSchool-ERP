@@ -15,7 +15,9 @@ test('live attendance APIs isolate school records and prevent cross-tenant write
   assert.equal(process.env.NODE_ENV, 'development', 'Refusing to create attendance fixtures outside development');
   assert.ok(process.env.MONGODB_URI && process.env.JWT_SECRET);
   const dbHost = new URL(process.env.MONGODB_URI).hostname;
-  assert.equal(dbHost.endsWith('.mongodb.net'), true, 'Use the configured development MongoDB deployment only');
+  const isolated = process.env.ARION_ISOLATED_TEST === '1' && dbHost === '127.0.0.1' &&
+    /^\/arion_staging_[a-f0-9]{16}$/.test(new URL(process.env.MONGODB_URI).pathname);
+  assert.ok(isolated || dbHost.endsWith('.mongodb.net'), 'Use an isolated local fixture or the configured development MongoDB deployment');
 
   const suffix = `attit${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const campusIds = [];

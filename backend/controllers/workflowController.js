@@ -3,12 +3,7 @@ const FeeConcession = require('../models/FeeConcession');
 const SchoolCertificate = require('../models/SchoolCertificate');
 const Enquiry = require('../models/Enquiry');
 
-const getTenantFranchise = (req) => {
-  if (['super_admin', 'school_owner'].includes(req.user.role) && req.query.franchise) {
-    return req.query.franchise;
-  }
-  return req.user.franchise || req.body.franchise;
-};
+const { getRequestCampusId: getTenantFranchise } = require('../utils/tenantAccess');
 
 exports.getPendingApprovals = async (req, res, next) => {
   try {

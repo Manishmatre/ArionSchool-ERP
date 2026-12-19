@@ -27,7 +27,7 @@ const ROLE_META = {
 };
 
 const Profile = () => {
-  const { user, updateUser } = useAuth();
+  const { user, updateUser, logout } = useAuth();
   const navigate = useNavigate();
   
   const [isEditing, setIsEditing] = useState(false);
@@ -205,7 +205,9 @@ const Profile = () => {
         newPassword: passwordData.newPassword,
       });
       
-      toast.success('Password changed successfully');
+      logout({ revoked: true });
+      navigate('/login', { replace: true });
+      toast.success('Password changed. Sign in again with your new password.');
       setIsChangingPassword(false);
       setPasswordData({
         currentPassword: '',
@@ -213,7 +215,6 @@ const Profile = () => {
         confirmPassword: '',
       });
     } catch (error) {
-      console.error('Error changing password:', error);
       toast.error(error.response?.data?.message || 'Failed to change password');
     } finally {
       setLoading(false);

@@ -58,12 +58,12 @@ router.route('/')
 
 router.route('/:id')
   .get(authorizeStudentAccess, getStudent)
-  .put(authorize(...studentManageRoles), updateStudent)
-  .delete(authorize('super_admin', 'school_admin', 'franchise_admin', 'principal'), deleteStudent);
+  .put(authorize(...studentManageRoles), authorizeStudentAccess, updateStudent)
+  .delete(authorize('super_admin', 'school_admin', 'franchise_admin', 'principal'), authorizeStudentAccess, deleteStudent);
 
 router.get('/:id/dashboard', authorizeStudentAccess, getStudentDashboard);
 router.get('/:id/progress', authorizeStudentAccess, getStudentProgress);
-router.post('/:id/enroll', authorize(...studentManageRoles), enrollStudentInCourse);
+router.post('/:id/enroll', authorize(...studentManageRoles), authorizeStudentAccess, enrollStudentInCourse);
 
 // Profile picture routes
 router.post('/:id/photo', authorizeStudentAccess, setStudentName, upload.single('photo'), uploadProfilePicture);
@@ -84,8 +84,8 @@ router.patch('/:id/exam-access', authorize('super_admin', 'school_admin', 'franc
 
 // Lifecycle & Administrative Actions
 router.get('/:id/lifecycle', authorizeStudentAccess, getStudentLifecycle);
-router.post('/:id/timeline', authorize(...studentManageRoles), addProfileTimelineEntry);
-router.post('/:id/transfer', authorize('super_admin', 'school_admin', 'franchise_admin', 'principal'), recordStudentTransfer);
-router.post('/:id/alumni', authorize('super_admin', 'school_admin', 'franchise_admin', 'principal'), convertToAlumni);
+router.post('/:id/timeline', authorize(...studentManageRoles), authorizeStudentAccess, addProfileTimelineEntry);
+router.post('/:id/transfer', authorize('super_admin', 'school_admin', 'franchise_admin', 'principal'), authorizeStudentAccess, recordStudentTransfer);
+router.post('/:id/alumni', authorize('super_admin', 'school_admin', 'franchise_admin', 'principal'), authorizeStudentAccess, convertToAlumni);
 
 module.exports = router;

@@ -1,6 +1,23 @@
 const { Server } = require('socket.io');
 
+const jwt = require('jsonwebtoken');
+const User = require('../models/User');
+const { isSchoolTenantUser } = require('./tenantAccess');
+
 let io;
+const adminRoles = new Set(['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin']);
+const eventRoles = {
+  'visitor:checkin': ['security_staff'],
+  'transport:telemetry': ['transport_manager'],
+  'payment-verified': ['accountant'],
+  'new-enrollment': ['admission_officer']
+};
+const idOf = (id) => String(id?._id || id || '');
+const sessionFields = 'role franchise isActive tokenVersion';
+const sameSession = (user, claims) => user?.isActive &&
+  (claims.ver || 0) === (user.tokenVersion || 0) &&
+  (!claims.exp || claims.exp * 1000 > Date.now()) &&
+  (!isSchoolTenantUser(user) || Boolean(user.franchise));
 
 const getAllowedOrigins = () => {
   const defaults = [
@@ -40,44 +57,27 @@ const initSocket = (server) => {
     maxHttpBufferSize: 1e6
   });
 
-  io.on('connection', (socket) => {
+  io.use(async (socket, next) => {
     const ip = socket.handshake.address || 'unknown';
     const now = Date.now();
     const windowKey = `${ip}:${Math.floor(now / 60000)}`;
     const count = (connectionLog.get(windowKey) || 0) + 1;
     connectionLog.set(windowKey, count);
 
-    if (count > MAX_CONNECTIONS_PER_MINUTE) {
-      socket.disconnect(true);
-      return;
+    if (count > MAX_CONNECTIONS_PER_MINUTE) return next(new Error('Connection limit exceeded'));
+
+    try {
+      const claims = jwt.verify(socket.handshake.auth?.token, process.env.JWT_SECRET);
+      const user = await User.findById(claims.id).select(sessionFields).lean();
+      if (!sameSession(user, claims)) return next(new Error('Sign in required'));
+      socket.data = { id: String(user._id), ver: claims.ver, exp: claims.exp };
+      socket.join('user:' + user._id);
+      if (user.role === 'super_admin') socket.join('platform');
+      else if (isSchoolTenantUser(user)) socket.join('campus:' + user.franchise);
+      next();
+    } catch {
+      next(new Error('Sign in required'));
     }
-
-    const userId = socket.handshake.query?.userId;
-    if (userId) {
-      socket.join(`user:${userId}`);
-    }
-
-    socket.on('join-franchise', (franchiseId) => {
-      if (franchiseId) {
-        socket.join(`franchise:${franchiseId}`);
-      }
-    });
-
-    socket.on('join-exam', (examId) => {
-      if (examId) {
-        socket.join(`exam:${examId}`);
-      }
-    });
-
-    if (process.env.NODE_ENV !== 'production') {
-      console.log('Socket connected:', socket.id, userId ? `(user:${userId})` : '');
-    }
-
-    socket.on('disconnect', () => {
-      if (process.env.NODE_ENV !== 'production') {
-        console.log('Socket disconnected:', socket.id);
-      }
-    });
   });
 
   // Prune connection log every 5 minutes
@@ -92,11 +92,34 @@ const initSocket = (server) => {
   return io;
 };
 
-const getIO = () => {
-  if (!io) {
-    return { emit: () => {}, to: () => ({ emit: () => {} }) };
+// Revalidate candidates in one read per event, including existing connections
+// whose credentials, permissions or campus may have changed since handshake.
+async function deliver(event, payload, campus, userId) {
+  if (!io) return;
+  const target = userId ? io.to('user:' + userId) : io.to('platform');
+  const sockets = await (campus && !userId ? target.to('campus:' + campus) : target).fetchSockets();
+  if (!sockets.length) return;
+  const users = await User.find({ _id: { $in: sockets.map(socket => socket.data.id) } })
+    .select(sessionFields).lean();
+  const byId = new Map(users.map(user => [String(user._id), user]));
+  for (const socket of sockets) {
+    const user = byId.get(socket.data.id);
+    if (!sameSession(user, socket.data)) {
+      socket.disconnect(true);
+      continue;
+    }
+    const allowed = userId ? socket.data.id === userId :
+      user.role === 'super_admin' || (campus && idOf(user.franchise) === campus &&
+        (adminRoles.has(user.role) || eventRoles[event]?.includes(user.role)));
+    if (allowed) socket.emit(event, payload);
   }
-  return io;
+}
+
+const emitToCampus = (campus, event, payload) =>
+  deliver(event, payload, idOf(campus)).catch(() => console.error('Could not deliver school notification'));
+const emitToUser = (id, event, payload) => {
+  if (idOf(id)) return deliver(event, payload, null, idOf(id))
+    .catch(() => console.error('Could not deliver account notification'));
 };
 
-module.exports = { initSocket, getIO };
+module.exports = { initSocket, emitToCampus, emitToUser };

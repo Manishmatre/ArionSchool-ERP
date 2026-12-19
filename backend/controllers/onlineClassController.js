@@ -4,7 +4,7 @@ const Course = require('../models/Course');
 const Student = require('../models/Student');
 const User = require('../models/User');
 const { sendClassReminderEmail, sendClassCancellationEmail } = require('../utils/emailService');
-const { getIO } = require('../utils/socket');
+const { emitToCampus } = require('../utils/socket');
 const { getUploadedUrl } = require('../utils/cloudinary');
 
 const getSchoolId = (user) => user?.franchise?._id || user?.franchise || null;
@@ -97,11 +97,10 @@ exports.joinOnlineClass = async (req, res, next) => {
       await onlineClass.save();
 
       // Emit real-time update
-      const io = getIO();
       const populatedClass = await OnlineClass.findById(classId)
         .populate('participants.student', 'name email personalInfo.firstName personalInfo.lastName');
 
-      io.emit('class-participant-joined', {
+      emitToCampus(onlineClass.franchise, 'class-participant-joined', {
         classId,
         participant: populatedClass.participants[populatedClass.participants.length - 1],
         totalParticipants: onlineClass.participants.length,
@@ -140,8 +139,7 @@ exports.leaveOnlineClass = async (req, res, next) => {
       await onlineClass.save();
 
       // Emit real-time update
-      const io = getIO();
-      io.emit('class-participant-left', {
+      emitToCampus(onlineClass.franchise, 'class-participant-left', {
         classId,
         studentId,
         totalParticipants: onlineClass.participants.filter(p => !p.leftAt).length,

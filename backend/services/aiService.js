@@ -6,8 +6,11 @@ const FeeObligation = require('../models/FeeObligation');
 const StudentMark = require('../models/StudentMark');
 const SchoolClass = require('../models/SchoolClass');
 
+const { canAccessStudentRecord, canAccessSchoolClass } = require('../utils/tenantAccess');
+const canReadOperationalStats = (role) =>
+  ['super_admin', 'school_admin', 'school_owner', 'franchise_admin', 'principal', 'vice_principal'].includes(role);
+
 const DEFAULT_MODEL = process.env.AI_MODEL || 'openai/gpt-oss-120b';
-const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
 
 /**
  * Execute raw completion against configured LLM provider
@@ -19,7 +22,7 @@ async function callLlmProvider({
   model = DEFAULT_MODEL,
   timeoutMs = 30000
 }) {
-  const apiKey = GROQ_API_KEY;
+  const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
     throw new Error('AI Provider credentials missing. Please set GROQ_API_KEY in backend environment.');
   }
@@ -123,66 +126,55 @@ async function recordUsage({
 async function getSchoolOperationalStats(franchiseId) {
   const query = franchiseId ? { franchise: franchiseId } : {};
 
-  try {
-    // 1. Total Active Students
-    const studentCount = await Student.countDocuments({
-      ...query,
-      status: { $ne: 'inactive' }
-    });
+  // 1. Total Active Students
+  const studentCount = await Student.countDocuments({
+    ...query,
+    status: 'active'
+  });
 
-    // 2. Today's Attendance
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
+  // 2. Today's Attendance
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
 
-    const attendanceRecords = await Attendance.find({
-      ...query,
-      date: { $gte: today, $lt: tomorrow }
-    }).select('status');
+  const attendanceRecords = await Attendance.find({
+    ...query,
+    date: { $gte: today, $lt: tomorrow }
+  }).select('status');
 
-    const totalMarked = attendanceRecords.length;
-    const presentCount = attendanceRecords.filter(r => r.status === 'present').length;
-    const absentCount = attendanceRecords.filter(r => r.status === 'absent').length;
-    const attendancePercentage = totalMarked > 0 ? ((presentCount / totalMarked) * 100).toFixed(1) : 0;
+  const totalMarked = attendanceRecords.length;
+  const presentCount = attendanceRecords.filter(r => r.status === 'present').length;
+  const absentCount = attendanceRecords.filter(r => r.status === 'absent').length;
+  const attendancePercentage = totalMarked > 0 ? ((presentCount / totalMarked) * 100).toFixed(1) : 0;
 
-    // 3. Pending Fee Collection
-    const feeObligations = await FeeObligation.find({
-      ...query,
-      status: { $in: ['open', 'partial', 'overdue'] }
-    }).select('amountPending amountDue amountPaid status');
+  // 3. Pending Fee Collection
+  const feeObligations = await FeeObligation.find({
+    ...query,
+    status: { $in: ['open', 'partial', 'overdue'] }
+  }).select('amountPending amountDue amountPaid status');
 
-    const totalPendingFee = feeObligations.reduce((sum, f) => sum + (f.amountPending || 0), 0);
-    const totalDueFee = feeObligations.reduce((sum, f) => sum + (f.amountDue || 0), 0);
+  const totalPendingFee = feeObligations.reduce((sum, f) => sum + (f.amountPending || 0), 0);
+  const totalDueFee = feeObligations.reduce((sum, f) => sum + (f.amountDue || 0), 0);
 
-    // 4. Class Distribution
-    const classes = await SchoolClass.find(query).select('name code capacity');
+  // 4. Class Distribution
+  const classes = await SchoolClass.find(query).select('name code capacity');
 
-    return {
-      activeStudents: studentCount,
-      todayAttendance: {
-        totalMarked,
-        present: presentCount,
-        absent: absentCount,
-        percentage: Number(attendancePercentage)
-      },
-      finances: {
-        pendingFees: totalPendingFee,
-        totalObligations: totalDueFee
-      },
-      classCount: classes.length,
-      classes: classes.map(c => c.name)
-    };
-  } catch (e) {
-    console.error('[AI Operational Stats Error]:', e);
-    return {
-      activeStudents: 0,
-      todayAttendance: { totalMarked: 0, present: 0, absent: 0, percentage: 0 },
-      finances: { pendingFees: 0, totalObligations: 0 },
-      classCount: 0,
-      classes: []
-    };
-  }
+  return {
+    activeStudents: studentCount,
+    todayAttendance: {
+      totalMarked,
+      present: presentCount,
+      absent: absentCount,
+      percentage: Number(attendancePercentage)
+    },
+    finances: {
+      pendingFees: totalPendingFee,
+      totalObligations: totalDueFee
+    },
+    classCount: classes.length,
+    classes: classes.map(c => c.name)
+  };
 }
 
 /**
@@ -191,7 +183,7 @@ async function getSchoolOperationalStats(franchiseId) {
 async function chatAssistant({ user, franchiseId, conversationId, message, schoolName = 'Arion School' }) {
   let conversation = null;
   if (conversationId) {
-    conversation = await AiConversation.findOne({ _id: conversationId, user: user._id });
+    conversation = await AiConversation.findOne({ _id: conversationId, user: user._id, franchise: franchiseId || null });
   }
 
   if (!conversation) {
@@ -205,17 +197,14 @@ async function chatAssistant({ user, franchiseId, conversationId, message, schoo
   }
 
   // Fetch school stats for role-appropriate context
-  const stats = await getSchoolOperationalStats(franchiseId || user.franchise);
+  const stats = canReadOperationalStats(user.role)
+    ? await getSchoolOperationalStats(franchiseId || user.franchise) : null;
 
   const systemPrompt = `You are Arion School Copilot, an expert AI educational assistant for ${schoolName}.
 Role of logged-in user: ${user.role} (${user.name || 'User'}).
 School ID: ${franchiseId || 'Global'}.
 
-REAL LIVE OPERATIONAL CONTEXT (Do not invent or contradict these statistics):
-- Active Enrolled Students: ${stats.activeStudents}
-- Today's Attendance Marked: ${stats.todayAttendance.totalMarked} students (${stats.todayAttendance.present} Present, ${stats.todayAttendance.absent} Absent, ${stats.todayAttendance.percentage}% Attendance)
-${user.role === 'student' || user.role === 'parent' ? '' : `- Total Pending Fee Collection: INR ${stats.finances.pendingFees.toLocaleString('en-IN')}`}
-- Active Classes: ${stats.classes.join(', ') || 'N/A'}
+${stats ? "Operational data: " + JSON.stringify(stats) : "No operational data is available to this account. Do not invent figures."}
 
 GUIDELINES:
 1. Provide concise, professional, actionable answers.
@@ -310,22 +299,7 @@ Respond strictly with valid JSON.`;
       const raw = result.content.trim().replace(/^```json/i, '').replace(/```$/i, '').trim();
       parsed = JSON.parse(raw);
     } catch (e) {
-      parsed = {
-        summary: `School operations are running smoothly with ${stats.activeStudents} students enrolled. Today's student attendance stands at ${stats.todayAttendance.percentage}%.`,
-        attendanceInsight: stats.todayAttendance.percentage < 75
-          ? 'Attendance is below target; advise sending automated absence notifications to parents.'
-          : 'Attendance rates are healthy across primary and secondary divisions.',
-        financialInsight: `Outstanding student fee obligations total INR ${stats.finances.pendingFees.toLocaleString('en-IN')}. Follow-ups recommended for pending installments.`,
-        operationalAlerts: [
-          stats.todayAttendance.absent > 0 ? `${stats.todayAttendance.absent} students absent today require notification.` : 'All students marked present today.',
-          stats.finances.pendingFees > 0 ? 'Upcoming term fee due dates approaching.' : 'All scheduled fees up to date.'
-        ],
-        suggestedActions: [
-          'Review attendance defaulters list',
-          'Send fee reminders via SMS/WhatsApp',
-          'Audit upcoming examination seating arrangements'
-        ]
-      };
+      throw Object.assign(new Error('Invalid dashboard insights returned by the AI provider'), { statusCode: 502 });
     }
 
     await recordUsage({
@@ -361,28 +335,35 @@ Respond strictly with valid JSON.`;
  * 3. Student Intelligence & Report-Card Remarks
  */
 async function generateStudentSummary({ user, studentId, franchiseId }) {
-  const student = await Student.findById(studentId).populate('schoolClass').populate('section');
-  if (!student) {
-    throw new Error('Student record not found');
+  if (!require('mongoose').isObjectIdOrHexString(studentId)) {
+    throw Object.assign(new Error('Invalid student ID'), { statusCode: 400 });
   }
-
-  // Fetch recent marks
-  const marks = await StudentMark.find({ student: studentId }).populate('exam').populate('subject').limit(10);
-  
-  // Fetch attendance rate
-  const attendanceRecords = await Attendance.find({ student: studentId }).limit(60);
+  const student = await Student.findOne({ _id: studentId, ...(franchiseId ? { franchise: franchiseId } : {}) })
+    .populate('schoolClass', 'name classTeacher franchise').populate('section', 'name');
+  if (!canAccessStudentRecord(user, student) ||
+      (['teacher', 'class_teacher'].includes(user.role) &&
+       (!student.schoolClass || !await canAccessSchoolClass({ user }, student.schoolClass, student.section?._id)))) {
+    throw Object.assign(new Error('Student record unavailable'), { statusCode: 404 });
+  }
+  franchiseId = student.franchise;
+  const scope = { student: studentId, franchise: franchiseId };
+  const marks = await StudentMark.find(scope).sort({ createdAt: -1 }).populate('subject', 'name').limit(10);
+  const attendanceRecords = await Attendance.find(scope).sort({ date: -1 }).limit(60);
+  if (!marks.length && !attendanceRecords.length) {
+    throw Object.assign(new Error('No attendance or marks recorded yet'), { statusCode: 422 });
+  }
   const presentCount = attendanceRecords.filter(a => a.status === 'present').length;
   const attendanceRate = attendanceRecords.length > 0
     ? ((presentCount / attendanceRecords.length) * 100).toFixed(1)
-    : 85;
+    : null;
 
   const marksList = marks.map(m => `${m.subject?.name || 'Subject'}: ${m.marksObtained}/${m.maxMarks} (${m.percentage?.toFixed(1) || ''}% - Grade ${m.grade || 'N/A'})`).join(', ');
 
   const prompt = `Generate a constructive academic profile and teacher-approved report-card remarks for this student:
 - Name: ${student.personalInfo?.firstName} ${student.personalInfo?.lastName}
 - Class: ${student.schoolClass?.name || 'Class'} ${student.section?.name || ''}
-- Attendance Rate: ${attendanceRate}%
-- Recent Examination Marks: ${marksList || 'Consistent classroom performance'}
+- Attendance Rate: ${attendanceRate === null ? "Not recorded" : attendanceRate + "%"}
+- Recent Examination Marks: ${marksList || 'No marks recorded'}
 
 CRITICAL GUIDELINES:
 - Remarks must be positive, professional, and educational.
@@ -413,16 +394,7 @@ Provide response in JSON:
       const raw = result.content.trim().replace(/^```json/i, '').replace(/```$/i, '').trim();
       parsed = JSON.parse(raw);
     } catch (e) {
-      parsed = {
-        academicOverview: `${student.personalInfo?.firstName} demonstrates earnest dedication and active participation in class activities with an attendance rate of ${attendanceRate}%.`,
-        strengths: ['Regular attendance and punctuality', 'Active curiosity during classroom discussions'],
-        areasForImprovement: ['Deeper revision in core problem-solving concepts', 'Regular homework submission'],
-        suggestedTeacherRemarks: [
-          `${student.personalInfo?.firstName} has shown commendable dedication this term. Consistent practice will yield even higher academic distinction.`,
-          `A polite and hardworking student who contributes positively to class environment. Keep up the good work!`,
-          `Demonstrates solid conceptual understanding. With focused revision, ${student.personalInfo?.firstName} is well-positioned for excellence.`
-        ]
-      };
+      throw Object.assign(new Error('Invalid summary returned by the AI provider'), { statusCode: 502 });
     }
 
     await recordUsage({
@@ -658,6 +630,7 @@ REQUIREMENTS:
 }
 
 module.exports = {
+  canReadOperationalStats,
   callLlmProvider,
   recordUsage,
   getSchoolOperationalStats,

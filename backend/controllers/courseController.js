@@ -7,7 +7,7 @@ const User = require('../models/User'); // Needed for querying students by schoo
 const SeatRequest = require('../models/SeatRequest');
 const Franchise = require('../models/SchoolCampus');
 const MCQ = require('../models/MCQ');
-const { getIO } = require('../utils/socket');
+const { emitToCampus } = require('../utils/socket');
 const { getUploadedUrl } = require('../utils/cloudinary');
 const { getOrCreateFeePolicyForCourse } = require('../utils/transactionService');
 const { getFranchiseStudentUserIds, countFranchiseFilledSeats } = require('../utils/seatUtils');
@@ -489,8 +489,7 @@ exports.createCourse = async (req, res) => {
     const course = await Course.create(courseData);
 
     // Emit real-time course statistics update
-    const io = getIO();
-    io.emit('course-stats-updated', {
+    emitToCampus(req.user.franchise, 'course-stats-updated', {
       message: `New course "${course.title}" has been created`,
       courseId: course._id,
       action: 'created',
@@ -715,8 +714,7 @@ exports.updateCourse = async (req, res) => {
     });
 
     // Emit real-time course statistics update
-    const io = getIO();
-    io.emit('course-stats-updated', {
+    emitToCampus(req.user.franchise, 'course-stats-updated', {
       message: `Course "${course.title}" has been updated`,
       courseId: course._id,
       action: 'updated',
@@ -917,14 +915,13 @@ exports.enrollCourse = async (req, res) => {
     await course.save();
 
     // Emit a WebSocket event for the new enrollment
-    const io = getIO();
     
     // Get populated enrollment data for real-time updates
     const populatedEnrollment = await Enrollment.findById(enrollment._id)
       .populate('student', 'name email personalInfo.firstName personalInfo.lastName')
       .populate('course', 'title');
     
-    io.emit('new-enrollment', {
+    emitToCampus(req.user.franchise, 'new-enrollment', {
       message: `A new student has enrolled in ${course.title}`,
       courseId: course._id,
       studentId: req.user.id,
@@ -1163,14 +1160,13 @@ exports.markTopicAsComplete = async (req, res) => {
     await enrollment.save();
 
     // Emit real-time progress update
-    const io = getIO();
     
     // Get populated enrollment data
     const populatedEnrollment = await Enrollment.findById(enrollment._id)
       .populate('student', 'name email personalInfo.firstName personalInfo.lastName')
       .populate('course', 'title');
     
-    io.emit('progress-updated', {
+    emitToCampus(req.user.franchise, 'progress-updated', {
       message: `Progress updated for ${populatedEnrollment.course.title}`,
       courseId: courseId,
       studentId: studentId,

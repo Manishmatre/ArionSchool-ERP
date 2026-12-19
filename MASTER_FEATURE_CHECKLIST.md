@@ -41,10 +41,14 @@ The identifiers follow the product directive. The first part of each evidence ID
 - **34 Automation Engine** starts at [automation](backend/controllers/automationController.js) and depends on [Notification](backend/models/Notification.js).
 - **35 Integration and API Platform** starts at [razorpay](backend/controllers/razorpayController.js) and depends on [Payment](backend/models/Payment.js).
 
+The B.2–B.4 and B.7 results cover only the requests, accounts and socket events listed in [the foundation verification log](TESTING_STRATEGY.md#foundation-20149). Other tenant paths remain open.
+
 ## Feature checks
 
 | Module | Feature | Priority | Audit status | Frontend | Backend | Database | Business logic | Permissions | Integration | Unit tests | Integration tests | E2E tests | Security tests | Final status | Evidence |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Foundation | Sign-in, logout and revocation | P0 | PARTIAL | Web and mobile | Auth routes | User.tokenVersion | Atomic revocation | Enabled accounts | Profile and live connections | NR | Pass | Web owner | Pass for tested cases | PARTIAL | authSessionHttp, sessionBrowser |
+| Foundation | Password change and recovery | P0 | PARTIAL | Web and mobile | Auth and users | User | Atomic consumption | Current password or valid token | Sessions | NR | Pass | Web password change | Concurrent writes pass | PARTIAL | SMTP and native device pending |
 | A SaaS platform administration | Global SaaS dashboard | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.1 |
 | A SaaS platform administration | School/tenant registration | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.2 |
 | A SaaS platform administration | School onboarding and verification | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.3 |
@@ -72,12 +76,12 @@ The identifiers follow the product directive. The first part of each evidence ID
 | A SaaS platform administration | Tenant export and deletion workflows | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.25 |
 | A SaaS platform administration | Platform audit logs | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.26 |
 | B Multi-tenancy and tenant isolation | Unique tenant identification | P0 | PARTIAL | ? | ? | User? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | B.1 |
-| B Multi-tenancy and tenant isolation | School-specific database access boundaries | P0 | PARTIAL | ? | ? | User? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | B.2 |
-| B Multi-tenancy and tenant isolation | Tenant-aware APIs and services | P0 | PARTIAL | ? | ? | User? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | B.3 |
-| B Multi-tenancy and tenant isolation | Tenant-scoped database queries | P0 | PARTIAL | ? | ? | User? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | B.4 |
+| B Multi-tenancy and tenant isolation | School-specific database access boundaries | P0 | PARTIAL | PARTIAL | PARTIAL | User | PARTIAL | PARTIAL | PARTIAL | NR | Selected paths pass | Owner dashboard | Selected paths pass | PARTIAL | B.2 |
+| B Multi-tenancy and tenant isolation | Tenant-aware APIs and services | P0 | PARTIAL | PARTIAL | PARTIAL | User | PARTIAL | PARTIAL | PARTIAL | NR | Selected paths pass | Owner dashboard | Selected paths pass | PARTIAL | B.3 |
+| B Multi-tenancy and tenant isolation | Tenant-scoped database queries | P0 | PARTIAL | PARTIAL | PARTIAL | User | PARTIAL | PARTIAL | PARTIAL | NR | Selected paths pass | Owner dashboard | Selected paths pass | PARTIAL | B.4 |
 | B Multi-tenancy and tenant isolation | Tenant-specific files and storage paths | P0 | PARTIAL | ? | ? | User? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | B.5 |
 | B Multi-tenancy and tenant isolation | Tenant-aware background jobs | P0 | PARTIAL | ? | ? | User? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | B.6 |
-| B Multi-tenancy and tenant isolation | Tenant-aware notifications | P0 | PARTIAL | ? | ? | User? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | B.7 |
+| B Multi-tenancy and tenant isolation | Tenant-aware notifications | P0 | PARTIAL | PARTIAL | PARTIAL | User | PARTIAL | PARTIAL | PARTIAL | NR | Selected paths pass | Owner dashboard | Selected paths pass | PARTIAL | B.7 |
 | B Multi-tenancy and tenant isolation | Tenant-specific configuration | P0 | PARTIAL | ? | ? | User? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | B.8 |
 | B Multi-tenancy and tenant isolation | Tenant-level access control | P0 | PARTIAL | ? | ? | User? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | B.9 |
 | B Multi-tenancy and tenant isolation | Protection against cross-tenant data leakage | P0 | PARTIAL | ? | ? | User? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | B.10 |

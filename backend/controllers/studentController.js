@@ -28,7 +28,7 @@ const {
   getExamAccessStatusForStudent
 } = require('../utils/examAccess');
 const { countFranchiseFilledSeats } = require('../utils/seatUtils');
-const { getIO } = require('../utils/socket');
+const { emitToCampus } = require('../utils/socket');
 
 const toIdString = (value) => {
   if (value == null) return null;
@@ -132,30 +132,13 @@ exports.getAllStudents = async (req, res, next) => {
     let query = {};
 
     // Multi-role School & School Scoping
-    const schoolStaffRoles = [
-      'franchise_admin',
-      'school_admin',
-      'principal',
-      'vice_principal',
-      'teacher',
-      'class_teacher',
-      'accountant',
-      'admission_officer',
-      'hr_manager',
-      'transport_manager'
-    ];
-
-    if (schoolStaffRoles.includes(req.user.role)) {
+    if (isSchoolTenantUser(req.user)) {
       query.franchise = req.user.franchise;
     } else if (req.user.role === 'parent') {
       const parentCondition = [];
       if (req.user._id) parentCondition.push({ parent: req.user._id });
       if (Array.isArray(req.user.linkedStudents) && req.user.linkedStudents.length > 0) {
         parentCondition.push({ _id: { $in: req.user.linkedStudents } });
-      }
-      if (req.user.mobile) {
-        parentCondition.push({ 'guardianInfo.mobile': req.user.mobile });
-        parentCondition.push({ 'contactInfo.mobile': req.user.mobile });
       }
       query.$or = parentCondition.length > 0 ? parentCondition : [{ _id: null }];
     } else if (req.user.role === 'student') {
@@ -183,7 +166,7 @@ exports.getAllStudents = async (req, res, next) => {
     }
 
     // Super admin can filter by school if provided; tenant users are strictly scoped
-    if (['super_admin', 'school_owner'].includes(req.user.role) && req.query.franchise && req.query.franchise !== 'all') {
+    if (req.user.role === 'super_admin' && req.query.franchise && req.query.franchise !== 'all') {
       query.franchise = req.query.franchise;
     }
 
@@ -321,7 +304,7 @@ exports.getStudent = async (req, res, next) => {
     }
 
     // Multi-tenant isolation: non-super_admin users can only view students from their own school
-    if (!['super_admin', 'school_owner'].includes(req.user.role) && req.user.role !== 'student' && req.user.role !== 'parent') {
+    if (req.user.role !== 'super_admin' && req.user.role !== 'student' && req.user.role !== 'parent') {
       const studentFid = student.franchise?._id ? student.franchise._id.toString() : student.franchise?.toString();
       const userFid = req.user.franchise?._id ? req.user.franchise._id.toString() : req.user.franchise?.toString();
       if (studentFid && userFid && studentFid !== userFid) {
@@ -741,7 +724,7 @@ exports.updateStudent = async (req, res, next) => {
       throw new Error('Student not found');
     }
 
-    if (!['super_admin', 'school_owner'].includes(req.user.role)) {
+    if (req.user.role !== 'super_admin') {
       const studentFid = student.franchise?._id ? student.franchise._id.toString() : student.franchise?.toString();
       const userFid = req.user.franchise?._id ? req.user.franchise._id.toString() : req.user.franchise?.toString();
       if (studentFid && userFid && studentFid !== userFid) {
@@ -812,7 +795,7 @@ exports.updateStudent = async (req, res, next) => {
     
     // Handle Email Update (Only for Super Admin)
     if (updateData.email && updateData.email !== student.contactInfo.email) {
-      if (['super_admin', 'school_owner'].includes(req.user.role)) {
+      if (req.user.role === 'super_admin') {
         const emailExists = await User.findOne({ email: updateData.email, _id: { $ne: student.user } });
         if (emailExists) {
           throw new Error('Email already in use by another user');
@@ -1225,7 +1208,7 @@ exports.deleteStudent = async (req, res, next) => {
     }
 
     // Check permissions across all tenant roles
-    if (!['super_admin', 'school_owner'].includes(req.user.role)) {
+    if (req.user.role !== 'super_admin') {
       const studentFid = student.franchise?._id ? student.franchise._id.toString() : student.franchise?.toString();
       const userFid = req.user.franchise?._id ? req.user.franchise._id.toString() : req.user.franchise?.toString();
       if (studentFid && userFid && studentFid !== userFid) {
@@ -1236,43 +1219,8 @@ exports.deleteStudent = async (req, res, next) => {
       }
     }
 
-    if (['super_admin', 'school_owner'].includes(req.user.role)) {
-      // Super admin can permanently delete
-      // Remove student from school's students array
-      if (student.franchise) {
-        await Franchise.findByIdAndUpdate(
-          student.franchise,
-          { $pull: { students: student._id } },
-          { new: true }
-        );
-      }
-      
-      // Delete all related records
-      // 1. Delete enrollments
-      await Enrollment.deleteMany({ student: student.user });
-      
-      // 2. Delete payments
-      await Payment.deleteMany({ student: student._id });
-      
-      // 3. Delete test results
-      await TestResult.deleteMany({ student: student._id });
-      
-      // 4. Delete ALL certificates for this student (both new and old collections)
-      await StudentCertificate.deleteMany({ student: student._id });
-      await Certificate.deleteMany({ student: student._id });
-      
-      // 5. Delete student record
-      await student.deleteOne();
-      
-      // 6. Delete user record
-      await User.findByIdAndDelete(student.user);
-      
-      res.status(200).json({
-        success: true,
-        message: 'Student and all related records permanently deleted successfully'
-      });
-    } else {
-      // School admin can only deactivate
+    {
+      // Preserve enrollment, financial and academic history for every role.
       student.status = 'inactive';
       await student.save();
 
@@ -1280,7 +1228,6 @@ exports.deleteStudent = async (req, res, next) => {
       const user = await User.findById(student.user);
       if (user) {
         user.isActive = false;
-        user.status = 'inactive';
         await user.save();
       }
 
@@ -1734,7 +1681,6 @@ exports.enrollStudentInCourse = async (req, res, next) => {
 
     // Broadcast so seat counts, student lists and dashboards update without a refresh.
     try {
-      const io = getIO();
       const payload = {
         message: `${student.user?.name || 'A student'} enrolled in ${course.title}`,
         courseId: course._id,
@@ -1742,10 +1688,7 @@ exports.enrollStudentInCourse = async (req, res, next) => {
         franchiseId: franchiseId || null,
         timestamp: new Date()
       };
-      io.emit('new-enrollment', payload);
-      if (franchiseId) {
-        io.to(`franchise:${franchiseId}`).emit('new-enrollment', payload);
-      }
+      emitToCampus(franchiseId, 'new-enrollment', payload);
     } catch (e) { /* socket optional */ }
 
     res.status(201).json({

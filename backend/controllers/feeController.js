@@ -15,7 +15,7 @@ exports.getAllFees = async (req, res, next) => {
     }
 
     // Non-super_admin users are strictly scoped to their own school's fee structure
-    if (!['super_admin', 'school_owner'].includes(req.user.role)) {
+    if (req.user.role !== 'super_admin') {
       const userFid = req.user.franchise?._id || req.user.franchise;
       query.$or = [
         { franchise: userFid },

@@ -18,7 +18,7 @@ router.get('/plans', getPlans);
 router.use(protect);
 router.use(resolveTenant());
 
-router.get('/my-subscription', getMySchoolSubscription);
+router.get('/my-subscription', authorize('school_admin', 'accountant'), getMySchoolSubscription);
 
 // Super Admin plan management
 router.post('/plans', authorize('super_admin'), createPlan);

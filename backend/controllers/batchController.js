@@ -2,7 +2,7 @@ const Batch = require('../models/Batch');
 const { isSchoolTenantUser } = require('../utils/tenantAccess');
 const Course = require('../models/Course');
 const Student = require('../models/Student');
-const { getIO } = require('../utils/socket');
+const { emitToCampus } = require('../utils/socket');
 
 // @desc    Get all batches
 // @route   GET /api/batches
@@ -99,13 +99,12 @@ exports.createBatch = async (req, res, next) => {
     const batch = await Batch.create(req.body);
 
     // Emit real-time batch update
-    const io = getIO();
     const populatedBatch = await Batch.findById(batch._id)
       .populate('course', 'title')
       .populate('trainer', 'personalInfo.firstName personalInfo.lastName')
       .populate('franchise', 'name');
     
-    io.emit('batch-created', {
+    emitToCampus(populatedBatch.franchise, 'batch-created', {
       message: `New batch "${populatedBatch.name}" has been created`,
       batch: populatedBatch,
       timestamp: new Date()

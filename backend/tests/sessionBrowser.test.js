@@ -1,0 +1,102 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const fs = require('node:fs');
+const mongoose = require('mongoose');
+const { chromium } = require('playwright-core');
+const SchoolCampus = require('../models/SchoolCampus');
+const User = require('../models/User');
+
+const enabled = process.env.ARION_ISOLATED_TEST === '1' && process.env.ARION_BROWSER_TEST === '1';
+
+test('production web app persists the owner session and requires sign-in after changing password',
+  { skip: !enabled, timeout: 90000 }, async (t) => {
+    const db = new URL(process.env.MONGODB_URI);
+    assert.equal(db.hostname, '127.0.0.1');
+    assert.match(db.pathname, /^\/arion_staging_[a-f0-9]{16}$/);
+    const root = path.resolve(__dirname, '../../frontend');
+    assert.ok(fs.existsSync(path.join(root, 'dist/index.html')), 'Build frontend before running the browser suite');
+    const target = 'http://127.0.0.1:' + process.env.PORT;
+    const { preview } = await import('../../frontend/node_modules/vite/dist/node/index.js');
+    const server = await preview({
+      root, configFile: false, logLevel: 'error',
+      preview: {
+        port: 0, host: '127.0.0.1',
+        proxy: { '/api': { target }, '/socket.io': { target, ws: true }, '/uploads': { target } }
+      }
+    });
+    t.after(() => server.httpServer.close());
+    const base = 'http://127.0.0.1:' + server.httpServer.address().port;
+    const browser = await chromium.launch({
+      ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
+      headless: true
+    });
+    t.after(() => browser.close());
+    await mongoose.connect(process.env.MONGODB_URI);
+    t.after(() => mongoose.disconnect());
+    const email = 'browser-owner@example.com';
+    const campus = await SchoolCampus.create({
+      name: 'Browser QA', code: 'WEBQA', owner: { name: 'Browser Owner', email, mobile: '9988776655' },
+      address: { street: 'Test Road', city: 'Test City', state: 'Test State', pincode: '000000' }
+    });
+    const password = 'LocalOnly!Browser28';
+    const newPassword = password + 'Updated';
+    const user = await User.create({
+      name: 'Dr. Browser Owner', role: 'school_owner', email, password, franchise: campus._id
+    });
+    const page = await browser.newPage();
+    page.setDefaultTimeout(12000);
+    const errors = [];
+    const stats = [];
+    const sockets = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('console', msg => {
+      if (msg.type() === 'error') errors.push(msg.text().slice(0, 160));
+    });
+    page.on('websocket', socket => sockets.push(new URL(socket.url()).pathname));
+    page.on('response', response => {
+      const url = new URL(response.url());
+      if (url.pathname === '/api/reports/dashboard-stats') stats.push(response.status());
+      if (url.pathname.includes('/ai/insights/dashboard')) errors.push('unexpected dashboard AI request');
+      if (response.status() >= 400) errors.push(url.pathname + ' ' + response.status());
+    });
+    t.after(() => console.log('Browser checks', { stats, sockets, errors }));
+    // Keep the QA run local. Third-party login and external fonts are out of scope.
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.origin === base || ['blob:', 'data:'].includes(url.protocol)) return route.continue();
+      return route.fulfill({ status: 204 });
+    });
+    const dashboard = async () => {
+      await page.waitForURL(base + '/school/dashboard');
+      await page.getByRole('heading', { name: /Welcome back, .*Browser/ }).waitFor();
+      await page.waitForLoadState('networkidle');
+      assert.equal(await page.getByText('AI Operational Intelligence').count(), 0);
+    };
+    const login = async secret => {
+      await page.getByPlaceholder('Enter email or mobile').fill(email);
+      await page.getByPlaceholder('Enter password', { exact: true }).fill(secret);
+      await page.locator('form button[type=submit]').click();
+      await dashboard();
+    };
+    await page.goto(base + '/login');
+    await login(password);
+    await page.reload();
+    await dashboard();
+    await page.goto(base + '/super_admin/plans');
+    await dashboard();
+    await page.goto(base + '/school/profile');
+    await page.getByRole('button', { name: 'Change password', exact: true }).click();
+    await page.getByPlaceholder('Enter your current password').fill(password);
+    await page.getByPlaceholder('Minimum 6 characters').fill(newPassword);
+    await page.getByPlaceholder('Re-enter new password').fill(newPassword);
+    await page.getByRole('button', { name: 'Update password', exact: true }).click();
+    await page.waitForURL(base + '/login');
+    const saved = await User.findById(user._id).select('+password');
+    assert.equal(saved.tokenVersion, 1);
+    assert.equal(await saved.comparePassword(newPassword), true);
+    await login(newPassword);
+    assert.ok(stats.length >= 3 && stats.every(code => code === 200));
+    assert.ok(sockets.length > 0, 'Browser opened a live notification connection');
+    assert.deepEqual(errors, []);
+  });

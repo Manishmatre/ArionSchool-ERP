@@ -30,3 +30,22 @@ Each item requires a browser run, server responses and persisted state. The base
 ## Scale and resilience
 
 Measure cold and warm API latency and error rates at 100, 1,000 and 5,000 students per school. Include concurrent attendance writes, rollovers, imports, financial callbacks, worker retries and backup recovery. Record hardware, concurrency, dataset size and p50/p95 before setting supported limits. No production capacity is inferred from build time.
+
+## Foundation 2.0.149
+
+On 19 December 2026 the combined run passed 80/80 Node tests in 34.0 seconds with no skips, cancellations or failures. Two mock-only AI assertions were replaced with executable policy and provider checks and the Chrome suite was added. Counts include pre-existing unit suites of varying depth. They are not a count of verified modules.
+
+Reproduction from PowerShell with dependencies installed, Chrome and a local MongoDB executable on PATH. Set MONGOD_BIN or CHROME_PATH to override executable paths.
+
+~~~powershell
+npm.cmd --prefix frontend run build
+$env:ARION_BROWSER_TEST = '1'
+npm.cmd --prefix backend run test:isolated
+~~~
+
+The runner starts MongoDB 7.0.24 in a temporary directory as a single-member replica set, binds the API to loopback with an ephemeral secret, disables external provider keys and removes the temporary directory on exit. Tests use disposable accounts and schools. No production data or provider keys are required.
+
+- authSessionHttp covers account status, session replay, invalid current passwords, concurrent password changes, reset expiry, single-use links and logout.
+- tenantIsolationHttp covers student and parent ownership, school owners, fee receipts and denied writes, AI access, visitor check-in and checkout, and live socket isolation across role, campus and revocation. attendanceTenantAccessHttp checks attendance boundaries.
+- sessionBrowser launches a clean Chrome session against the production bundle, signs in, reloads, tests platform redirection, changes a password, checks the persisted hash and version, and signs in again. Four dashboard API requests returned 200. No page or console errors. The first run exposed a socket URL pinned to localhost. Retest passed through the proxy.
+- ERP, platform-admin, landing and website production builds passed. Vite warned about large chunks and old browser metadata. The proxy printed a Node deprecation warning. Android JS export passed, as did focused ESLint and JS parsing on the two edited mobile files. Full mobile lint remains open.

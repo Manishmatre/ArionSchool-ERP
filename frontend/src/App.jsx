@@ -2,7 +2,6 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useParams, useLocatio
 import { useAuth } from './context/AuthContext';
 import { isRoleAllowed, getHomeRouteForRole } from './utils/roles';
 import AppToast from './components/ui/AppToast';
-import { SocketProvider } from './context/SocketContext';
 import ReportsLayout from './components/ReportsLayout';
 
 // Pages
@@ -219,7 +218,6 @@ function App() {
   const { user } = useAuth();
 
   return (
-    <SocketProvider>
       <Router>
         <AppToast />
         <Notification />
@@ -248,7 +246,7 @@ function App() {
           <Route
             path="/super_admin/dashboard"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin', 'principal', 'vice_principal', 'franchise_admin']}>
+              <ProtectedRoute allowedRoles={['super_admin']}>
                 <PlatformDashboard />
               </ProtectedRoute>
             }
@@ -256,7 +254,7 @@ function App() {
           <Route
             path="/super_admin/plans"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin', 'principal', 'vice_principal', 'franchise_admin']}>
+              <ProtectedRoute allowedRoles={['super_admin']}>
                 <ManageSubscriptionPlans />
               </ProtectedRoute>
             }
@@ -264,7 +262,7 @@ function App() {
           <Route
             path="/admin/dashboard"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner']}>
+              <ProtectedRoute allowedRoles={['super_admin']}>
                 <AdminDashboard />
               </ProtectedRoute>
             }
@@ -2612,7 +2610,6 @@ function App() {
           <Route path="/franchise_admin/*" element={<LegacySchoolPathRedirect />} />
         </Routes>
       </Router>
-    </SocketProvider>
   );
 }
 

@@ -646,12 +646,7 @@ exports.updateSchoolStatus = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'School not found' });
     }
 
-    if (status === 'suspended') {
-      await SchoolSubscription.updateOne({ school: school._id }, { status: 'suspended' });
-    } else if (status === 'active') {
-      await SchoolSubscription.updateOne({ school: school._id }, { status: 'active' });
-    }
-
+    // A campus suspension and a billing suspension are independent. Reactivation must never grant paid access.
     res.status(200).json({
       success: true,
       message: `School status updated to ${status}`,
@@ -697,14 +692,15 @@ exports.updateSchoolFeatures = async (req, res, next) => {
 exports.resetSchoolAdminPassword = async (req, res, next) => {
   try {
     const { newPassword } = req.body;
-    if (!newPassword || newPassword.length < 6) {
+    if (typeof newPassword !== 'string' || newPassword.trim().length < 6 || Buffer.byteLength(newPassword) > 72) {
       return res.status(400).json({ success: false, message: 'Password must be at least 6 characters.' });
     }
 
     const school = await SchoolCampus.findById(req.params.id);
     if (!school) return res.status(404).json({ success: false, message: 'School not found' });
 
-    const adminUser = await User.findById(school.admin) || await User.findOne({
+    const adminUser = await User.findOne({
+      ...(school.admin ? { _id: school.admin } : {}),
       franchise: school._id,
       role: { $in: ['school_admin', 'franchise_admin', 'principal'] }
     });
@@ -729,14 +725,15 @@ exports.impersonateSchoolAdmin = async (req, res, next) => {
     const school = await SchoolCampus.findById(req.params.id);
     if (!school) return res.status(404).json({ success: false, message: 'School not found' });
 
-    const adminUser = await User.findById(school.admin) || await User.findOne({
+    const adminUser = await User.findOne({
+      ...(school.admin ? { _id: school.admin } : {}),
       franchise: school._id,
       role: { $in: ['school_admin', 'franchise_admin', 'principal'] }
     });
     if (!adminUser) return res.status(404).json({ success: false, message: 'School administrator account not found' });
 
     const token = jwt.sign(
-      { id: adminUser._id, impersonatedBy: req.user._id },
+      { id: adminUser._id, ver: adminUser.tokenVersion || 0, impersonatedBy: req.user._id },
       process.env.JWT_SECRET,
       { expiresIn: '2h' }
     );
@@ -1240,7 +1237,10 @@ exports.updatePlatformUser = async (req, res, next) => {
     if (typeof isActive === 'boolean') user.isActive = isActive;
     if (nextRole === 'super_admin') user.franchise = undefined;
     else user.franchise = nextSchoolId;
-    if (password && password.length >= 6) user.password = password;
+    if (password && (typeof password !== 'string' || password.trim().length < 6 || Buffer.byteLength(password) > 72)) {
+      return res.status(400).json({ success: false, message: 'Invalid password length.' });
+    }
+    if (password) user.password = password;
 
     await user.save();
 

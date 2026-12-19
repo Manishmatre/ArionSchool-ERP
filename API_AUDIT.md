@@ -10,3 +10,9 @@ Express routes use /api and bearer tokens. The legacy guard also accepts tokens 
 - uploads, template assets, Socket.IO and background tasks also need access checks. No assumption of private storage based on a URL prefix.
 
 There were 432 direct router method declarations at baseline, excluding chained route methods. Full request/response contract and per-endpoint verification are pending.
+
+## v2.0.149 contract changes
+
+- PUT /api/users/change-password needs currentPassword and newPassword. A successful request revokes the current session. POST /api/auth/logout revokes other tokens at the same version. Login responses carry id and _id.
+- /api/reports is restricted to administrators and accounting. Subscription plan mutations are platform operations. Student, fee, AI and visitor routes check additional ownership and assignment rules. AI student summaries reject unavailable data.
+- Socket.IO requires auth.token and ignores caller-selected identity and room IDs. Configure the reverse proxy for /socket.io or set VITE_SOCKET_URL. The old temporary receipt-generation endpoint is removed.

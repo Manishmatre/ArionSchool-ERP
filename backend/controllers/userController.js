@@ -234,46 +234,27 @@ exports.changePassword = async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body;
 
+    if (typeof currentPassword !== 'string' || !currentPassword) {
+      return res.status(400).json({ success: false, message: 'Enter your current password.' });
+    }
+    if (typeof newPassword !== 'string' || newPassword.trim().length < 6 || Buffer.byteLength(newPassword) > 72) {
+      return res.status(400).json({ success: false, message: 'Choose at least 6 characters and at most 72 bytes.' });
+    }
     const user = await User.findById(req.user.id).select('+password');
-
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: 'User not found'
-      });
+    if (!user || !(await user.comparePassword(currentPassword))) {
+      return res.status(400).json({ success: false, message: 'Current password is incorrect.' });
     }
-
-    if (!newPassword || newPassword.length < 6) {
-      return res.status(400).json({
-        success: false,
-        message: 'New password must be at least 6 characters'
-      });
+    if (currentPassword === newPassword) {
+      return res.status(400).json({ success: false, message: 'Choose a different password.' });
     }
-
-    // Check current password only if provided (allows authenticated users to set a new password directly)
-    if (currentPassword) {
-      const isMatch = await user.comparePassword(currentPassword);
-      if (!isMatch) {
-        return res.status(401).json({
-          success: false,
-          message: 'Current password is incorrect'
-        });
-      }
-    }
-
-    // Update password
-    user.password = newPassword;
-    await user.save();
-
-    res.status(200).json({
-      success: true,
-      message: 'Password changed successfully'
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
+    const updated = await User.replacePassword({
+      _id: user._id, password: user.password,
+      tokenVersion: req.user.tokenVersion || { $in: [0, null] }
+    }, newPassword);
+    if (!updated) return res.status(409).json({ success: false, message: 'Your session changed. Sign in again.' });
+    return res.status(200).json({ success: true, message: 'Password changed. Please sign in again.' });
+  } catch {
+    return res.status(500).json({ success: false, message: 'Unable to change your password.' });
   }
 };
 

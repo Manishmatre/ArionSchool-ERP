@@ -27,3 +27,7 @@ Separate staging and production MongoDB credentials, upload buckets, SMTP, OAuth
 ## Pilot onboarding
 
 Verify school contact and campus, plan and trial dates, profile, year and terms, classes, sections and subjects, staff assignments, fee policies and role invitations. Map spreadsheet fields, verify encoding and dates, preview rejected rows, resolve duplicate identities and reconcile per-class counts and opening balances. Confirm student and guardian links in separate sessions. Obtain school sign-off before invitations and billing.
+
+## Foundation checkpoint v2.0.149
+
+80/80 local tests pass, including one owner web journey and selected tenant denials. Cross-role, payment, operational and recovery acceptance remains incomplete. Gate count unchanged at 1/17 (5.9%). See [test evidence](TESTING_STRATEGY.md#foundation-20149).
