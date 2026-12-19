@@ -43,3 +43,7 @@ Groups intentionally retain separate tenant data and subscriptions. Reassignment
 ## Promotions v2.0.162
 
 Codes are assigned by company billing staff. There is no customer self-service coupon entry. Eligible reservations retain the quoted discount until removed, cancelled or settled. Expiring a campaign stops new reservations. Reconcile unresolved orders before adjusting an existing quote. Live Razorpay acceptance is BLOCKED pending a dedicated merchant test account and signed staging callback endpoint. None of the four company merchant inputs were set in the local backend environment. The isolated ledger tests do not verify a provider charge.
+
+## Add-on scope v2.0.163
+
+This workflow supports negotiated whole-term module prices for individual paid INR subscriptions. Mid-period proration, prepaid credits and customer self-service changes are outside the verified path. A campus can use a module only during its paid dates and with the campus setting enabled. The full cross-role and mobile module access matrix still needs verification. No provider settlement has been tested.

@@ -52,6 +52,13 @@ exports.updatePlan = wrap(async (req, res) => {
     if (!plan) reject(404, 'Plan not found.');
     plan.set(data);
     await plan.validate();
+    if (plan.isModified('allowedModules') && plan.allowedModules?.length &&
+        await Subscription.exists({ plan: plan._id, 'addOns.key': { $in: plan.allowedModules } }).session(session)) {
+      reject(409, 'Remove matching add-ons from upcoming invoices before including these modules in the plan.');
+    }
+    if (plan.isModified('price') && !plan.price && await Subscription.exists({ plan: plan._id, 'addOns.0': { $exists: true } }).session(session)) {
+      reject(409, 'Remove add-ons before converting a plan to free.');
+    }
     if (plan.isModified('price') && await Subscription.exists({ plan: plan._id, discount: { $ne: null } }).session(session)) {
       reject(409, 'Settle or remove reserved discounts before editing this price.');
     }

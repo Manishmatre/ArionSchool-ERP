@@ -1,3 +1,4 @@
+import { AddOnPrices } from '../components/SubscriptionAddOns';
 import { DiscountDialog, Promotions, rupees } from '../components/Promotions';
 import { Link, useSearchParams } from 'react-router-dom';
 import { can, useAuth } from '../context/AuthContext';
@@ -211,6 +212,7 @@ export default function BillingPage() {
                         <td className="py-3.5 px-4">
                           <p className="font-bold text-slate-800">{s.plan?.name || '-'}</p>
                           <p className="text-[11px] text-slate-500">₹{Number(s.plan?.price || 0).toLocaleString('en-IN')} / {s.plan?.billingCycle}</p>
+                          <AddOnPrices items={s.addOns} />
                           {s.discount && <p className="text-emerald-700 font-semibold">{s.discount.code} · Next {rupees(s.amountPaise)}</p>}
                           {can(user, 'finance.write') && s.school && s.plan?.price > 0 && (s.discount || (!['cancelled','suspended'].includes(s.effectiveStatus) &&
                             !(s.plan.billingCycle === 'lifetime' && s.status === 'active'))) &&
@@ -287,6 +289,7 @@ export default function BillingPage() {
                       <td className="py-3.5 px-4">
                         <p className="font-bold text-slate-900">{inv.schoolName}</p>
                         <p className="text-[11px] text-slate-500">{inv.planName}</p>
+                        <AddOnPrices items={inv.addOns} />
                         {inv.discount && <p>{inv.discount.code} · Saved {rupees(inv.discount.saving)}</p>}
                       </td>
                       <td className="py-3.5 px-4 font-mono font-bold text-emerald-700">
@@ -381,6 +384,7 @@ export default function BillingPage() {
               <button onClick={() => setInvoiceModalSub(null)}><FiX className="w-5 h-5 text-slate-400" /></button>
             </div>
             <p className="text-xs text-slate-500 mt-1">School: {invoiceModalSub.school?.name}</p>
+            <AddOnPrices items={invoiceModalSub.addOns} />
             {invoiceModalSub.discount && <p className="text-sm my-2">{invoiceModalSub.discount.code} · {rupees(invoiceModalSub.discount.gross)} less {rupees(invoiceModalSub.discount.saving)}</p>}
             <form onSubmit={handleRecordInvoice} className="mt-4 space-y-4">
               <div>

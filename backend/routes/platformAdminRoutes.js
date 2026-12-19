@@ -124,6 +124,7 @@ router.route('/plans/:id')
   .delete(deletePlan);
 
 // 4. Subscriptions & Invoices
+router.put('/subscriptions/:schoolId/add-ons', require('../services/companyAddOns').change);
 router.put('/subscriptions/:schoolId', updateSchoolSubscription);
 router.post('/subscriptions/:schoolId/lifecycle', require('../services/companyBilling').lifecycle);
 

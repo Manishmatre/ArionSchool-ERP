@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 const invoiceSchema = new mongoose.Schema({
+  addOns: require('./CompanyAddOn').addOns,
   discount: require('./CompanyPromotion').discount,
   kind: { type: String, enum: ['initial', 'conversion', 'renewal'] },
   planName: String,
@@ -83,7 +84,9 @@ const schoolSubscriptionSchema = new mongoose.Schema({
     type: Number,
     default: null
   },
+  addOns: require('./CompanyAddOn').addOns,
   discount: require('./CompanyPromotion').discount,
+  modulePeriods: require('./CompanyAddOn').periods,
   invoices: [invoiceSchema],
   lastPaymentAt: Date,
   statusBeforeCancellation: { type: String, enum: ['trial', 'active', 'past_due', 'expired', 'suspended'] },

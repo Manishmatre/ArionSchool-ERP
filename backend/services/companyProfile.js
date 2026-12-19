@@ -5,7 +5,7 @@ const Subscription = require('../models/SchoolSubscription');
 const User = require('../models/User');
 const Activity = require('../models/LoginActivity');
 const Ticket = require('../models/CompanyTicket');
-const { effectiveModules, moduleKeys, evaluateAccess, subscriptionState } = require('./schoolAccess');
+const { effectiveModules, licensedModules, moduleKeys, evaluateAccess, subscriptionState } = require('./schoolAccess');
 const { reject, wrap } = require('./companyAccess');
 
 // Keep company decisions outside the documents editable by school operators.
@@ -71,8 +71,9 @@ exports.read = wrap(async (req, res) => {
     stats: { studentCount: students.total, staffCount: staff.total, userCount: users.total },
     usage: { students, staff, users, bytes: students.bytes + staff.bytes + users.bytes },
     review, version, verified: Boolean(review?.verified && review.version === version),
-    allowedModules: missing ? [] : plan?.allowedModules ?? moduleKeys,
-    effectiveModules: effectiveModules(school, missing ? { allowedModules: [] } : plan),
+    supportedModules: moduleKeys,
+    allowedModules: missing ? [] : licensedModules(plan, subscription),
+    effectiveModules: effectiveModules(school, missing ? { allowedModules: [] } : plan, missing ? null : subscription),
     accessIssue: evaluateAccess(school, subscription)?.message || (missing ? 'Assigned plan is missing.' : null)
   } });
 });

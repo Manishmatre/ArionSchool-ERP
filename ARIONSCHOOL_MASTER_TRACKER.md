@@ -1,5 +1,9 @@
 # ARIONSCHOOL ERP — Master Development Tracker
 
+## 19 December 2026 • Subscription add-ons v2.0.163
+
+Per-school module pricing, paid term access, company ledger and school permission checks passed locally. Both web builds and 99/99 tests passed without skips. Recovery verified 110 collections. Next implement file usage and quota enforcement. Commercial acceptance remains 2/18. [Execution record](COMMERCIAL_EXECUTION.md) · [Company tracker](COMPANY_PORTAL_TRACKER.md)
+
 ## 19 December 2026 • Promotional pricing v2.0.162
 
 Single-invoice promotions, limits, cancellation and immutable invoice terms passed local verification. Both production builds passed. All 97 tests passed with zero skips. Restore verified 110 collections. Next implement subscription add-ons. Live Razorpay verification remains BLOCKED. Commercial acceptance stays at 2/18. [Execution record](COMMERCIAL_EXECUTION.md) · [Company tracker](COMPANY_PORTAL_TRACKER.md)
@@ -68,7 +72,7 @@ See [the verification log](TESTING_STRATEGY.md#foundation-20149) and [release re
 
 **Company:** ArionexTech  
 **Product:** ArionSchool ERP / School Operating System / Multi-Tenant SaaS  
-**Last Updated:** 19 December 2026 | Version: v2.0.162
+**Last Updated:** 19 December 2026 | Version: v2.0.163
 **Integrity Rule:** No feature marked `VERIFIED` or `PRODUCTION_READY` without automated test + real UI/API/DB execution evidence.
 
 ---
@@ -156,4 +160,4 @@ See [the verification log](TESTING_STRATEGY.md#foundation-20149) and [release re
 - **Frontend Production Build:** Built cleanly with Vite (1590 modules, `dist/` generated with 0 errors)
 - **Mobile Multi-Role Suite:** 19 modules verified with balanced architecture, full parent/teacher/admin views
 - **Campus Operations Fixes:** Flattened RBAC middleware, fixed PageHeader button rendering and empty states, updated Hostel/Transport/Inventory/Clinic/Maintenance suites for `school_admin`, `principal`, and `school_owner`.
-- **Current Version:** Web Platform `v2.0.162` • Mobile Application `v1.0.53 (build 54)`
+- **Current Version:** Web Platform `v2.0.163` • Mobile Application `v1.0.53 (build 54)`

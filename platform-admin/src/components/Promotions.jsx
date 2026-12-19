@@ -121,10 +121,10 @@ export function DiscountDialog({ sub, close, reload }) {
     <form role="dialog" aria-label="Invoice discount" className="card p-6 space-y-4 max-w-md w-full" onSubmit={submit}>
       <h2 className="font-bold">Next invoice · {sub.school.name}</h2>
       <p className="text-sm">{sub.plan.name} · Current amount {rupees(sub.amountPaise)}</p>
-      {remove ? <p>Remove {sub.discount.code} and restore the price to {rupees(sub.discount.gross)}?</p> :
+      {remove ? <p>Remove {sub.discount.code} and restore the price to {rupees(sub.amountPaise + sub.discount.saving)}?</p> :
         <label className="label block">Promotional code<input required minLength={3} maxLength={32} className="input uppercase mt-2"
           value={code} onChange={e => setCode(e.target.value)} /></label>}
-      <p className="text-sm text-slate-500">This changes the next invoice only. No payment will be taken.</p>
+      <p className="text-sm text-slate-500">This changes the base price for the next invoice only. Add-ons are charged separately. No payment will be taken.</p>
       <div className="flex gap-2"><button className="btn-primary" disabled={busy}>{remove ? 'Remove reservation' : 'Reserve discount'}</button>
         <button type="button" className="btn-secondary" onClick={close}>Cancel</button></div>
     </form>

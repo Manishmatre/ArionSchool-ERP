@@ -71,3 +71,7 @@ CompanyBranch uses the existing child campus ID as its unique key, indexed by ma
 ## Promotions v2.0.162
 
 CompanyPromotion stores a unique code, fixed or percentage value, optional plan scope, IST eligibility interval, redemption cap, reserved and used counts, revision and archival state. SchoolSubscription.discount is optional. Invoice subdocuments and CompanySubscriptionEvent before/after states store snapshots. The subscription and promotion counters change in a transaction. No backfill or modification of old invoices is necessary. Plan deletion is blocked for referenced campaigns.
+
+## Subscription add-ons v2.0.163
+
+SchoolSubscription.addOns and the invoice addOns snapshot contain module keys and paise per term. SchoolSubscription.modulePeriods holds billed access intervals. A null end denotes a lifetime term. Adjacent intervals at the same rate can be merged. Expired periods may leave the access projection on subsequent payment. Invoice details remain unchanged. CompanySubscriptionEvent preserves the prior and new selections and the operator's reason. All fields are optional for historical records. No backfill is required.

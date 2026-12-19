@@ -90,3 +90,9 @@ In Billing & Invoices, open Promotions. Company administrators can create and ed
 In Subscriptions, find the school and choose Apply code. A billing writer can reserve one discount against the next invoice. The next amount is shown before payment. Remove discount releases a reservation. A reservation holds a slot until removed, cancelled or settled. Closing or editing the campaign leaves that commitment in place. The same school can redeem the same code only once. Discounts must leave a positive payment. A current outstanding provider order must be resolved before changing the reservation.
 
 Verify the actual amount received before recording a manual payment. An invoice records the original terms and the discounted amount. Revenue reports use the amount actually posted. The discount does not permanently change subscription pricing or estimated recurring revenue.
+
+## Module add-ons
+
+In Schools & Tenants, open a school and choose Subscription. For a paid INR plan with excluded modules, check the modules the school has agreed to purchase. Enter each agreed price in INR per plan period and a reason or agreement reference. Review the next amount before saving. Clear a checkbox and save to remove the charge from future invoices. The next payment includes the selected extras. A promotion reduces only the base price.
+
+A saved selection alone never grants access. Posting the matching invoice gives the campus the module from the billed start until the exclusive end of the paid term. For advance renewals this may be a future date. Paid periods are shown on Subscription. The campus Settings switch, subscription status and user role still apply. Removing an upcoming charge preserves access for time already paid. To change plans or include that module in the base plan, first clear the corresponding upcoming charges. Use Billing and the invoice ledger to review historic prices.

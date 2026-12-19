@@ -26,7 +26,8 @@ const { subscriptionState } = require('./schoolAccess');
 function snapshot(sub) {
   if (!sub) return null;
   const { plan, status, autoRenew, trialEndsAt, currentPeriodEnd, studentQuotaOverride, gracePeriodDays } = sub;
-  return { discount: sub.discount?.toObject ? sub.discount.toObject() : sub.discount, plan, status, autoRenew, trialEndsAt, currentPeriodEnd, studentQuotaOverride, gracePeriodDays };
+  const addOns = sub.addOns?.map(({ key, amountPaise }) => ({ key, amountPaise }));
+  return { addOns, discount: sub.discount?.toObject ? sub.discount.toObject() : sub.discount, plan, status, autoRenew, trialEndsAt, currentPeriodEnd, studentQuotaOverride, gracePeriodDays };
 }
 function logEvent(tx, sub, actor, action, before, reason) {
   return new Event({ school: sub.school, subscription: sub._id, actor, action, before, after: snapshot(sub), reason })
@@ -56,7 +57,7 @@ async function settle(tx, sub, { amountPaise, ref, paymentMethod, actor }) {
   const now = new Date();
   const start = sub.status === 'active' && sub.currentPeriodEnd > now ? sub.currentPeriodEnd : now;
   const end = billingEnd(start, plan.billingCycle);
-  const record = sub.invoices.create({ discount: before.discount, amount: amountPaise / 100, currency: 'INR', paidAt: now, status,
+  const record = sub.invoices.create({ addOns: before.addOns, discount: before.discount, amount: amountPaise / 100, currency: 'INR', paidAt: now, status,
     billingPeriodStart: start, billingPeriodEnd: end, paymentMethod, paymentReference: ref,
     kind: sub.status === 'trial' ? 'conversion' : sub.invoices.some(i => i.status === 'paid') ? 'renewal' : 'initial',
     planName: plan.name, recordedBy: actor });
@@ -66,6 +67,7 @@ async function settle(tx, sub, { amountPaise, ref, paymentMethod, actor }) {
   const updated = await School.updateOne({ _id: schoolId }, { $set: { plan: plan._id, planExpiresAt: end } }, { session: tx });
   if (!updated.matchedCount) reject(404, 'School unavailable.');
   await promotions.release(tx, sub, true);
+  require('./companyAddOns').grantPeriod(sub, start, end, now);
   sub.invoices.push(record);
   sub.status = 'active';
   sub.currentPeriodStart = start;
@@ -134,6 +136,7 @@ const change = wrap(async (req, res) => {
     const sub = existing || new Subscription({ school: schoolId, plan: plan._id });
     const now = new Date();
     const changedPlan = String(sub.plan) !== plan.id;
+    if (changedPlan && sub.addOns?.length) reject(409, 'Remove add-ons from the next invoice before switching plans. Paid periods stay on record.');
     if (changedPlan && sub.discount) reject(409, 'Remove the reserved promotion before switching plans.');
     if (await require('../models/CompanyCampus').Branch.countDocuments({ main: schoolId }).session(tx) >= (plan.maxCampuses || 1)) {
       reject(409, 'The proposed plan cannot cover the current campus group.');

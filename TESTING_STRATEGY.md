@@ -152,3 +152,15 @@ Windows, Node 22.19.0, Chrome and isolated MongoDB 7.0.24. Production builds pas
 | sessionBrowser.test.js | Create, edit, reserve, release, reapply, record and archive a code | Passed. The console displayed INR 1,080 due on an INR 1,200 plan. The invoice recorded INR 120 off. The campaign showed one use after posting |
 
 Local logs include promo162.log, promoUI162.log, promoUI162build.log, school162.log and all162.log. This verified manual ledger posting in the isolated application. No merchant payment was executed.
+
+## 19 December 2026 • Subscription add-ons v2.0.163
+
+Windows, Node 22.19.0, Chrome and a disposable MongoDB 7.0.24 replica set. The school build took 50.55 s, company 12.30 s. The isolated-check.js --recovery run passed 99/99 in 147.07 s with zero skips. All three Chrome error lists were empty. A fresh database recovered 110 collections and 755 documents with restored API confirmation in 14.14 s.
+
+| Check | Expected | Observed |
+|---|---|---|
+| companyAddOns.test.js | Exact access boundaries, campus isolation, no access from a draft or incorrect payment | Passed. Fees stayed blocked until posting. Another school stayed blocked. Cancellation and campus switches revoked access and restoration respected the existing paid term |
+| Pricing and history | Percentage applies to the base price, module price retained on the invoice, next charges editable | Passed. INR 800 less 10% plus INR 45.25 posted INR 765.25. Recurring estimate INR 845.25. Several subsequent edits preserved the invoice |
+| sessionBrowser.test.js | Save module selection, reload, post, view paid interval and remove from next term | Passed. The UI showed INR 799.25, recorded the INR 99.25 add-on and returned the next invoice to INR 700 while displaying the paid interval |
+
+Local evidence includes extras163.log, school163.log, all163build.log and all163.log. Only manual invoice posting was verified. Gateway acceptance remains blocked.

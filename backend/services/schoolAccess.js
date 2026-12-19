@@ -15,10 +15,15 @@ const modules = {
   payroll: ['staff-salary', 'advance-payment', 'payroll']
 };
 const moduleKeys = [...Object.keys(modules), 'parentPortal'];
-function effectiveModules(campus, plan) {
+function licensedModules(plan, subscription, now = Date.now()) {
+  const active = (subscription?.modulePeriods || []).filter(period => +period.start <= +now && (!period.end || +period.end > +now));
+  return [...new Set([...(plan?.allowedModules ?? moduleKeys), ...active.map(period => period.key)])];
+}
+function effectiveModules(campus, plan, subscription) {
+  const enabled = licensedModules(plan, subscription);
   return Object.fromEntries(moduleKeys.map(key => [
     key, (campus?.enabledModules?.[key] ?? key !== 'hostel') &&
-      (!Array.isArray(plan?.allowedModules) || plan.allowedModules.includes(key))
+      enabled.includes(key)
   ]));
 }
 const endpointModules = new Map(Object.entries(modules).flatMap(([key, names]) => names.map(name => [name, key])));
@@ -72,12 +77,12 @@ function subscriptionState(sub, now = Date.now()) {
 async function schoolAccess(id) {
   const [campus, subscription] = await Promise.all([
     SchoolCampus.findById(id).select('status plan planExpiresAt enabledModules').lean(),
-    SchoolSubscription.findOne({ school: id }).select('plan status cancelledAt trialEndsAt currentPeriodEnd gracePeriodDays').populate('plan', 'billingCycle allowedModules').lean()
+    SchoolSubscription.findOne({ school: id }).select('modulePeriods plan status cancelledAt trialEndsAt currentPeriodEnd gracePeriodDays').populate('plan', 'billingCycle allowedModules').lean()
   ]);
   const plan = subscription ? subscription.plan : campus?.plan
     ? await require('../models/SubscriptionPlan').findById(campus.plan).select('allowedModules').lean() : null;
   const unavailable = subscription && !plan ? denial(402, 'PLAN_MISSING', 'Contact billing support to restore this plan.') : null;
-  return { denial: evaluateAccess(campus, subscription) || unavailable, flags: effectiveModules(campus, plan) };
+  return { denial: evaluateAccess(campus, subscription) || unavailable, flags: effectiveModules(campus, plan, subscription) };
 }
 
 function accountDenial(access, role) {
@@ -96,4 +101,4 @@ async function workspaceDenial(user, student) {
   return accountDenial(await schoolAccess(id), user.role);
 }
 
-module.exports = { subscriptionState, moduleKeys, effectiveModules, accountDenial, workspaceDenial, schoolAccess, moduleFor, evaluateAccess };
+module.exports = { licensedModules, subscriptionState, moduleKeys, effectiveModules, accountDenial, workspaceDenial, schoolAccess, moduleFor, evaluateAccess };

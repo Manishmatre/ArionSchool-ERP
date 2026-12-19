@@ -159,7 +159,7 @@ async function build(query = {}, now = new Date(), kind) {
     kind === 'leads' ? [] : School.find(kind === 'registrations' ? { createdAt } : {})
       .select(dashboard ? 'name code status createdAt subdomain board address.city' : billing ? 'name code' : 'name code status createdAt')
       .sort(billing && !dashboard ? {} : { createdAt: -1, _id: 1 }).lean(),
-    contracts ? Subscription.find().select('school updatedAt status plan cancelledAt trialEndsAt currentPeriodEnd gracePeriodDays')
+    contracts ? Subscription.find().select('school addOns updatedAt status plan cancelledAt trialEndsAt currentPeriodEnd gracePeriodDays')
       .populate('plan', 'price name billingCycle currency').lean() : [],
     usage ? countBySchool(Student) : new Map(), usage ? countBySchool(Staff) : new Map(),
     dashboard || kind === 'leads' ? Lead.find(dashboard ? {} : { createdAt }).select('schoolName status source createdAt')
@@ -218,9 +218,10 @@ async function build(query = {}, now = new Date(), kind) {
       if (+expires >= +now && +expires < +now + 30 * DAY) { m.upcoming++; groups.push('upcoming'); }
       const months = { monthly: 1, quarterly: 3, annual: 12 }[plan?.billingCycle];
       if (months && plan.currency === 'INR' && +expires > +now) {
-        const value = minor(plan.price) / months;
+        const term = minor(plan.price) + (sub.addOns || []).reduce((sum, item) => sum + item.amountPaise, 0);
+        const value = term / months;
         monthly += value;
-        add(['recurring'], { ...identity, plan: plan.name, cycle: plan.billingCycle, priceINR: plan.price, monthlyINR: money(value) });
+        add(['recurring'], { ...identity, plan: plan.name, cycle: plan.billingCycle, priceINR: money(term), monthlyINR: money(value) });
       }
     }
     add(groups, { ...identity, status: school.status, plan: plan?.name || '', subscription: state,

@@ -106,3 +106,7 @@ The global directory blocks changing tenant or moving an identity between portal
 Under /api/platform-admin, GET /promotions supports page, search and archived with the finance grant. Super administrators can POST /promotions, PATCH /promotions/:id and DELETE /promotions/:id to archive. Changes require the current revision. Use percentage or INR decimal values and from/to calendar dates. Returned fixed amounts use paise and percentages use basis points.
 
 PUT /subscriptions/:schoolId/discount reserves a code with the current subscription version. DELETE releases it. Both require finance.write. The subscription list includes amountPaise. Manual posting and company payment order validation use the same server-side net price. An optional version check protects new manual invoice submissions. Existing receipt references remain idempotent. No new provider credentials or endpoints are exposed.
+
+## Subscription add-ons v2.0.163
+
+PUT /api/platform-admin/subscriptions/:schoolId/add-ons is limited to super administrators. Send the subscription version, agreement reason and complete items array of module key and decimal INR price. An empty array clears upcoming charges. The server returns the next amount in paise and the subscription timestamp. The school profile lists supported modules, included and currently paid modules, configured charges, paid periods and effective campus settings. Each invoice retains its own item prices. Concurrent updates, plan overlap and unresolved orders return 409.

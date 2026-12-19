@@ -34,10 +34,11 @@ function calculate(gross, offer) {
 function due(sub, plan = sub?.plan) {
   const gross = Math.round(plan?.price * 100);
   const discount = sub?.discount;
-  if (!discount) return gross;
+  const extras = (sub?.addOns || []).reduce((sum, item) => sum + item.amountPaise, 0);
+  if (!discount) return gross + extras;
   if (String(plan?._id) !== String(discount.plan) || gross !== discount.gross ||
       discount.saving <= 0 || discount.saving >= gross) return null;
-  return gross - discount.saving;
+  return gross - discount.saving + extras;
 }
 
 const list = wrap(async (req, res) => {

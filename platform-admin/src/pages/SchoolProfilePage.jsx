@@ -1,3 +1,4 @@
+import SubscriptionAddOns, { AddOnPrices } from '../components/SubscriptionAddOns';
 import CampusManagement from '../components/CampusManagement';
 import React, { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -104,6 +105,7 @@ export default function SchoolProfilePage() {
             [sub.status === 'trial' ? 'Trial ends' : 'Current period ends',sub.status === 'trial' ? date(sub.trialEndsAt) : plan?.billingCycle === 'lifetime' ? 'Lifetime' : date(sub.currentPeriodEnd)],
             ['Grace ends',date(sub.graceEndsAt)],['Last payment',date(sub.lastPaymentAt)],['Renewal preference',sub.autoRenew ? 'Automatic' : 'Manual']]} /> : <p>No subscription recorded.</p>}
           {sub && billing}
+          {sub && <SubscriptionAddOns school={data} refresh={refresh} />}
           <h3 className="font-bold">Recent subscription changes</h3>
           <Records columns={['When','Operator','Action','Status','Reference or reason']} rows={data.events.map(e =>
             [e._id, date(e.createdAt), e.actor?.name || 'Former operator', e.action, (e.before?.status || 'Unassigned') + ' → ' + e.after.status, e.reason])}
@@ -128,7 +130,7 @@ export default function SchoolProfilePage() {
         {['Users', 'Campuses'].includes(tab) && <CampusManagement key={id + tab} school={data} tab={tab} refresh={refresh} />}
         {tab === 'Billing' && <>
           <Records columns={['Invoice','Plan','Amount','Status','Paid on','Reference']} rows={(sub?.invoices || []).slice().reverse().map(i => [
-            i._id,i.invoiceNumber,i.planName,i.currency + ' ' + i.amount,i.status,date(i.paidAt),i.paymentReference])} empty="No invoices for this school." />
+            i._id,i.invoiceNumber,<div>{i.planName}<AddOnPrices items={i.addOns} /></div>,i.currency + ' ' + i.amount,i.status,date(i.paidAt),i.paymentReference])} empty="No invoices for this school." />
           {sub && billing}
         </>}
         {tab === 'Activity' && <Records columns={['Latest 25 events','Role','Action','Resource','HTTP status']} rows={data.activity.map(a => [
