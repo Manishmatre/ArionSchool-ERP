@@ -2,6 +2,10 @@
 
 Baseline `56eae12` (web 2.0.148). Treat the November module ratings as historical claims. [Master feature register](MASTER_FEATURE_CHECKLIST.md) supersedes those ratings for release decisions. A source inventory cannot establish that every action works.
 
+## Reading the baseline
+
+The findings below describe the initial checkout at 56eae12. The latest changes and remaining gaps are recorded separately in [the development tracker](DEVELOPMENT_TRACKER.md), [test evidence](TESTING_STRATEGY.md) and [known issues](KNOWN_ISSUES.md). Retain this baseline to compare regressions.
+
 ## Evidence
 
 - School portal uses React, Vite, Axios, React Router and auth/branding/socket contexts. Static scan of frontend/src counted 302 JS/JSX files, 168 page files, 334 route declarations, 1,096 button tags, 122 forms, 58 modal/dialog tags and 242 selects. Includes 41 repeated absolute route declarations, including attendance, transfer certificates and exams. Counts are source occurrences, not unique user actions.

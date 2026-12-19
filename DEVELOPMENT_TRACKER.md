@@ -1,5 +1,9 @@
 # ArionSchool ERP Development Tracker
 
+## 19 December 2026 • Classes and sections v2.0.152
+
+85/85 local tests passed. Browser coverage includes year switching, class and section CRUD, reload, search, filtering and pagination. The API rejects full and foreign placements in the tested student routes. Enrollment concurrency and admission conversion remain open. Start with [known issues](KNOWN_ISSUES.md) and [the latest test record](TESTING_STRATEGY.md#classes-and-sections-20152), then the enrollment transaction. Do not repeat the baseline audit.
+
 ## 19 December 2026 • Academic years v2.0.151
 
 85/85 tests passed including owner CRUD in Chrome, tenant boundaries, history protection and concurrent changes. School setup requires an existing campus. See [the verification log](TESTING_STRATEGY.md#academic-years-20151). Next verify classes and sections through enrollment.

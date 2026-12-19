@@ -20,3 +20,7 @@ School creation and lead conversion are transactional. Campus, basic subscriptio
 ## v2.0.151 checkpoint
 
 The owner calendar workflow is covered. Next make class and section lifecycles consistent with school years and enrollment capacity. Then cover admission, enrollment history and promotion.
+
+## v2.0.152 checkpoint
+
+Class and section maintenance now has browser and API evidence. Next prioritize the student creation and admission conversion transactions, concurrent final-seat allocations and enrollment history. The remaining P0 and P1 gates are unchanged.

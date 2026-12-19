@@ -39,3 +39,7 @@ The two tested browser journeys passed. Plan limits, self-service verification, 
 ## Academic calendar v2.0.151
 
 85/85 local tests pass. No additional launch gate met. School-wide workflow and recovery coverage is still incomplete. Score 1/17 (5.9%).
+
+## Classes and sections v2.0.152
+
+85/85 tests passed on a disposable replica set. Section capacity races, the wider admissions lifecycle and cross-role acceptance remain open. No additional launch gate met. Score 1/17 (5.9%).

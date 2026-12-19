@@ -1,3 +1,4 @@
+const { placementError } = require('../services/classDirectory');
 const Student = require('../models/Student');
 const { isSchoolTenantUser } = require('../utils/tenantAccess');
 const { appendSearchConditions } = require('../utils/studentSearchQuery');
@@ -359,6 +360,8 @@ exports.createStudent = async (req, res, next) => {
 
     // Resolve campus code and generate unique student ID and enrollment number
     const targetFranchiseId = isSchoolTenantUser(req.user) ? req.user.franchise : (franchise || req.user.franchise);
+    const issue = await placementError(targetFranchiseId, req.body);
+    if (issue) return res.status(400).json({ success: false, message: issue });
     let campusCode = 'ARN';
     if (targetFranchiseId) {
       const campusObj = await Franchise.findById(targetFranchiseId).select('code');
@@ -764,6 +767,10 @@ exports.updateStudent = async (req, res, next) => {
       ? normalizeObjectId(req.user.franchise)
       : normalizeObjectId(franchise);
     const oldFranchiseId = student.franchise;
+    if (newFranchiseId || ['schoolClass', 'section', 'academicSession', 'house', 'status'].some(key => key in updateData)) {
+      const issue = await placementError(newFranchiseId || oldFranchiseId, updateData, student);
+      if (issue) return res.status(400).json({ success: false, message: issue });
+    }
 
     // Handle school change
     if (newFranchiseId && newFranchiseId.toString() !== oldFranchiseId.toString()) {

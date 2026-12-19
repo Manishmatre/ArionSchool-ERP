@@ -45,6 +45,8 @@ The B.2–B.4 and B.7 results cover only the requests, accounts and socket event
 
 School and trial entries refer to [the onboarding verification log](TESTING_STRATEGY.md#school-onboarding-20150). Permanent deletion, domain ownership and payment acceptance are still open.
 
+Calendar, class and section evidence comes from [academicYearHttp](backend/tests/academicYearHttp.test.js) and [sessionBrowser](backend/tests/sessionBrowser.test.js). These checks leave promotion, concurrent admissions, streams and teacher allocation open.
+
 ## Feature checks
 
 | Module | Feature | Priority | Audit status | Frontend | Backend | Database | Business logic | Permissions | Integration | Unit tests | Integration tests | E2E tests | Security tests | Final status | Evidence |
@@ -109,7 +111,7 @@ School and trial entries refer to [the onboarding verification log](TESTING_STRA
 | 1 School Setup and Configuration | Multiple campuses and branches | P0 | PARTIAL | ? | ? | AcademicSession? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 1.2 |
 | 1 School Setup and Configuration | Academic sessions | P0 | PARTIAL | Setup form | Sessions CRUD | AcademicSession, SchoolCampus | Current year lock | School administrators | Campus pointer | Year boundaries | Pass | School owner CRUD | Scope and concurrency pass | PARTIAL | 1.3 · academicYearHttp, sessionBrowser |
 | 1 School Setup and Configuration | Terms and semesters | P0 | PARTIAL | ? | ? | AcademicSession? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 1.4 |
-| 1 School Setup and Configuration | Classes, sections and streams | P0 | PARTIAL | ? | ? | AcademicSession? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 1.5 |
+| 1 School Setup and Configuration | Classes, sections and streams | P0 | PARTIAL | Academic Setup | Academics API | SchoolClass, Section | Class and section checks | School admin | PARTIAL | NR | Pass | Owner CRUD | Tenant denials pass | PARTIAL | 1.5 |
 | 1 School Setup and Configuration | Subjects and optional subjects | P0 | PARTIAL | ? | ? | AcademicSession? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 1.6 |
 | 1 School Setup and Configuration | School timings | P0 | PARTIAL | ? | ? | AcademicSession? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 1.7 |
 | 1 School Setup and Configuration | Periods and breaks | P0 | PARTIAL | ? | ? | AcademicSession? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 1.8 |
@@ -151,8 +153,8 @@ School and trial entries refer to [the onboarding verification log](TESTING_STRA
 | 3 Student Information System | Bulk import and export | P0 | PARTIAL | ? | ? | Student? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 3.15 |
 | 3 Student Information System | Duplicate detection | P0 | PARTIAL | ? | ? | Student? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 3.16 |
 | 3 Student Information System | Student status lifecycle | P0 | PARTIAL | ? | ? | Student? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 3.17 |
-| 4 Academic Management | Academic year management | P0 | PARTIAL | ? | ? | SchoolClass? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 4.1 |
-| 4 Academic Management | Classes and sections | P0 | PARTIAL | ? | ? | SchoolClass? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 4.2 |
+| 4 Academic Management | Academic year management | P0 | PARTIAL | Academic Setup | Academics API | AcademicSession | Current year transaction | School admin | PARTIAL | NR | Pass | Owner CRUD | Tenant denials pass | PARTIAL | 4.1 |
+| 4 Academic Management | Classes and sections | P0 | PARTIAL | Academic Setup | Academics API | SchoolClass, Section | Class and section checks | School admin | PARTIAL | NR | Pass | Owner CRUD | Tenant denials pass | PARTIAL | 4.2 |
 | 4 Academic Management | Subject allocation | P0 | PARTIAL | ? | ? | SchoolClass? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 4.3 |
 | 4 Academic Management | Teacher allocation | P0 | PARTIAL | ? | ? | SchoolClass? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 4.4 |
 | 4 Academic Management | Curriculum | P0 | PARTIAL | ? | ? | SchoolClass? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 4.5 |
@@ -161,7 +163,7 @@ School and trial entries refer to [the onboarding verification log](TESTING_STRA
 | 4 Academic Management | Learning objectives | P0 | PARTIAL | ? | ? | SchoolClass? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 4.8 |
 | 4 Academic Management | Academic progress | P0 | PARTIAL | ? | ? | SchoolClass? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 4.9 |
 | 4 Academic Management | Promotion and detention | P0 | PARTIAL | ? | ? | SchoolClass? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 4.10 |
-| 4 Academic Management | Class capacity | P0 | PARTIAL | ? | ? | SchoolClass? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 4.11 |
+| 4 Academic Management | Class capacity | P0 | PARTIAL | Academic Setup | Academics API | SchoolClass, Section | Class and section checks | School admin | PARTIAL | NR | Pass | Section edit | Tenant denials pass | PARTIAL | 4.11 |
 | 4 Academic Management | Student transfers | P0 | PARTIAL | ? | ? | SchoolClass? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 4.12 |
 | 4 Academic Management | Academic performance tracking | P0 | PARTIAL | ? | ? | SchoolClass? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 4.13 |
 | 5 Attendance Management | Daily attendance | P0 | PARTIAL | ? | ? | Attendance? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 5.1 |

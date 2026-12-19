@@ -1,3 +1,4 @@
+const { changeDirectory } = require('../services/classDirectory');
 const { changeSession } = require('../services/academicSessions');
 const AcademicSession = require('../models/AcademicSession');
 const SchoolClass = require('../models/SchoolClass');
@@ -103,15 +104,19 @@ exports.getSchoolClasses = async (req, res, next) => {
 
     // Attach sections count and list to each class
     const classIds = classes.map((c) => c._id);
-    const sections = await Section.find({ schoolClass: { $in: classIds }, isActive: true })
+    const sections = await Section.find({ ...query, schoolClass: { $in: classIds }, isActive: true })
       .populate('classTeacher', 'personalInfo.firstName personalInfo.lastName')
       .sort({ name: 1 });
 
-    const classesWithSections = classes.map((cls) => {
-      const clsObj = cls.toObject();
-      clsObj.sections = sections.filter((s) => s.schoolClass.toString() === cls._id.toString());
-      return clsObj;
-    });
+    const byClass = new Map();
+    for (const section of sections) {
+      const key = String(section.schoolClass);
+      if (!byClass.has(key)) byClass.set(key, []);
+      byClass.get(key).push(section);
+    }
+    const classesWithSections = classes.map(cls => ({
+      ...cls.toObject(), sections: (byClass.get(cls.id) || []).filter(item => String(item.franchise) === String(cls.franchise))
+    }));
 
     res.status(200).json({
       success: true,
@@ -123,122 +128,28 @@ exports.getSchoolClasses = async (req, res, next) => {
   }
 };
 
-exports.createSchoolClass = async (req, res, next) => {
+const directoryAction = type => async (req, res, next) => {
   try {
-    const franchiseId = await ensureCampusId(req);
-    if (!franchiseId) {
-      return res.status(400).json({ success: false, message: 'Select an existing school first' });
+    const franchise = getFranchiseId(req);
+    if (!franchise && req.user.role !== 'super_admin') {
+      return res.status(403).json({ success: false, message: 'School assignment required' });
     }
-
-    const { name, code, order, academicSession, classTeacher, description } = req.body;
-    if (academicSession && !(await AcademicSession.exists({ _id: academicSession, franchise: franchiseId }))) {
-      return res.status(400).json({ success: false, message: 'Selected academic session is not available in this school' });
-    }
-    if (classTeacher && !(await Staff.exists({ _id: classTeacher, franchise: franchiseId }))) {
-      return res.status(400).json({ success: false, message: 'Selected class teacher is not available in this school' });
-    }
-
-    const newClass = await SchoolClass.create({
-      name,
-      code: (code || name.replace(/[^A-Za-z0-9]/g, '-')).toUpperCase(),
-      order: order !== undefined ? Number(order) : 0,
-      franchise: franchiseId,
-      academicSession,
-      classTeacher,
-      description
+    const data = await changeDirectory({
+      type, method: req.method, franchise, id: req.params.id, body: req.body || {}
     });
-
-    // Auto-create default Section 'A' for convenience
-    await Section.create({
-      name: 'A',
-      schoolClass: newClass._id,
-      franchise: franchiseId,
-      capacity: 40
-    });
-
-    const populatedClass = await SchoolClass.findById(newClass._id)
-      .populate('academicSession', 'sessionName')
-      .populate('classTeacher', 'personalInfo.firstName personalInfo.lastName');
-
-    res.status(201).json({
-      success: true,
-      message: 'Class created successfully with default Section A',
-      data: populatedClass
-    });
+    res.status(req.method === 'POST' ? 201 : 200).json({ success: true, data });
   } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
+    if (error.code === 11000) return res.status(409).json({ success: false, message: 'This name is already in use.' });
+    if (error.name === 'CastError' || error.name === 'ValidationError') {
+      return res.status(400).json({ success: false, message: 'Check the class, teacher and section details.' });
+    }
+    if (error.code === 20) return res.status(503).json({ success: false, message: 'Academic updates require MongoDB transactions.' });
     next(error);
   }
 };
 
-exports.updateSchoolClass = async (req, res, next) => {
-  try {
-    const existingClass = await SchoolClass.findOne({ _id: req.params.id, ...tenantScope(req.user) });
-    if (!existingClass) {
-      return res.status(404).json({ success: false, message: 'Class not found' });
-    }
-
-    if (req.user?.role !== 'super_admin') {
-      const userFid = req.user?.franchise?._id ? req.user.franchise._id.toString() : req.user?.franchise?.toString();
-      if (existingClass.franchise?.toString() !== userFid) {
-        return res.status(403).json({ success: false, message: 'Not authorized to modify this class' });
-      }
-    }
-
-    const updates = scopedUpdate(req, req.body);
-    if (updates.academicSession && !(await AcademicSession.exists({ _id: updates.academicSession, franchise: existingClass.franchise }))) {
-      return res.status(400).json({ success: false, message: 'Selected academic session is not available in this school' });
-    }
-    if (updates.classTeacher && !(await Staff.exists({ _id: updates.classTeacher, franchise: existingClass.franchise }))) {
-      return res.status(400).json({ success: false, message: 'Selected class teacher is not available in this school' });
-    }
-
-    const updatedClass = await SchoolClass.findByIdAndUpdate(req.params.id, updates, {
-      new: true,
-      runValidators: true
-    });
-    res.status(200).json({
-      success: true,
-      message: 'Class updated successfully',
-      data: updatedClass
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-exports.deleteSchoolClass = async (req, res, next) => {
-  try {
-    const schoolClass = await SchoolClass.findOne({ _id: req.params.id, ...tenantScope(req.user) });
-    if (!schoolClass) {
-      return res.status(404).json({ success: false, message: 'Class not found' });
-    }
-
-    if (req.user?.role !== 'super_admin') {
-      const userFid = req.user?.franchise?._id ? req.user.franchise._id.toString() : req.user?.franchise?.toString();
-      if (schoolClass.franchise?.toString() !== userFid) {
-        return res.status(403).json({ success: false, message: 'Not authorized to delete this class' });
-      }
-    }
-
-    const studentCount = await Student.countDocuments({ schoolClass: schoolClass._id });
-    if (studentCount > 0) {
-      return res.status(400).json({
-        success: false,
-        message: `Cannot delete class: ${studentCount} students are currently assigned to it`
-      });
-    }
-
-    await Section.deleteMany({ schoolClass: schoolClass._id });
-    await schoolClass.deleteOne();
-
-    res.status(200).json({
-      success: true,
-      message: 'Class and associated sections removed successfully'
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+exports.createSchoolClass = exports.updateSchoolClass = exports.deleteSchoolClass = directoryAction('class');
 
 // ==========================================
 // 3. SECTIONS
@@ -268,96 +179,7 @@ exports.getSections = async (req, res, next) => {
   }
 };
 
-exports.createSection = async (req, res, next) => {
-  try {
-    const franchiseId = await ensureCampusId(req);
-    const { name, schoolClass, capacity, roomNumber, classTeacher } = req.body;
-
-    const classQuery = { _id: schoolClass, ...tenantScope(req.user) };
-    if (franchiseId) classQuery.franchise = franchiseId;
-    const linkedClass = await SchoolClass.findOne(classQuery);
-    if (!linkedClass) return res.status(400).json({ success: false, message: 'Selected class is not available in this school' });
-    if (classTeacher) {
-      const teacher = await Staff.findOne({ _id: classTeacher, ...tenantScope(req.user) });
-      if (!teacher) return res.status(400).json({ success: false, message: 'Selected class teacher is not available in this school' });
-    }
-
-    const section = await Section.create({
-      name: name.toUpperCase().trim(),
-      schoolClass,
-      franchise: franchiseId,
-      capacity: capacity || 40,
-      roomNumber,
-      classTeacher
-    });
-
-    const populatedSection = await Section.findById(section._id)
-      .populate('schoolClass', 'name code')
-      .populate('classTeacher', 'personalInfo.firstName personalInfo.lastName');
-
-    res.status(201).json({
-      success: true,
-      message: 'Section created successfully',
-      data: populatedSection
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-exports.updateSection = async (req, res, next) => {
-  try {
-    const current = await Section.findOne({ _id: req.params.id, ...tenantScope(req.user) });
-    if (!current) return res.status(404).json({ success: false, message: 'Section not found' });
-    const updates = scopedUpdate(req, req.body);
-    if (updates.schoolClass) {
-      const linkedClass = await SchoolClass.findOne({ _id: updates.schoolClass, franchise: current.franchise });
-      if (!linkedClass) return res.status(400).json({ success: false, message: 'Selected class is not available in this school' });
-    }
-    if (updates.classTeacher) {
-      const teacher = await Staff.findOne({ _id: updates.classTeacher, franchise: current.franchise });
-      if (!teacher) return res.status(400).json({ success: false, message: 'Selected class teacher is not available in this school' });
-    }
-    const section = await Section.findByIdAndUpdate(req.params.id, updates, {
-      new: true,
-      runValidators: true
-    }).populate('schoolClass', 'name code');
-
-    if (!section) {
-      return res.status(404).json({ success: false, message: 'Section not found' });
-    }
-
-    res.status(200).json({
-      success: true,
-      message: 'Section updated successfully',
-      data: section
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-exports.deleteSection = async (req, res, next) => {
-  try {
-    const section = await Section.findOne({ _id: req.params.id, ...tenantScope(req.user) });
-    if (!section) {
-      return res.status(404).json({ success: false, message: 'Section not found' });
-    }
-
-    const studentCount = await Student.countDocuments({ section: section._id });
-    if (studentCount > 0) {
-      return res.status(400).json({
-        success: false,
-        message: `Cannot delete section: ${studentCount} students are assigned to it`
-      });
-    }
-
-    await section.deleteOne();
-    res.status(200).json({ success: true, message: 'Section removed successfully' });
-  } catch (error) {
-    next(error);
-  }
-};
+exports.createSection = exports.updateSection = exports.deleteSection = directoryAction('section');
 
 // ==========================================
 // 4. SUBJECTS

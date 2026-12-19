@@ -19,3 +19,7 @@ Before rollout, reconcile legacy subscriptions, custom-domain duplicates, duplic
 ## v2.0.151 academic calendar
 
 SchoolCampus.academicRevision is a private number incremented in the same transaction as a session change. The first increment creates the field on existing schools. The per-school write orders concurrent changes to AcademicSession.isCurrent and SchoolCampus.academicSession. No existing calendar was rewritten. Review existing overlaps and duplicate current flags before rollout. Student enrollments and promotions are separate from selecting a current year.
+
+## v2.0.152 classes and sections
+
+SchoolClass and Section changes take the campus academicRevision lock. Class creation and creation of its default section commit together. Deletion checks existing references, including pupil history, worksheets, finance, timetable, examination and promotion data. An unused class and its sections are deleted in one transaction. The checks on student placement outside that transaction can race another admission. A unified enrollment transaction remains required.

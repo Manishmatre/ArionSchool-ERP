@@ -28,3 +28,7 @@ A suspended, inactive or pending campus receives 403 for protected operations. E
 ## v2.0.151 academic calendar
 
 GET, POST, PUT and DELETE under /api/academics/sessions use the existing school. Platform staff select an existing campus for creation. GET /api/campuses?fields=directory returns ID, name, code and status. Supply sessionName, startDate and endDate as calendar dates (YYYY-MM-DD) and a Boolean isCurrent. PUT accepts partial changes. Conflicts including overlaps, protected deletions and duplicate names return 409. Invalid dates return 400. The first year is automatically current. Changing the current year never moves students.
+
+## v2.0.152 academic directory
+
+Class and section mutations under /api/academics and /api/academic validate school, teacher, year, class and section associations. Creation assigns the current year by default when available. Capacity must be positive and integral. A reduction below the active roster is rejected. An in-use class or section returns 409. Student creation and updates reject invalid school placements. The class listing groups sections by ID in one pass. Year filtering, text search and paging operate on the loaded school directory in the ERP.

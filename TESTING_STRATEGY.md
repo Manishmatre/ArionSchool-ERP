@@ -60,3 +60,9 @@ Fixed a missing committed response, an early branding request during suspension 
 ## Academic years 2.0.151
 
 85/85 tests passed in 52.3 seconds, no skips. ERP production build passed. The owner Chrome journey now creates two academic years, edits the second, switches the current year, reloads, verifies the campus pointer in MongoDB, deletes an unused year and verifies the remaining count. Both browser error lists were empty. academicYearHttp covers teacher permissions, cross-school attempts, explicit school selection, invalid dates, duplicate and overlapping years, failed edits, class references and simultaneous current-year changes. Remaining checks include large legacy calendars and the platform campus picker.
+
+## Classes and sections 2.0.152
+
+The final local suite passed 85/85 tests in 60.0 seconds with no skips. Additional assertions extended the academic and browser tests. The owner created a class and its automatically linked first section, edited the class, added and edited another section, reloaded, filtered by year, searched by class code, removed the unused section and class, and paged through ten isolated fixture records. The suite checked the underlying documents and both Chrome journeys recorded no browser errors. The API cases cover inactive or unrelated data, duplicate names and codes, foreign class and section mutations, invalid capacity, deletion with enrolled students and a full section refusing student creation without leaving a login. ERP build passed with the existing chunk-size and browser metadata warnings. No load target was measured.
+
+Mobile checks are independent. Running ESLint at the mobile root, including Node build scripts, reported 91 errors and 47 warnings in 32 files. Six of those errors are Node globals outside Expo source. The focused auth files passed. No native acceptance is implied by the successful Android JS bundle.

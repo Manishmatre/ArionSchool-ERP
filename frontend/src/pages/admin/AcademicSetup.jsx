@@ -98,6 +98,18 @@ const AcademicWorkspace = ({ defaultTab, campusId }) => {
 
   // Form states
   const [sessionForm, setSessionForm] = useState({ sessionName: '', startDate: '', endDate: '', isCurrent: false });
+  const [editingClass, setEditingClass] = useState(null);
+  const [editingSection, setEditingSection] = useState(null);
+  const [savingDirectory, setSavingDirectory] = useState(false);
+  const [classFilter, setClassFilter] = useState('');
+  const [yearFilter, setYearFilter] = useState('');
+  const [classPage, setClassPage] = useState(1);
+  const filteredClasses = classes.filter(item => (!yearFilter || item.academicSession?._id === yearFilter) &&
+    [item.name, item.code, ...(item.sections || []).map(section => section.name)]
+      .some(value => value?.toLowerCase().includes(classFilter.trim().toLowerCase())));
+  const pages = Math.max(1, Math.ceil(filteredClasses.length / 9));
+  const page = Math.min(classPage, pages);
+
   const [classForm, setClassForm] = useState({ name: '', code: '', order: 1 });
   const [sectionForm, setSectionForm] = useState({ name: '', capacity: 40, roomNumber: '' });
   const [subjectForm, setSubjectForm] = useState({ name: '', code: '', subjectType: 'theory', maxMarks: 100, passMarks: 33 });
@@ -193,14 +205,21 @@ const AcademicWorkspace = ({ defaultTab, campusId }) => {
   // Handlers for School Class
   const handleCreateClass = async (e) => {
     e.preventDefault();
+    if (savingDirectory) return;
+    setSavingDirectory(true);
     try {
-      await academicApi.createClass({ ...classForm, ...scope });
-      toast.success('Class created with default Section A');
+      if (editingClass) await academicApi.updateClass(editingClass._id, { ...classForm, ...scope });
+      else await academicApi.createClass({ ...classForm, ...scope });
+      toast.success(editingClass ? 'Class updated' : 'Class created with default Section A');
+      setClassFilter('');
+      setYearFilter('');
       setShowClassModal(false);
       setClassForm({ name: '', code: '', order: classes.length + 1 });
       loadAllAcademicData();
     } catch (err) {
-      toast.error(err?.response?.data?.message || 'Failed to create class');
+      toast.error(err?.response?.data?.message || 'Could not save class');
+    } finally {
+      setSavingDirectory(false);
     }
   };
 
@@ -218,18 +237,20 @@ const AcademicWorkspace = ({ defaultTab, campusId }) => {
   // Handlers for Section
   const handleCreateSection = async (e) => {
     e.preventDefault();
-    if (!selectedClassForSection) return;
+    if (!selectedClassForSection || savingDirectory) return;
+    setSavingDirectory(true);
     try {
-      await academicApi.createSection({
-        ...sectionForm, ...scope,
-        schoolClass: selectedClassForSection._id
-      });
-      toast.success('Section added');
+      const data = { ...sectionForm, ...scope, schoolClass: selectedClassForSection._id };
+      if (editingSection) await academicApi.updateSection(editingSection._id, data);
+      else await academicApi.createSection(data);
+      toast.success(editingSection ? 'Section updated' : 'Section added');
       setShowSectionModal(false);
       setSectionForm({ name: '', capacity: 40, roomNumber: '' });
       loadAllAcademicData();
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Failed to add section');
+    } finally {
+      setSavingDirectory(false);
     }
   };
 
@@ -342,7 +363,9 @@ const AcademicWorkspace = ({ defaultTab, campusId }) => {
               <Button
                 variant="primary"
                 onClick={() => {
-                  setClassForm({ name: '', code: '', order: classes.length + 1 });
+                  setEditingClass(null);
+                  setClassForm({ name: '', code: '', order: classes.length + 1,
+                    academicSession: sessions.find(item => item.isCurrent)?._id || '' });
                   setShowClassModal(true);
                 }}
               >
@@ -350,7 +373,19 @@ const AcademicWorkspace = ({ defaultTab, campusId }) => {
               </Button>
             </div>
 
-            {classes.length === 0 ? (
+            {classes.length > 0 && (
+              <div className="flex flex-wrap items-center gap-3">
+                <input type="search" aria-label="Search classes" placeholder="Search class, code or section"
+                  className="min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm" value={classFilter}
+                  onChange={event => { setClassFilter(event.target.value); setClassPage(1); }} />
+                <select aria-label="Filter by academic year" className="rounded-lg border px-3 py-2 text-sm" value={yearFilter}
+                  onChange={event => { setYearFilter(event.target.value); setClassPage(1); }}>
+                  <option value="">All academic years</option>
+                  {sessions.map(item => <option key={item._id} value={item._id}>{item.sessionName}</option>)}
+                </select>
+              </div>
+            )}
+            {loading ? <p role="status">Loading classes…</p> : classes.length === 0 ? (
               <div className="bg-white p-12 text-center rounded-xl border border-gray-100 shadow-sm">
                 <FiLayers className="w-12 h-12 text-gray-300 mx-auto mb-3" />
                 <h4 className="text-base font-semibold text-gray-700">No classes configured yet</h4>
@@ -363,7 +398,8 @@ const AcademicWorkspace = ({ defaultTab, campusId }) => {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {classes.map((cls) => (
+                {!filteredClasses.length && <p>No classes match your filters.</p>}
+                {filteredClasses.slice((page - 1) * 9, page * 9).map((cls) => (
                   <div key={cls._id} className="bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow transition-shadow p-5">
                     <div className="flex justify-between items-start pb-3 border-b border-gray-100">
                       <div>
@@ -371,7 +407,13 @@ const AcademicWorkspace = ({ defaultTab, campusId }) => {
                           {cls.code || `GRADE ${cls.order}`}
                         </span>
                         <h4 className="text-lg font-bold text-gray-800 mt-1">{cls.name}</h4>
+                        {cls.academicSession && <p className="text-xs text-gray-500">{cls.academicSession.sessionName}</p>}
                       </div>
+                      <IconButton icon={FiEdit2} title="Edit Class" onClick={() => {
+                        setEditingClass(cls);
+                        setClassForm({ name: cls.name, code: cls.code, order: cls.order, academicSession: cls.academicSession?._id || '' });
+                        setShowClassModal(true);
+                      }} />
                       <IconButton
                         icon={FiTrash2}
                         onClick={() => handleDeleteClass(cls._id)}
@@ -386,6 +428,7 @@ const AcademicWorkspace = ({ defaultTab, campusId }) => {
                         <span className="text-xs font-semibold uppercase text-gray-400 tracking-wider">Sections</span>
                         <button
                           onClick={() => {
+                            setEditingSection(null);
                             setSelectedClassForSection(cls);
                             setSectionForm({ name: '', capacity: 40, roomNumber: '' });
                             setShowSectionModal(true);
@@ -405,7 +448,15 @@ const AcademicWorkspace = ({ defaultTab, campusId }) => {
                               key={sec._id}
                               className="group flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-gray-50 border border-gray-200 text-xs font-medium text-gray-700 hover:border-primary-400 transition-colors"
                             >
-                              <span>Sec {sec.name}</span>
+                              <button type="button" title="Edit Section" className="flex items-center gap-1 text-primary-700"
+                                onClick={() => {
+                                  setEditingSection(sec);
+                                  setSectionForm({ name: sec.name, capacity: sec.capacity, roomNumber: sec.roomNumber || '' });
+                                  setSelectedClassForSection(cls);
+                                  setShowSectionModal(true);
+                                }}>
+                                Sec {sec.name} <FiEdit2 className="h-3 w-3" />
+                              </button>
                               <span className="text-gray-400 font-normal">({sec.capacity || 40})</span>
                               <button
                                 onClick={() => handleDeleteSection(sec._id)}
@@ -422,6 +473,13 @@ const AcademicWorkspace = ({ defaultTab, campusId }) => {
                   </div>
                 ))}
               </div>
+            )}
+            {pages > 1 && (
+              <nav aria-label="Class pages" className="flex items-center justify-end gap-4 text-sm">
+                <Button variant="outline" disabled={page <= 1} onClick={() => setClassPage(page - 1)}>Previous</Button>
+                <span>Page {page} of {pages}</span>
+                <Button variant="outline" disabled={page >= pages} onClick={() => setClassPage(page + 1)}>Next</Button>
+              </nav>
             )}
           </div>
         )}
@@ -624,15 +682,23 @@ const AcademicWorkspace = ({ defaultTab, campusId }) => {
         {showClassModal && (
           <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
             <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl">
-              <h3 className="text-lg font-bold text-gray-800 mb-4">Add School Class</h3>
+              <h3 className="text-lg font-bold text-gray-800 mb-4">{editingClass ? 'Edit School Class' : 'Add School Class'}</h3>
               <form onSubmit={handleCreateClass} className="space-y-4">
+                <label className="block text-sm font-medium text-slate-700">
+                  Academic year
+                  <select className="mt-1 w-full rounded-lg border px-3 py-2" value={classForm.academicSession || ''}
+                    onChange={e => setClassForm({ ...classForm, academicSession: e.target.value })}>
+                    <option value="">Use current year if available</option>
+                    {sessions.map(item => <option key={item._id} value={item._id}>{item.sessionName}</option>)}
+                  </select>
+                </label>
                 <div>
                   <label className="block text-xs font-semibold text-gray-600 uppercase mb-1">Class Name</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g. Class 10, Nursery, LKG"
-                    value={classForm.name}
+                    name="classForm-name" value={classForm.name}
                     onChange={(e) => setClassForm({ ...classForm, name: e.target.value })}
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500"
                   />
@@ -642,7 +708,7 @@ const AcademicWorkspace = ({ defaultTab, campusId }) => {
                   <input
                     type="text"
                     placeholder="e.g. CLS-10"
-                    value={classForm.code}
+                    name="classForm-code" value={classForm.code}
                     onChange={(e) => setClassForm({ ...classForm, code: e.target.value })}
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 uppercase"
                   />
@@ -651,7 +717,8 @@ const AcademicWorkspace = ({ defaultTab, campusId }) => {
                   <label className="block text-xs font-semibold text-gray-600 uppercase mb-1">Display Order</label>
                   <input
                     type="number"
-                    value={classForm.order}
+                    required min="0" step="1"
+                    name="classForm-order" value={classForm.order}
                     onChange={(e) => setClassForm({ ...classForm, order: e.target.value })}
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500"
                   />
@@ -660,8 +727,8 @@ const AcademicWorkspace = ({ defaultTab, campusId }) => {
                   <Button variant="outline" type="button" onClick={() => setShowClassModal(false)}>
                     Cancel
                   </Button>
-                  <Button variant="primary" type="submit">
-                    Create Class
+                  <Button variant="primary" type="submit" disabled={savingDirectory}>
+                    {editingClass ? 'Save Class' : 'Create Class'}
                   </Button>
                 </div>
               </form>
@@ -674,7 +741,7 @@ const AcademicWorkspace = ({ defaultTab, campusId }) => {
           <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
             <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl">
               <h3 className="text-lg font-bold text-gray-800 mb-1">
-                Add Section to {selectedClassForSection?.name}
+                {editingSection ? 'Edit Section in' : 'Add Section to'} {selectedClassForSection?.name}
               </h3>
               <p className="text-xs text-gray-500 mb-4">Create section partition (e.g. A, B, C)</p>
               <form onSubmit={handleCreateSection} className="space-y-4">
@@ -684,7 +751,7 @@ const AcademicWorkspace = ({ defaultTab, campusId }) => {
                     type="text"
                     required
                     placeholder="e.g. A, B, C"
-                    value={sectionForm.name}
+                    name="sectionForm-name" value={sectionForm.name}
                     onChange={(e) => setSectionForm({ ...sectionForm, name: e.target.value })}
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 uppercase"
                   />
@@ -693,7 +760,8 @@ const AcademicWorkspace = ({ defaultTab, campusId }) => {
                   <label className="block text-xs font-semibold text-gray-600 uppercase mb-1">Capacity</label>
                   <input
                     type="number"
-                    value={sectionForm.capacity}
+                    required min="1" step="1"
+                    name="sectionForm-capacity" value={sectionForm.capacity}
                     onChange={(e) => setSectionForm({ ...sectionForm, capacity: Number(e.target.value) })}
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500"
                   />
@@ -703,7 +771,7 @@ const AcademicWorkspace = ({ defaultTab, campusId }) => {
                   <input
                     type="text"
                     placeholder="e.g. Room 102"
-                    value={sectionForm.roomNumber}
+                    name="sectionForm-roomNumber" value={sectionForm.roomNumber}
                     onChange={(e) => setSectionForm({ ...sectionForm, roomNumber: e.target.value })}
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500"
                   />
@@ -712,8 +780,8 @@ const AcademicWorkspace = ({ defaultTab, campusId }) => {
                   <Button variant="outline" type="button" onClick={() => setShowSectionModal(false)}>
                     Cancel
                   </Button>
-                  <Button variant="primary" type="submit">
-                    Add Section
+                  <Button variant="primary" type="submit" disabled={savingDirectory}>
+                    {editingSection ? 'Save Section' : 'Add Section'}
                   </Button>
                 </div>
               </form>
