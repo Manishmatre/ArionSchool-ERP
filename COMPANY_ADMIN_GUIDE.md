@@ -32,3 +32,19 @@ Use **Internal note** for staff-only discussions. The message and its attachment
 ## Health and recovery
 
 The health page shows the current API process, a measured database ping and MongoDB storage. A failed or unavailable check needs operator investigation. See [recovery procedures](DATABASE_RECOVERY.md) for the separate encrypted backup worker and restore checks. Production alerts, off-site replication and external-provider testing remain pending.
+
+## Review school details and access
+
+1. Open **Schools & Tenants**. Search by code or name and click the school name. Check the board, affiliation, registered address, owner contact and primary administrator against your source records.
+2. Enter the basis of your review without adding identity documents or secrets. Choose **Verify school**. Use **Withdraw verification** with a reason to reverse your decision. When registration details change, review the new details before verifying again. Review is an internal operator decision, independent of domain checks and school activation.
+3. **Subscription** and **Billing** link to the school's records. **Usage** measures active staff and students, account counts and BSON bytes from three collections. This measure excludes file uploads and external storage. **Campuses** shows the single registered campus and academic sessions.
+4. **Users** opens the leadership directory for this school. The primary administrator must stay assigned and active. **Activity** and **Support** show the latest 25 events and tickets. Click a ticket to open the conversation. **Integrations** shows recorded domain and branding configuration.
+5. **Settings** changes only the selected school. The sliders shortcut in the directory opens the same settings. A disabled checkbox marked **Excluded by plan** requires a plan change.
+
+## Manage a plan
+
+Use **Subscription Plans** and select **Create Pricing Plan** or the edit icon. Set the cycle, price in INR, capacities, trial days and included modules. A zero student or staff limit means unlimited. Feature descriptions are display text. The checkboxes control access. A plan change affects each assigned school on its next API request. Clearing all modules blocks all twelve optional module groups. A more permissive plan preserves previous school-level exclusions.
+
+Clear **Active & Available** to archive, then save. Restore with the same setting. Existing assignments keep access under their contract. Create a separate plan for a new billing cycle when schools are already subscribed. To lower a capacity below current use, first address the affected school's active records.
+
+An administrator adding school staff enters or generates an initial password and shares it through a private channel. Save it before submitting the form. A configured SMTP welcome message contains the sign-in link only. Staff creation and reactivation reserve capacity before enabling the login. A rejected hire leaves no partial account.

@@ -39,6 +39,7 @@ export const platformApi = {
   // Schools CRUD & Lifecycle
   getSchools: (params) => api.get('/platform-admin/schools', { params }),
   getSchoolById: (id) => api.get(`/platform-admin/schools/${id}`),
+  reviewSchool: (id, data) => api.patch('/platform-admin/schools/' + id + '/verification', data),
   provisionSchool: (data) => api.post('/platform-admin/schools', data),
   updateSchool: (id, data) => api.put(`/platform-admin/schools/${id}`, data),
   updateSchoolStatus: (id, data) => api.patch(`/platform-admin/schools/${id}/status`, data),

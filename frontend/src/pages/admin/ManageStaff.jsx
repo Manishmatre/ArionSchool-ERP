@@ -1,3 +1,4 @@
+import { useAuth } from '../../context/AuthContext';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -14,6 +15,7 @@ import {
 
 const ManageStaff = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [staff, setStaff] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -61,8 +63,7 @@ const ManageStaff = () => {
       toast.success(`Staff ${newStatus === 'active' ? 'activated' : 'deactivated'} successfully`);
       fetchStaff();
     } catch (error) {
-      toast.error('Failed to update staff status');
-      console.error(error);
+      toast.error(error.response?.data?.message || 'Failed to update staff status');
     }
   };
 
@@ -192,7 +193,7 @@ const ManageStaff = () => {
                         </Button>
                         <IconButton icon={FiEye} variant="primary" title="View Details" onClick={() => navigate(`/admin/staff/${member._id}`)} />
                         <IconButton icon={FiEdit2} variant="success" title="Edit" onClick={() => navigate(`/admin/staff/${member._id}/edit`)} />
-                        <IconButton icon={FiTrash2} variant="danger" title="Delete" onClick={() => handleDelete(member._id)} />
+                        {user?.role === 'super_admin' && <IconButton icon={FiTrash2} variant="danger" title="Delete" onClick={() => handleDelete(member._id)} />}
                       </div>
                     </TableCell>
                   </TableRow>

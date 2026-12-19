@@ -35,27 +35,34 @@ const subscriptionPlanSchema = new mongoose.Schema({
     default: 'INR'
   },
   maxStudents: {
+    min: 0, validate: Number.isSafeInteger,
     type: Number,
     required: [true, 'Please specify student capacity limit (0 for unlimited)'],
     default: 500
   },
   maxCampuses: {
+    min: 1, validate: Number.isSafeInteger,
     type: Number,
     default: 1
   },
   maxStaff: {
+    min: 0, validate: Number.isSafeInteger,
     type: Number,
     default: 50
   },
   storageLimitGb: {
+    min: 1, validate: Number.isSafeInteger,
     type: Number,
     default: 10
   },
+  // Absent means preserve the module settings of pre-entitlement customers.
+  allowedModules: { type: [String], default: undefined },
   features: [{
     type: String,
     trim: true
   }],
   trialDays: {
+    min: 0, validate: Number.isSafeInteger,
     type: Number,
     default: 14
   },

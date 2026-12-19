@@ -1,3 +1,4 @@
+import { Link, useSearchParams } from 'react-router-dom';
 import { can, useAuth } from '../context/AuthContext';
 import React, { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
@@ -9,8 +10,12 @@ export default function BillingPage() {
   const { user } = useAuth();
   const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState('subscriptions');
-  const [subs, setSubs] = useState([]);
-  const [invoices, setInvoices] = useState([]);
+  const [query] = useSearchParams();
+  const school = query.get('school');
+  const [records, setSubs] = useState([]);
+  const [ledger, setInvoices] = useState([]);
+  const subs = school ? records.filter(s => s.school?._id === school) : records;
+  const invoices = school ? ledger.filter(i => i.schoolId === school) : ledger;
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -99,6 +104,7 @@ export default function BillingPage() {
       title="SaaS Billing, Subscriptions & Invoices"
       subtitle="Track school licenses, student quota utilization, renewals, and Razorpay/manual invoices"
     >
+      {school && <div className="mb-4 flex flex-wrap items-center gap-3 text-sm"><Link className="btn-secondary" to={'/schools/' + school}>{subs[0]?.school?.name || 'School profile'}</Link><Link className="text-brand-700 underline" to="/billing">Show all schools</Link></div>}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div className="inline-flex bg-white border border-slate-200 p-1 rounded-xl">
           <button
@@ -108,7 +114,7 @@ export default function BillingPage() {
             }`}
           >
             <FiCreditCard className="w-3.5 h-3.5" />
-            <span>Active Subscriptions ({subs.length})</span>
+            <span>Subscriptions ({subs.length})</span>
           </button>
           <button
             onClick={() => setTab('invoices')}

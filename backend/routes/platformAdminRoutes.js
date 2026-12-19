@@ -90,6 +90,7 @@ router.route('/schools/:id')
   .put(updateSchool)
   .delete(deleteSchool);
 
+router.patch('/schools/:id/verification', require('../services/companyProfile').verify);
 router.patch('/schools/:id/status', updateSchoolStatus);
 router.patch('/schools/:id/features', updateSchoolFeatures);
 router.post('/schools/:id/reset-password', resetSchoolAdminPassword);

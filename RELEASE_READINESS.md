@@ -60,3 +60,7 @@ Local profile editing, withdrawal, reinstatement, login revocation and fee prese
 ## Company operations v2.0.156
 
 89/89 tests and two web builds pass. Company onboarding, granular access, settlement and support coverage improved. Commercial launch stays on hold. Production gateways, retention, scalability, the complete role matrix and the other ecosystem phases still need verification. The prior 18-gate score remains 2/18.
+
+## Tenant controls v2.0.157
+
+Company profile, review and quota tests passed locally. This adds regression coverage without closing another product-wide gate. Separate branch support, external storage, production email, financial reconciliation, provider checks and device evidence remain open. [See evidence](TESTING_STRATEGY.md#company-portal-20157).

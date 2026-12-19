@@ -1,7 +1,11 @@
 const Staff = require('../models/Staff');
 const { isSchoolTenantUser, getSchoolTenantId } = require('../utils/tenantAccess');
 const User = require('../models/User');
-const Franchise = require('../models/SchoolCampus');
+const mongoose = require('mongoose');
+const { lockCampus, reject } = require('../services/schoolEnrollment');
+const Subscription = require('../models/SchoolSubscription');
+const { wrap } = require('../services/companyAccess');
+const { randomBytes } = require('node:crypto');
 
 const staffScope = (user) => isSchoolTenantUser(user)
   ? { franchise: getSchoolTenantId(user) || '__missing_school__' }
@@ -9,7 +13,7 @@ const staffScope = (user) => isSchoolTenantUser(user)
 
 const roleForStaff = (department, designation) => {
   const value = `${department || ''} ${designation || ''}`.toLowerCase();
-  if (/teach|faculty|instruct|academic/.test(value)) return 'teacher';
+  if (/teach|faculty|instruct|academic|trainer/.test(value)) return 'teacher';
   if (/account|finance|payroll/.test(value)) return 'accountant';
   if (/admission|admissions|counsel/.test(value)) return 'admission_officer';
   if (/human resource|\bhr\b|management|admin/.test(value)) return 'hr_manager';
@@ -18,76 +22,22 @@ const roleForStaff = (department, designation) => {
   return 'security_staff';
 };
 
-// Helper to ensure administrators (super_admin & franchise_admin) have default Staff profiles
-// so they can act as trainers, instructors, and teachers for small institutes
-const ensureAdminStaffProfile = async (user, targetFranchiseId) => {
-  if (!user || !['super_admin', 'franchise_admin'].includes(user.role)) return null;
-
-  try {
-    let staff = await Staff.findOne({ user: user._id });
-    if (staff) return staff;
-
-    // Resolve target school
-    let franchise = targetFranchiseId || user.franchise;
-    if (!franchise) {
-      const f = await Franchise.findOne({ isMainBranch: true }) || await Franchise.findOne({});
-      franchise = f?._id;
-    }
-    if (!franchise) return null;
-
-    const names = (user.name || 'Admin Owner').trim().split(' ');
-    const firstName = names[0] || 'Admin';
-    const lastName = names.slice(1).join(' ') || '(Lead Trainer)';
-    const staffId = `ADM-${String(user._id).slice(-4).toUpperCase()}`;
-
-    // Verify staffId uniqueness
-    const existingStaffId = await Staff.findOne({ staffId });
-    const finalStaffId = existingStaffId ? `ADM-${Date.now().toString().slice(-6)}` : staffId;
-
-    staff = await Staff.create({
-      user: user._id,
-      staffId: finalStaffId,
-      franchise: franchise,
-      personalInfo: {
-        firstName: firstName,
-        lastName: `${lastName} [Admin]`,
-        dateOfBirth: new Date(1990, 0, 1),
-        gender: 'male'
-      },
-      contactInfo: {
-        email: user.email,
-        mobile: user.mobile || '9876543210',
-        address: {
-          street: 'Main Campus / Admin Office',
-          city: 'Center',
-          state: 'State',
-          pincode: '110001',
-          country: 'India'
-        }
-      },
-      employmentDetails: {
-        designation: 'teacher',
-        department: 'Academic & Administration',
-        employeeType: 'full-time',
-        joiningDate: new Date()
-      },
-      status: 'active'
-    });
-
-    return staff;
-  } catch (err) {
-    console.error('Auto-create admin staff profile error:', err);
-    return null;
+async function reserveStaffSlot(franchise, session) {
+  await lockCampus(franchise, session);
+  const sub = await Subscription.findOne({ school: franchise }).select('plan').session(session)
+    .populate('plan', 'maxStaff');
+  if (sub && !sub.plan) reject(409, 'Restore the school subscription plan before adding staff.');
+  const max = sub?.plan?.maxStaff;
+  if (max && await Staff.countDocuments({ franchise, status: 'active' }).session(session) >= max) {
+    reject(409, 'The school has reached its active staff limit. Contact the company administrator to change plans.');
   }
-};
+}
 
 // @desc    Get all staff
 // @route   GET /api/staff
 // @access  Private (Super Admin / School Admin)
 exports.getAllStaff = async (req, res, next) => {
   try {
-    // Automatically ensure the requesting admin has a Staff profile for trainer assignments
-    await ensureAdminStaffProfile(req.user, req.query.franchise);
 
     let query = {};
 
@@ -146,8 +96,8 @@ exports.getAllStaff = async (req, res, next) => {
 exports.getStaff = async (req, res, next) => {
   try {
     const staff = await Staff.findOne({ _id: req.params.id, ...staffScope(req.user) })
-      .populate('user')
-      .populate('franchise')
+      .populate('user', 'name email mobile role isActive')
+      .populate('franchise', 'name code')
       .populate('employmentDetails.reportingTo')
       .populate('leaves.approvedBy', 'name')
       .populate('performance.reviews.reviewedBy', 'name');
@@ -171,46 +121,37 @@ exports.getStaff = async (req, res, next) => {
 // @desc    Create new staff
 // @route   POST /api/staff
 // @access  Private (Super Admin / School Admin)
-exports.createStaff = async (req, res, next) => {
-  try {
-    const {
-      firstName, lastName, email, phone, dateOfBirth, gender,
-      bloodGroup, aadharNumber, panNumber, alternatePhone,
-      address, city, state, pincode,
-      designation, department, employeeType, joiningDate,
-      basicSalary, hra, ta, da, otherAllowances,
-      pf, esi, tax, otherDeductions,
-      accountNumber, ifscCode, bankName, branchName, paymentMode,
-      franchise, password
-    } = req.body;
+exports.createStaff = wrap(async (req, res) => {
+  const {
+    firstName, lastName, email, phone, dateOfBirth, gender,
+    bloodGroup, aadharNumber, panNumber, alternatePhone,
+    address, city, state, pincode,
+    designation, department, employeeType, joiningDate,
+    basicSalary, hra, ta, da, otherAllowances,
+    pf, esi, tax, otherDeductions,
+    accountNumber, ifscCode, bankName, branchName, paymentMode,
+    franchise, password
+  } = req.body;
 
-    // Check if email already exists
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      return res.status(400).json({
-        success: false,
-        message: 'Email already exists'
-      });
-    }
-
-    // Generate staff ID
-    const count = await Staff.countDocuments();
-    const staffId = `STF${new Date().getFullYear()}${String(count + 1).padStart(5, '0')}`;
-
-    // Create user account for staff
-    const assignedSchool = isSchoolTenantUser(req.user) ? getSchoolTenantId(req.user) : franchise;
-    if (!assignedSchool) return res.status(400).json({ success: false, message: 'A school campus is required' });
-    const initialPassword = password || `Staff@${Math.random().toString(36).slice(-8)}`;
-    const user = await User.create({
+  if (![firstName, lastName, email, phone, designation, password].every(value => typeof value === 'string' && value.trim()) ||
+      password.length < 8 || !/^[0-9]{10}$/.test(phone)) reject(400, 'Enter staff contact details, designation and a password of at least eight characters.');
+  const staffId = 'STF-' + randomBytes(8).toString('hex').toUpperCase();
+  const assignedSchool = isSchoolTenantUser(req.user) ? getSchoolTenantId(req.user) : franchise;
+  if (!assignedSchool) return res.status(400).json({ success: false, message: 'A school campus is required' });
+  let staff;
+  await mongoose.connection.transaction(async session => {
+    await reserveStaffSlot(assignedSchool, session);
+    const user = new User({
       name: `${firstName} ${lastName}`,
       email,
       mobile: phone,
-      password: initialPassword,
+      password,
       role: roleForStaff(department, designation),
       franchise: assignedSchool
     });
 
-    const staff = await Staff.create({
+    await user.save({ session });
+    staff = new Staff({
       user: user._id,
       staffId,
       franchise: assignedSchool,
@@ -265,134 +206,73 @@ exports.createStaff = async (req, res, next) => {
       },
       status: 'active'
     });
-
-
-    // Send Welcome Email with Credentials to Staff
+    await staff.save({ session });
+  });
+  let welcome = 'unconfigured';
+  if ((process.env.SMTP_HOST || process.env.EMAIL_HOST) && process.env.FRONTEND_URL) {
     try {
-      const { sendStaffWelcomeCredentialsEmail } = require('../utils/emailService');
-      await sendStaffWelcomeCredentialsEmail({
-        name: `${firstName} ${lastName}`,
-        email: email,
-        password: initialPassword,
-        designation: designation
-      });
-      console.log('Staff welcome email sent to:', email);
-    } catch (emailError) {
-      console.error('Failed to send staff welcome email:', emailError);
+      await require('../utils/emailService').sendStaffWelcomeEmail({ email: staff.contactInfo.email });
+      welcome = 'accepted';
+    } catch {
+      welcome = 'failed';
     }
-
-    res.status(201).json({
-      success: true,
-      message: 'Staff created successfully',
-      data: staff
-    });
-  } catch (error) {
-    console.error('Error in createStaff:', error);
-    res.status(500).json({
-      success: false,
-      message: error.message || 'Failed to create staff'
-    });
   }
-};
+  res.status(201).json({ success: true, message: 'Staff created successfully', data: staff, welcome });
+});
 
-// @desc    Update staff
-// @route   PUT /api/staff/:id
-// @access  Private (Super Admin / School Admin)
-exports.updateStaff = async (req, res, next) => {
-  try {
-    let staff = await Staff.findOne({ _id: req.params.id, ...staffScope(req.user) });
+const protectedRoles = ['school_owner','school_admin','principal','vice_principal','franchise_admin','super_admin','company_employee'];
+async function staffAccount(staff, session) {
+  const account = await User.findById(staff.user).session(session);
+  if (!account || protectedRoles.includes(account.role) || String(account.franchise) !== String(staff.franchise)) {
+    reject(409, 'Review this linked account with a company administrator.');
+  }
+  return account;
+}
 
-    if (!staff) {
-      return res.status(404).json({
-        success: false,
-        message: 'Staff not found'
-      });
-    }
-
-    // Update staff
-    const updates = { ...req.body };
-    if (isSchoolTenantUser(req.user)) delete updates.franchise;
-    delete updates.user;
-    staff.set(updates);
-    await staff.save();
-    if (staff.user && (updates.contactInfo?.email || updates.contactInfo?.mobile || updates.employmentDetails?.designation || updates.employmentDetails?.department)) {
-      const userUpdates = {};
-      if (updates.contactInfo?.email) userUpdates.email = updates.contactInfo.email;
-      if (updates.contactInfo?.mobile) userUpdates.mobile = updates.contactInfo.mobile;
-      if (updates.employmentDetails?.designation || updates.employmentDetails?.department) {
-        userUpdates.role = roleForStaff(updates.employmentDetails?.department || staff.employmentDetails?.department, updates.employmentDetails?.designation || staff.employmentDetails?.designation);
+function editStaff(statusOnly) {
+  return wrap(async (req, res) => {
+    let staff;
+    await mongoose.connection.transaction(async session => {
+      staff = await Staff.findOne({ _id: req.params.id, ...staffScope(req.user) }).session(session);
+      if (!staff) reject(404, 'Staff not found.');
+      const account = await staffAccount(staff, session);
+      const before = staff.status;
+      if (statusOnly && !req.body.status) reject(400, 'Choose a staff status.');
+      if (!statusOnly) {
+        for (const field of ['personalInfo','contactInfo','employmentDetails','salary','emergencyContact']) {
+          if (req.body[field] !== undefined) staff.set(field, req.body[field], { merge: true });
+        }
       }
-      await User.findByIdAndUpdate(staff.user, userUpdates, { runValidators: true });
-    }
-
-    res.status(200).json({
-      success: true,
-      message: 'Staff updated successfully',
-      data: staff
+      if (req.body.status !== undefined) staff.status = req.body.status;
+      if (!staff.status) reject(400, 'Choose a staff status.');
+      if (before !== 'active' && staff.status === 'active') await reserveStaffSlot(staff.franchise, session);
+      if (before !== staff.status) account.isActive = staff.status === 'active';
+      await staff.validate();
+      account.email = staff.contactInfo.email;
+      account.mobile = staff.contactInfo.mobile;
+      account.name = [staff.personalInfo.firstName, staff.personalInfo.lastName].join(' ');
+      if (staff.isModified('employmentDetails.designation') || staff.isModified('employmentDetails.department')) {
+        account.role = roleForStaff(staff.employmentDetails.department, staff.employmentDetails.designation);
+      }
+      await account.save({ session });
+      await staff.save({ session });
     });
-  } catch (error) {
-    next(error);
-  }
-};
+    res.json({ success: true, message: 'Staff updated successfully', data: staff });
+  });
+}
+exports.updateStaff = editStaff(false);
+exports.updateStaffStatus = editStaff(true);
 
-// @desc    Delete staff
-// @route   DELETE /api/staff/:id
-// @access  Private (Super Admin)
-exports.deleteStaff = async (req, res, next) => {
-  try {
-    const staff = await Staff.findOne({ _id: req.params.id, ...staffScope(req.user) });
-
-    if (!staff) {
-      return res.status(404).json({
-        success: false,
-        message: 'Staff not found'
-      });
-    }
-
-    // Delete associated user
-    await User.findByIdAndDelete(staff.user);
-
-    // Delete staff
-    await staff.deleteOne();
-
-    res.status(200).json({
-      success: true,
-      message: 'Staff deleted successfully'
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// @desc    Update staff status
-// @route   PUT /api/staff/:id/status
-// @access  Private (Super Admin / School Admin)
-exports.updateStaffStatus = async (req, res, next) => {
-  try {
-    const { status } = req.body;
-
-    const staff = await Staff.findOneAndUpdate(
-      { _id: req.params.id, ...staffScope(req.user) },
-      { status },
-      { new: true, runValidators: true }
-    );
-
-    if (!staff) {
-      return res.status(404).json({
-        success: false,
-        message: 'Staff not found'
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      message: 'Staff status updated successfully',
-      data: staff
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+exports.deleteStaff = wrap(async (req, res) => {
+  await mongoose.connection.transaction(async session => {
+    const staff = await Staff.findOne({ _id: req.params.id, ...staffScope(req.user) }).session(session);
+    if (!staff) reject(404, 'Staff not found.');
+    const account = await staffAccount(staff, session);
+    await account.deleteOne({ session });
+    await staff.deleteOne({ session });
+  });
+  res.json({ success: true, message: 'Staff deleted successfully' });
+});
 
 // @desc    Mark staff attendance
 // @route   POST /api/staff/:id/attendance

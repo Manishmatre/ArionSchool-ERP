@@ -94,7 +94,7 @@ const change = wrap(async (req, res) => {
     const campus = await School.findOneAndUpdate({ _id: schoolId }, { $inc: { academicRevision: 1 } }, { session: tx });
     if (!campus) reject(404, 'School unavailable.');
     const existing = await Subscription.findOne({ school: schoolId }).session(tx);
-    const plan = await Plan.findById(id(planId || existing?.plan)).session(tx);
+    const plan = await Plan.findByIdAndUpdate(id(planId || existing?.plan), { $inc: { __v: 1 } }, { session: tx, timestamps: false });
     if (!plan || (!plan.isActive && String(existing?.plan) !== plan.id)) reject(400, 'Choose an available plan.');
     const sub = existing || new Subscription({ school: schoolId, plan: plan._id });
     const now = new Date();

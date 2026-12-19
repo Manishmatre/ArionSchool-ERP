@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { FiPlus, FiEdit2, FiTrash2, FiCheck, FiStar, FiX } from 'react-icons/fi';
+import { moduleName } from '../moduleNames';
 import ConsoleLayout from '../components/ConsoleLayout';
 import { platformApi } from '../api/platformApi';
 
@@ -12,6 +13,8 @@ const EMPTY_PLAN = {
 
 export default function PlansPage() {
   const [plans, setPlans] = useState([]);
+  const [modules, setModules] = useState([]);
+  const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -21,6 +24,7 @@ export default function PlansPage() {
     setLoading(true);
     try {
       const res = await platformApi.getPlans();
+      setModules(res.data.modules);
       setPlans(res.data?.data || []);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to load subscription plans');
@@ -33,13 +37,14 @@ export default function PlansPage() {
 
   const openCreate = () => {
     setEditing(null);
-    setForm(EMPTY_PLAN);
+    setForm({ ...EMPTY_PLAN, allowedModules: modules });
     setModalOpen(true);
   };
 
   const openEdit = (p) => {
     setEditing(p);
     setForm({
+      allowedModules: p.allowedModules ?? modules,
       name: p.name,
       code: p.code,
       description: p.description || '',
@@ -59,15 +64,18 @@ export default function PlansPage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    const { featuresText, ...values } = form;
     const payload = {
-      ...form,
+      ...values,
       price: Number(form.price),
       maxStudents: Number(form.maxStudents),
       maxCampuses: Number(form.maxCampuses),
       maxStaff: Number(form.maxStaff),
       storageLimitGb: Number(form.storageLimitGb),
       trialDays: Number(form.trialDays),
-      features: form.featuresText.split('\n').map((l) => l.trim()).filter(Boolean)
+      features: featuresText.split('\n').map((l) => l.trim()).filter(Boolean)
     };
     try {
       if (editing) {
@@ -81,6 +89,8 @@ export default function PlansPage() {
       load();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to save plan');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -100,7 +110,7 @@ export default function PlansPage() {
       title="SaaS Subscription Plans & Pricing Engine"
       subtitle="Configure school subscription tiers, student limits, campus capacity, and feature access"
       actions={
-        <button onClick={openCreate} className="btn-primary text-xs py-2 px-4">
+        <button disabled={!modules.length} onClick={openCreate} className="btn-primary text-xs py-2 px-4">
           <FiPlus className="w-4 h-4" />
           <span>Create Pricing Plan</span>
         </button>
@@ -132,7 +142,7 @@ export default function PlansPage() {
                   <span className="text-3xl font-black text-slate-900">₹{Number(p.price).toLocaleString('en-IN')}</span>
                   <span className="text-xs text-slate-500 capitalize"> / {p.billingCycle}</span>
                   <p className="text-[11px] font-semibold text-brand-600 mt-1">
-                    {p.activeTenants || 0} active school(s) on this tier
+                    {p.activeTenants || 0} assigned school(s) on this tier
                   </p>
                 </div>
 
@@ -164,10 +174,10 @@ export default function PlansPage() {
                   {p.isActive ? 'Active' : 'Archived'}
                 </span>
                 <div className="flex items-center gap-1.5">
-                  <button onClick={() => openEdit(p)} className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">
+                  <button aria-label={'Edit ' + p.name} onClick={() => openEdit(p)} className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">
                     <FiEdit2 className="w-3.5 h-3.5" />
                   </button>
-                  <button onClick={() => handleDelete(p)} className="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600">
+                  <button aria-label={'Delete ' + p.name} onClick={() => handleDelete(p)} className="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600">
                     <FiTrash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -198,7 +208,7 @@ export default function PlansPage() {
                 </div>
                 <div>
                   <label className="label">Price (INR) *</label>
-                  <input required type="number" min={0} className="input" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} />
+                  <input required type="number" step="0.01" min={0} className="input" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} />
                 </div>
                 <div>
                   <label className="label">Billing Cycle</label>
@@ -211,27 +221,39 @@ export default function PlansPage() {
                 </div>
                 <div>
                   <label className="label">Max Students (0 = Unlimited)</label>
-                  <input type="number" min={0} className="input" value={form.maxStudents} onChange={(e) => setForm({ ...form, maxStudents: e.target.value })} />
+                  <input required type="number" min={0} className="input" value={form.maxStudents} onChange={(e) => setForm({ ...form, maxStudents: e.target.value })} />
+                </div>
+                <div>
+                  <label className="label" htmlFor="planStaff">Max staff (0 = Unlimited)</label>
+                  <input id="planStaff" required type="number" min={0} className="input" value={form.maxStaff} onChange={e => setForm({ ...form, maxStaff: e.target.value })} />
                 </div>
                 <div>
                   <label className="label">Max Campuses</label>
-                  <input type="number" min={1} className="input" value={form.maxCampuses} onChange={(e) => setForm({ ...form, maxCampuses: e.target.value })} />
+                  <input required type="number" min={1} className="input" value={form.maxCampuses} onChange={(e) => setForm({ ...form, maxCampuses: e.target.value })} />
                 </div>
                 <div>
                   <label className="label">Trial Days</label>
-                  <input type="number" min={0} className="input" value={form.trialDays} onChange={(e) => setForm({ ...form, trialDays: e.target.value })} />
+                  <input required type="number" min={0} className="input" value={form.trialDays} onChange={(e) => setForm({ ...form, trialDays: e.target.value })} />
                 </div>
                 <div>
                   <label className="label">Storage Limit (GB)</label>
-                  <input type="number" min={1} className="input" value={form.storageLimitGb} onChange={(e) => setForm({ ...form, storageLimitGb: e.target.value })} />
+                  <input required type="number" min={1} className="input" value={form.storageLimitGb} onChange={(e) => setForm({ ...form, storageLimitGb: e.target.value })} />
                 </div>
               </div>
               <div>
                 <label className="label">Description</label>
                 <input className="input" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
               </div>
+              <fieldset className="rounded-xl border border-slate-200 p-4">
+                <legend className="label px-1">Modules included in this plan</legend>
+                <p className="text-xs text-slate-500 mb-3">Removing access affects every assigned school immediately. School administrators cannot override a plan restriction.</p>
+                <div className="grid sm:grid-cols-2 gap-3 text-sm">{modules.map(key =>
+                  <label key={key} className="flex items-center gap-2"><input type="checkbox" className="accent-brand-600"
+                    checked={form.allowedModules.includes(key)} onChange={e => setForm({ ...form, allowedModules: e.target.checked
+                      ? [...form.allowedModules, key] : form.allowedModules.filter(k => k !== key) })} />{moduleName(key)}</label>)}</div>
+              </fieldset>
               <div>
-                <label className="label">Included Features (one per line)</label>
+                <label className="label">Feature descriptions (one per line)</label>
                 <textarea rows={4} className="input" value={form.featuresText} onChange={(e) => setForm({ ...form, featuresText: e.target.value })} placeholder="Razorpay Fee Desk&#10;CBSE CCE Report Cards&#10;Teacher AI Copilot" />
               </div>
               <div className="flex items-center gap-6">
@@ -241,12 +263,12 @@ export default function PlansPage() {
                 </label>
                 <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
                   <input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} className="w-4 h-4 accent-brand-600" />
-                  <span>Active & Available</span>
+                  <span>Active & Available (clear to archive)</span>
                 </label>
               </div>
               <div className="pt-4 border-t border-slate-100 flex justify-end gap-2">
                 <button type="button" onClick={() => setModalOpen(false)} className="btn-secondary">Cancel</button>
-                <button type="submit" className="btn-primary">{editing ? 'Update Plan' : 'Create Plan'}</button>
+                <button disabled={saving} type="submit" className="btn-primary">{editing ? 'Update Plan' : 'Create Plan'}</button>
               </div>
             </form>
           </div>

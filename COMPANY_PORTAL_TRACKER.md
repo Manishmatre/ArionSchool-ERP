@@ -5,8 +5,8 @@ The 19 December 2026 company-first directive supersedes the next-task ordering i
 | Feature | Platform | Role | Frontend | Backend | Database | Logic | Permissions | Tests | Build | Evidence |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Company dashboard and reports | Company web | Admin, overview and reports grants | Dashboard, 17 reports, export | Shared filters and calculations | Subscription, usage and activity | IST periods, current snapshots, 30-second polling | Separate report and dashboard grants | API, Chrome, CSV | Web passed | Same-date refresh fixed and tested. Scheduled reports and scale testing open |
-| Tenant management | Company web | Super administrator | Partial | Partial | Existing | Provisioning and deactivation | Partial | Onboarding passed | Prior | sessionBrowser, onboardingHttp |
-| Plans and subscriptions | Company web | Finance | Partial | Partial | Existing | Lifecycle and limits incomplete | Super admin only | Partial | Prior | SchoolSubscription |
+| Tenant management | Company web | Super administrator | Ten tabs, review, leadership links, plan-aware settings | Tenant profile, review and administrator endpoints | CompanyReview, scoped projections | Review validity tied to identity | Owner only, primary account protected | HTTP and Chrome passed | Web passed | Branch grouping, transfer and provider checks open |
+| Plans and subscriptions | Company and school web | Administrator and finance reader | Plan limits, module controls, archive, school staff integration | Shared assignment and validation | SubscriptionPlan, Staff | Plan restrictions intersect campus access. Active staff slots reserved atomically | Owner writes, server module checks | CRUD, last-slot race, plan edit and school staff Chrome passed | Web passed | File quotas, additional lifecycle events and discounts pending |
 | Company finance | Company web | Finance | Manual invoice posting | Reference deduplication | CompanyReceipt + invoices | Transactional extension and trial conversion | Read and write grants | API race and Chrome payment passed | Web passed | No verified webhooks, reversals, tax or expenses |
 | Employee permissions | Company web | Administrator | Invite, activate, edit, deactivate, history | Dedicated permissions | User and LoginActivity | Expiring invitation, revocation | Profile and action grants | API and Chrome passed | Web passed | Manual delivery. Custom roles and dual identities pending |
 | CRM | Company web | Sales | Assign and record activity | Versioned lead history | PlatformLead | Follow-ups, proposals, stages and conversion | Assigned or all | Scope, quote and stale update tests passed | Web passed | Sales metrics, documents, commissions pending |
@@ -24,3 +24,9 @@ The 19 December 2026 company-first directive supersedes the next-task ordering i
 [Company administration guide](COMPANY_ADMIN_GUIDE.md) · [Live test record](TESTING_STRATEGY.md#company-portal-20156) · [API contracts](API_AUDIT.md#company-portal-v20156)
 
 Both web builds pass. 89/89 tests passed locally, including school and company browser journeys. Tenant profiles and plan enforcement are next. Company release acceptance is open.
+
+## 2.0.157 evidence
+
+Both production clients built. 89/89 tests passed, including two live browser journeys and a subsequent recovery drill for 100 collections. [Test evidence](TESTING_STRATEGY.md#company-portal-20157) · [API contract](API_AUDIT.md#company-tenant-management-v20157).
+
+The next company work is to record auditable cancellation and reactivation, enforce configurable grace consistently in access and reports, and build payment failure and retry workflows. Keep the remaining finance, provider, operational and mobile acceptance gates open.

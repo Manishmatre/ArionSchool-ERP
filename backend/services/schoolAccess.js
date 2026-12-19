@@ -14,6 +14,13 @@ const modules = {
   hostel: ['hostel'],
   payroll: ['staff-salary', 'advance-payment', 'payroll']
 };
+const moduleKeys = [...Object.keys(modules), 'parentPortal'];
+function effectiveModules(campus, plan) {
+  return Object.fromEntries(moduleKeys.map(key => [
+    key, (campus?.enabledModules?.[key] ?? key !== 'hostel') &&
+      (!Array.isArray(plan?.allowedModules) || plan.allowedModules.includes(key))
+  ]));
+}
 const endpointModules = new Map(Object.entries(modules).flatMap(([key, names]) => names.map(name => [name, key])));
 const moduleFor = path => endpointModules.get(path.split('/')[2]?.toLowerCase());
 
@@ -49,12 +56,12 @@ function evaluateAccess(campus, subscription, now = Date.now()) {
 async function schoolAccess(id) {
   const [campus, subscription] = await Promise.all([
     SchoolCampus.findById(id).select('status plan planExpiresAt enabledModules').lean(),
-    SchoolSubscription.findOne({ school: id }).select('plan status trialEndsAt currentPeriodEnd gracePeriodDays').lean()
+    SchoolSubscription.findOne({ school: id }).select('plan status trialEndsAt currentPeriodEnd gracePeriodDays').populate('plan', 'billingCycle allowedModules').lean()
   ]);
-  if (subscription?.status === 'active' && !subscription.currentPeriodEnd) {
-    subscription.plan = await require('../models/SubscriptionPlan').findById(subscription.plan).select('billingCycle').lean();
-  }
-  return { denial: evaluateAccess(campus, subscription), flags: campus?.enabledModules || {} };
+  const plan = subscription ? subscription.plan : campus?.plan
+    ? await require('../models/SubscriptionPlan').findById(campus.plan).select('allowedModules').lean() : null;
+  const unavailable = subscription && !plan ? denial(402, 'PLAN_MISSING', 'Contact billing support to restore this plan.') : null;
+  return { denial: evaluateAccess(campus, subscription) || unavailable, flags: effectiveModules(campus, plan) };
 }
 
 function accountDenial(access, role) {
@@ -73,4 +80,4 @@ async function workspaceDenial(user, student) {
   return accountDenial(await schoolAccess(id), user.role);
 }
 
-module.exports = { accountDenial, workspaceDenial, schoolAccess, moduleFor, evaluateAccess };
+module.exports = { moduleKeys, effectiveModules, accountDenial, workspaceDenial, schoolAccess, moduleFor, evaluateAccess };

@@ -61,3 +61,15 @@ All paths below start with /api. Company users sign in through POST /auth/login 
 | PUT /subscriptions/:schoolId | Super administrator. Plan and account updates use a transaction and check existing active student and staff counts. |
 
 These are additive contracts on the existing /api base. Formal API versioning and compatibility testing with older external consumers remain open.
+
+## Company tenant management v2.0.157
+
+The following routes require super_admin under /api/platform-admin. The existing finance read grant also permits listing plans.
+
+- GET /schools/:id returns selected school fields, last review and identity version, session and account summaries, measured BSON bytes, effective modules, subscription and invoice details, domain and branding configuration, and 25 recent school events and ticket summaries.
+- PATCH /schools/:id/verification appends the operator decision. Supply verified, note, version and previous from the loaded profile. A concurrent review or stale identity returns 409.
+- PATCH /schools/:id/features accepts a nonempty map of supported boolean settings in enabledModules. The effectiveModules response applies the plan allowlist.
+- GET /users accepts schoolId, leadership, role, search, page and limit up to 100. Protected primary operators cannot be detached, disabled or deleted. Editing users excludes returned passwords.
+- GET /plans returns the supported module keys. POST /plans and PUT or DELETE /plans/:id share validation with /api/subscriptions/plans. Archive through isActive. Assigned plans reject deletion or billing cycle changes.
+- POST /api/subscriptions/assign uses the shared subscription transaction and rejects payment fields. Use the separate ledger endpoint for verified manual settlements.
+- POST /api/staff requires the initial password. Both PUT /api/staff/:id and PUT /api/staff/:id/status check active staff capacity on reactivation. Staff write conflicts return 409.

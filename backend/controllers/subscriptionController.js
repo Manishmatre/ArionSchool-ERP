@@ -1,6 +1,5 @@
 const SubscriptionPlan = require('../models/SubscriptionPlan');
 const SchoolSubscription = require('../models/SchoolSubscription');
-const SchoolCampus = require('../models/SchoolCampus');
 const Student = require('../models/Student');
 
 // Default SaaS Tiers for Indian K-12 Schools
@@ -119,55 +118,8 @@ exports.getPlans = async (req, res, next) => {
 
 // @desc    Create a new subscription plan (Super Admin)
 // @route   POST /api/subscriptions/plans
-exports.createPlan = async (req, res, next) => {
-  try {
-    const plan = await SubscriptionPlan.create(req.body);
-    res.status(201).json({ success: true, message: 'Subscription plan created', data: plan });
-  } catch (error) {
-    next(error);
-  }
-};
+Object.assign(exports, require('../services/companyPlans'));
 
-// @desc    Update subscription plan (Super Admin)
-// @route   PUT /api/subscriptions/plans/:id
-exports.updatePlan = async (req, res, next) => {
-  try {
-    const plan = await SubscriptionPlan.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true
-    });
-    if (!plan) {
-      return res.status(404).json({ success: false, message: 'Plan not found' });
-    }
-    res.status(200).json({ success: true, message: 'Subscription plan updated', data: plan });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// @desc    Delete subscription plan (Super Admin)
-// @route   DELETE /api/subscriptions/plans/:id
-exports.deletePlan = async (req, res, next) => {
-  try {
-    const assignedCount = await SchoolSubscription.countDocuments({ plan: req.params.id });
-    if (assignedCount > 0) {
-      return res.status(400).json({
-        success: false,
-        message: `Cannot delete plan: currently assigned to ${assignedCount} school(s)`
-      });
-    }
-    const plan = await SubscriptionPlan.findByIdAndDelete(req.params.id);
-    if (!plan) {
-      return res.status(404).json({ success: false, message: 'Plan not found' });
-    }
-    res.status(200).json({ success: true, message: 'Plan removed successfully' });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// @desc    Get subscription status of current school
-// @route   GET /api/subscriptions/my-subscription
 exports.getMySchoolSubscription = async (req, res, next) => {
   try {
     const schoolId = req.tenantId || req.user?.franchise?._id || req.user?.franchise;
@@ -205,73 +157,11 @@ exports.getMySchoolSubscription = async (req, res, next) => {
 
 // @desc    Assign plan to school / Update school subscription (Super Admin)
 // @route   POST /api/subscriptions/assign
-exports.assignPlanToSchool = async (req, res, next) => {
-  try {
-    const { schoolId, planId, status, durationMonths, paidAmount, paymentMethod, paymentReference } = req.body;
-    if (!schoolId || !planId) {
-      return res.status(400).json({ success: false, message: 'School ID and Plan ID are required' });
-    }
-
-    const school = await SchoolCampus.findById(schoolId);
-    if (!school) {
-      return res.status(404).json({ success: false, message: 'School not found' });
-    }
-
-    const plan = await SubscriptionPlan.findById(planId);
-    if (!plan) {
-      return res.status(404).json({ success: false, message: 'Plan not found' });
-    }
-
-    const now = new Date();
-    const months = Number(durationMonths) || 12;
-    const periodEnd = new Date(now.getTime() + months * 30 * 24 * 60 * 60 * 1000);
-
-    let subscription = await SchoolSubscription.findOne({ school: schoolId });
-    const invoiceNumber = `INV-${new Date().getFullYear()}-${String(Math.floor(1000 + Math.random() * 9000))}`;
-
-    const newInvoice = {
-      invoiceNumber,
-      amount: paidAmount !== undefined ? Number(paidAmount) : plan.price,
-      currency: plan.currency || 'INR',
-      billingPeriodStart: now,
-      billingPeriodEnd: periodEnd,
-      paidAt: now,
-      paymentMethod: paymentMethod || 'manual',
-      paymentReference: paymentReference || `REF-${Date.now()}`,
-      status: 'paid'
-    };
-
-    if (subscription) {
-      subscription.plan = plan._id;
-      subscription.status = status || 'active';
-      subscription.currentPeriodStart = now;
-      subscription.currentPeriodEnd = periodEnd;
-      subscription.lastPaymentAt = now;
-      subscription.invoices.push(newInvoice);
-      await subscription.save();
-    } else {
-      subscription = await SchoolSubscription.create({
-        school: schoolId,
-        plan: plan._id,
-        status: status || 'active',
-        currentPeriodStart: now,
-        currentPeriodEnd: periodEnd,
-        lastPaymentAt: now,
-        invoices: [newInvoice]
-      });
-    }
-
-    // Sync back to SchoolCampus
-    school.plan = plan._id;
-    school.planExpiresAt = periodEnd;
-    await school.save();
-
-    res.status(200).json({
-      success: true,
-      message: `Plan '${plan.name}' assigned to '${school.name}' successfully`,
-      data: subscription
-    });
-  } catch (error) {
-    next(error);
+exports.assignPlanToSchool = (req, res, next) => {
+  const { schoolId, planId, ...fields } = req.body;
+  if (!schoolId || !planId || Object.keys(fields).some(key => !['status', 'autoRenew', 'currentPeriodEnd', 'trialEndsAt'].includes(key))) {
+    return res.status(400).json({ success: false, message: 'Use a plan and school ID. Record payments separately through the invoice ledger.' });
   }
+  req.params.schoolId = schoolId;
+  return require('../services/companyBilling').change(req, res, next);
 };

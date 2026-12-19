@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import {
   FiPlus, FiSearch, FiEdit2, FiArchive, FiSliders, FiKey, FiExternalLink,
@@ -7,21 +7,6 @@ import {
 } from 'react-icons/fi';
 import ConsoleLayout from '../components/ConsoleLayout';
 import { platformApi } from '../api/platformApi';
-
-const MODULE_LIST = [
-  { key: 'fees', label: 'Razorpay Fee Desk & Receipts' },
-  { key: 'exams', label: 'CBSE / State CCE Report Cards' },
-  { key: 'attendance', label: 'Daily & RFID Attendance' },
-  { key: 'aiCopilot', label: 'Teacher AI Copilot' },
-  { key: 'certificates', label: 'Transfer Certificates (TC)' },
-  { key: 'seating', label: 'Anti-Cheat Exam Seating' },
-  { key: 'library', label: 'School Library & Circulation' },
-  { key: 'transport', label: 'Bus Fleet & GPS Telemetry' },
-  { key: 'lms', label: 'Online Classes & Homework' },
-  { key: 'hostel', label: 'Hostel & Dormitory' },
-  { key: 'payroll', label: 'Staff HR & Payroll' },
-  { key: 'parentPortal', label: 'Parent Mobile & Web Portal' }
-];
 
 const EMPTY_FORM = {
   name: '', code: '', subdomain: '', customDomain: '', board: 'CBSE', affiliationNumber: '',
@@ -51,8 +36,6 @@ export default function SchoolsPage() {
   const selectedPlan = plans.find(plan => plan._id === form.planId);
   const [saving, setSaving] = useState(false);
 
-  const [featureModalSchool, setFeatureModalSchool] = useState(null);
-  const [moduleState, setModuleState] = useState({});
 
   const [pwModalSchool, setPwModalSchool] = useState(null);
   const [newPassword, setNewPassword] = useState('');
@@ -173,26 +156,6 @@ export default function SchoolsPage() {
     }
   };
 
-  const openFeaturesModal = (s) => {
-    setFeatureModalSchool(s);
-    const defaults = {};
-    MODULE_LIST.forEach((m) => {
-      defaults[m.key] = s.enabledModules?.[m.key] ?? true;
-    });
-    setModuleState(defaults);
-  };
-
-  const handleSaveFeatures = async () => {
-    try {
-      await platformApi.updateSchoolFeatures(featureModalSchool._id, moduleState);
-      toast.success('Module permissions saved for ' + featureModalSchool.name);
-      setFeatureModalSchool(null);
-      loadData();
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to update feature flags');
-    }
-  };
-
   const handleResetPassword = async (e) => {
     e.preventDefault();
     try {
@@ -278,7 +241,7 @@ export default function SchoolsPage() {
                 schools.map((s) => (
                   <tr key={s._id} className="hover:bg-slate-50/70 transition">
                     <td className="py-3.5 px-4">
-                      <p className="font-bold text-slate-900 text-sm">{s.name}</p>
+                      <Link className="font-bold text-brand-700 hover:underline text-sm" to={'/schools/' + s._id}>{s.name}</Link>
                       <div className="flex flex-wrap items-center gap-2 mt-1">
                         <span className="font-mono text-[11px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-semibold">
                           {s.code}
@@ -313,13 +276,10 @@ export default function SchoolsPage() {
                     </td>
                     <td className="py-3.5 px-4">
                       <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          onClick={() => openFeaturesModal(s)}
-                          title="Module Feature Flags"
-                          className="p-2 rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-100 transition"
-                        >
+                        <Link to={'/schools/' + s._id + '?tab=Settings'} title="Module Feature Flags" aria-label={'Manage modules for ' + s.name}
+                          className="p-2 rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-100 transition">
                           <FiSliders className="w-3.5 h-3.5" />
-                        </button>
+                        </Link>
                         <button
                           onClick={() => openEditModal(s)}
                           title="Edit School"
@@ -509,50 +469,6 @@ export default function SchoolsPage() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
-
-      {/* Module Feature Flags Modal */}
-      {featureModalSchool && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full p-6">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div>
-                <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-                  <FiShield className="text-brand-600" />
-                  <span>Module Feature Flags</span>
-                </h3>
-                <p className="text-xs text-slate-500">{featureModalSchool.name}</p>
-              </div>
-              <button onClick={() => setFeatureModalSchool(null)} className="text-slate-400 hover:text-slate-700">
-                <FiX className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[60vh] overflow-y-auto">
-              {MODULE_LIST.map((mod) => (
-                <label
-                  key={mod.key}
-                  className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition ${
-                    moduleState[mod.key]
-                      ? 'bg-brand-50/60 border-brand-200 text-slate-900'
-                      : 'bg-slate-50 border-slate-200 text-slate-500'
-                  }`}
-                >
-                  <span className="text-xs font-semibold pr-2">{mod.label}</span>
-                  <input
-                    type="checkbox"
-                    checked={Boolean(moduleState[mod.key])}
-                    onChange={(e) => setModuleState({ ...moduleState, [mod.key]: e.target.checked })}
-                    className="w-4 h-4 accent-brand-600"
-                  />
-                </label>
-              ))}
-            </div>
-            <div className="mt-5 pt-4 border-t border-slate-100 flex justify-end gap-2">
-              <button onClick={() => setFeatureModalSchool(null)} className="btn-secondary">Cancel</button>
-              <button onClick={handleSaveFeatures} className="btn-primary">Save Feature Matrix</button>
-            </div>
           </div>
         </div>
       )}

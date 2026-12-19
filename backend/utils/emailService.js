@@ -102,47 +102,15 @@ exports.sendFranchiseWelcomeCredentialsEmail = async ({ name, email, password, f
   });
 };
 
-// Staff Welcome Email with Credentials
-exports.sendStaffWelcomeCredentialsEmail = async ({ name, email, password, designation }) => {
-  const loginUrl = `${process.env.FRONTEND_URL}/login`;
-
-  const html = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
-      <div style="background-color: #059669; padding: 20px; text-align: center;">
-        <h1 style="color: white; margin: 0;">Arion School</h1>
-      </div>
-      <div style="padding: 30px; line-height: 1.6; color: #374151;">
-        <h2 style="color: #065f46; margin-top: 0;">Welcome to the Team!</h2>
-        <p>Dear ${name},</p>
-        <p>We are excited to have you join us as a <strong>${designation}</strong>.</p>
-        <div style="background-color: #f3f4f6; padding: 20px; border-radius: 6px; margin: 20px 0;">
-          <p style="margin-top: 0;"><strong>Your Login Credentials:</strong></p>
-          <ul style="margin-bottom: 0;">
-            <li><strong>Portal URL:</strong> <a href="${process.env.FRONTEND_URL}" style="color: #059669;">${process.env.FRONTEND_URL}</a></li>
-            <li><strong>Email:</strong> ${email}</li>
-            <li><strong>Password:</strong> ${password}</li>
-          </ul>
-        </div>
-        <div style="text-align: center;">
-          <a href="${loginUrl}"
-             style="display: inline-block; padding: 14px 30px; background-color: #059669; color: white; text-decoration: none; border-radius: 6px; font-weight: bold; margin: 10px 0;">
-            Access Staff Portal
-          </a>
-        </div>
-        <p style="font-size: 0.9em; color: #6b7280; margin-top: 25px;">
-          Please change your password after logging in for the first time.
-        </p>
-        <hr style="border: 0; border-top: 1px solid #e5e7eb; margin: 30px 0;" />
-        <p style="margin-bottom: 0;">Best regards,</p>
-        <p style="margin-top: 5px; font-weight: bold; color: #065f46;">Arion School HR Team</p>
-      </div>
-    </div>
-  `;
-
-  await exports.sendEmail({
+// The staff welcome email contains the portal link only.
+exports.sendStaffWelcomeEmail = async ({ email }) => {
+  const login = new URL('/login', process.env.FRONTEND_URL);
+  if (!['http:', 'https:'].includes(login.protocol)) throw new Error('Invalid school login URL.');
+  return exports.sendEmail({
     email,
-    subject: 'Welcome to Arion School - Staff Portal Credentials',
-    html
+    subject: 'Your Arion School staff account',
+    html: '<p>Your staff account has been created.</p><p>Contact your school administrator privately for your initial password. Change it after signing in.</p>' +
+      '<p><a href="' + login.href + '">Open the staff portal</a></p>'
   });
 };
 

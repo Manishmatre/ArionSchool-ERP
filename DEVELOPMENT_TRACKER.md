@@ -1,5 +1,11 @@
 # ArionSchool ERP Development Tracker
 
+## 19 December 2026 • School profiles and plan controls v2.0.157
+
+[Company tracker](COMPANY_PORTAL_TRACKER.md) · [Operator guide](COMPANY_ADMIN_GUIDE.md) · [Test evidence](TESTING_STRATEGY.md#company-portal-20157)
+
+The owner console opens a ten-section tenant profile directly from the directory. A review is bound to the checked identity. Plan settings restrict school modules, and active staff admission and reactivation enforce capacity transactionally. The old assignment route no longer creates synthetic invoices. Verified the two web clients and real local API against disposable MongoDB, then restored 100 collections. Company release remains open. Continue with auditable subscription cancellations, grace and retry workflows.
+
 ## 19 December 2026 • Company operations v2.0.156
 
 New order follows [the company portal tracker](COMPANY_PORTAL_TRACKER.md). Prior school tasks remain queued. Company dashboard, report exports, employee permissions and invitations, assigned sales activity, support with school replies, health and manual payment controls have local evidence. Both web builds passed. 89/89 tests and database recovery passed. [Operator guide](COMPANY_ADMIN_GUIDE.md) and [verification](TESTING_STRATEGY.md#company-portal-20156). Next implement tenant profiles, verification and plan enforcement. Keep the larger company phase open.

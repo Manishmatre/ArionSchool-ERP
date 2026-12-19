@@ -104,16 +104,17 @@ const AddStaff = () => {
         joiningDate: formData.joiningDate,
         franchise: isSuperAdmin ? (formData.franchise || undefined) : defaultFranchise,
         gender: formData.gender,
-        password: formData.password || `Staff@${Math.floor(1000 + Math.random() * 9000)}`,
+        password: formData.password,
         status: formData.status
       };
 
       const response = await api.post('/staff', payload);
       if (response.data && (response.data.success || response.status === 201)) {
-        toast.success('Staff member registered successfully!');
+        if (response.data.welcome === 'failed') toast.warning('Staff saved. Welcome email failed. Share the login link privately.');
+        else toast.success('Staff member registered successfully!');
         const staffId = response.data.data?._id || response.data._id;
         const targetList = isSuperAdmin ? '/admin/staff' : '/school/staff';
-        navigate(staffId ? `${targetList}/${staffId}` : targetList);
+        navigate(staffId ? '/admin/staff/' + staffId : targetList);
       } else {
         toast.error(response.data?.message || 'Failed to add staff member');
       }
@@ -265,12 +266,12 @@ const AddStaff = () => {
                         School Campus / Branch
                       </label>
                       <select
-                        name="franchise"
+                        name="franchise" required
                         value={formData.franchise}
                         onChange={handleChange}
                         className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary-500/60 focus:border-transparent text-sm transition"
                       >
-                        <option value="">Central Office / Main Branch</option>
+                        <option value="">Select a school</option>
                         {franchises.map((f) => (
                           <option key={f._id} value={f._id}>
                             {f.name} {f.code ? `(${f.code})` : ''}
@@ -360,15 +361,15 @@ const AddStaff = () => {
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Password (Optional)
+                    Initial password *
                   </label>
                   <div className="relative max-w-md">
                     <input
                       type={showPassword ? 'text' : 'password'}
-                      name="password"
+                      name="password" required minLength={8} autoComplete="new-password"
                       value={formData.password}
                       onChange={handleChange}
-                      placeholder="Leave blank to auto-generate"
+                      placeholder="At least 8 characters"
                       className="w-full px-3.5 py-2.5 pr-10 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary-500/60 focus:border-transparent text-sm transition"
                     />
                     <button
@@ -380,7 +381,12 @@ const AddStaff = () => {
                     </button>
                   </div>
                   <p className="text-xs text-slate-400 mt-1">
-                    Login credentials will be sent to their email automatically.
+                    Share this password privately with the staff member. It will not be sent by email.
+                    <button type="button" className="ml-2 underline" onClick={() => {
+                      const bytes = crypto.getRandomValues(new Uint8Array(18));
+                      setFormData(current => ({ ...current, password: btoa(String.fromCharCode(...bytes)) }));
+                      setShowPassword(true);
+                    }}>Generate password</button>
                   </p>
                 </div>
               </div>

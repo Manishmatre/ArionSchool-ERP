@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useAuth, can } from '../context/AuthContext';
@@ -31,7 +32,9 @@ export default function SupportPage() {
   const [page, setPage] = useState(1);
   const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [selected, setSelected] = useState('');
+  const [query] = useSearchParams();
+  const requested = query.get('ticket');
+  const [selected, setSelected] = useState(() => /^[0-9a-f]{24}$/i.test(requested) ? requested : '');
   const refresh = () => setReload(n => n + 1);
   useEffect(() => {
     let current = true;

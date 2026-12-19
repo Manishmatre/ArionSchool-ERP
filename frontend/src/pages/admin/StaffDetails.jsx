@@ -1,3 +1,4 @@
+import { useAuth } from '../../context/AuthContext';
 import { TbCurrencyRupee } from 'react-icons/tb';
 import {
   useState,
@@ -37,6 +38,7 @@ import {
 const StaffDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [staff, setStaff] = useState(null);
   const [salaryHistory, setSalaryHistory] = useState([]);
   const [advanceHistory, setAdvanceHistory] = useState([]);
@@ -152,9 +154,9 @@ const StaffDetails = () => {
               >
                 <span className="hidden sm:inline">{staff.status === 'active' ? 'Deactivate' : 'Activate'}</span>
               </Button>
-              <Button variant="danger" icon={FiTrash2} onClick={handleDelete}>
+              {user?.role === 'super_admin' && <Button variant="danger" icon={FiTrash2} onClick={handleDelete}>
                 <span className="hidden sm:inline">Delete</span>
-              </Button>
+              </Button>}
             </>
           )}
         />

@@ -77,7 +77,7 @@ async function provisionSchool(body, leadId, reserved) {
 
   let result;
   await mongoose.connection.transaction(async session => {
-    const plan = await SubscriptionPlan.findOne({ _id: body.planId, isActive: true }).session(session);
+    const plan = await SubscriptionPlan.findOneAndUpdate({ _id: body.planId, isActive: true }, { $inc: { __v: 1 } }, { session, timestamps: false });
     if (!plan) reject(400, 'Selected plan is inactive or unavailable.');
     if (status === 'trial' && (!Number.isSafeInteger(plan.trialDays) || plan.trialDays <= 0)) {
       reject(400, 'This plan has no trial period.');

@@ -5,7 +5,6 @@ const SchoolCampus = require('../models/SchoolCampus');
 const SchoolSubscription = require('../models/SchoolSubscription');
 const SubscriptionPlan = require('../models/SubscriptionPlan');
 const SchoolBranding = require('../models/SchoolBranding');
-const AcademicSession = require('../models/AcademicSession');
 const PlatformLead = require('../models/PlatformLead');
 const PlatformConfig = require('../models/PlatformConfig');
 const Student = require('../models/Student');
@@ -195,6 +194,7 @@ exports.getAllSchools = async (req, res, next) => {
     const skip = (Number(page) - 1) * Number(limit);
     const [schools, total] = await Promise.all([
       SchoolCampus.find(filter)
+        .select('name code status subdomain customDomain domainVerified board affiliationNumber address enabledModules owner.name owner.email owner.mobile admin plan planExpiresAt createdAt suspensionReason')
         .populate('admin', 'name email mobile isActive')
         .sort({ createdAt: -1, _id: -1 })
         .skip(skip)
@@ -212,7 +212,7 @@ exports.getAllSchools = async (req, res, next) => {
         { $match: { franchise: { $in: schoolIds } } },
         { $group: { _id: '$franchise', count: { $sum: 1 } } }
       ]),
-      SchoolSubscription.find({ school: { $in: schoolIds } }).populate('plan', 'name code price billingCycle maxStudents')
+      SchoolSubscription.find({ school: { $in: schoolIds } }).populate('plan', 'name code price billingCycle maxStudents allowedModules')
     ]);
 
     const countMap = {};
@@ -247,36 +247,7 @@ exports.getAllSchools = async (req, res, next) => {
 
 // @desc    Get Single School Tenant Deep Dive
 // @route   GET /api/platform-admin/schools/:id
-exports.getSchoolById = async (req, res, next) => {
-  try {
-    const school = await SchoolCampus.findById(req.params.id).populate('admin', 'name email mobile role isActive createdAt');
-    if (!school) {
-      return res.status(404).json({ success: false, message: 'School tenant not found' });
-    }
-
-    const [subscription, branding, studentCount, staffCount, userCount, sessions] = await Promise.all([
-      SchoolSubscription.findOne({ school: school._id }).populate('plan'),
-      SchoolBranding.findOne({ franchise: school._id }).catch(() => null),
-      Student.countDocuments({ franchise: school._id }),
-      Staff.countDocuments({ franchise: school._id }),
-      User.countDocuments({ franchise: school._id }),
-      AcademicSession.find({ franchise: school._id }).sort({ startDate: -1 })
-    ]);
-
-    res.status(200).json({
-      success: true,
-      data: {
-        ...school.toObject(),
-        subscription,
-        branding,
-        stats: { studentCount, staffCount, userCount },
-        sessions
-      }
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+exports.getSchoolById = require('../services/companyProfile').read;
 
 // @desc    Provision New School Tenant (Atomic: Campus + Principal Admin + Subscription + Branding + Session)
 // @route   POST /api/platform-admin/schools
@@ -398,25 +369,22 @@ exports.updateSchoolStatus = async (req, res, next) => {
 exports.updateSchoolFeatures = async (req, res, next) => {
   try {
     const { enabledModules } = req.body;
-    if (!enabledModules || typeof enabledModules !== 'object') {
-      return res.status(400).json({ success: false, message: 'enabledModules object is required' });
+    const { moduleKeys } = require('../services/schoolAccess');
+    if (!enabledModules || typeof enabledModules !== 'object' || Array.isArray(enabledModules) ||
+        !Object.keys(enabledModules).length || Object.entries(enabledModules).some(([key, value]) =>
+          !moduleKeys.includes(key) || typeof value !== 'boolean')) {
+      return res.status(400).json({ success: false, message: 'Choose supported modules with boolean values.' });
     }
 
-    const school = await SchoolCampus.findById(req.params.id);
-    if (!school) {
-      return res.status(404).json({ success: false, message: 'School not found' });
-    }
-
-    school.enabledModules = {
-      ...(school.enabledModules?.toObject ? school.enabledModules.toObject() : school.enabledModules),
-      ...enabledModules
-    };
-    await school.save();
+    const fields = Object.fromEntries(Object.entries(enabledModules).map(([k,v]) => ['enabledModules.' + k, v]));
+    const school = await SchoolCampus.findByIdAndUpdate(req.params.id, { $set: fields }, { new: true, runValidators: true });
+    if (!school) return res.status(404).json({ success: false, message: 'School not found' });
 
     res.status(200).json({
       success: true,
       message: 'School module permissions updated',
-      data: school.enabledModules
+      data: school.enabledModules,
+      effectiveModules: (await require("../services/schoolAccess").schoolAccess(school._id)).flags
     });
   } catch (error) {
     next(error);
@@ -529,50 +497,13 @@ exports.getPlans = async (req, res, next) => {
       activeTenants: countMap[p._id.toString()] || 0
     }));
 
-    res.status(200).json({ success: true, count: enriched.length, data: enriched });
+    res.status(200).json({ success: true, count: enriched.length, data: enriched, modules: require("../services/schoolAccess").moduleKeys });
   } catch (error) {
     next(error);
   }
 };
 
-exports.createPlan = async (req, res, next) => {
-  try {
-    const plan = await SubscriptionPlan.create(req.body);
-    res.status(201).json({ success: true, message: 'Subscription plan created', data: plan });
-  } catch (error) {
-    next(error);
-  }
-};
-
-exports.updatePlan = async (req, res, next) => {
-  try {
-    const plan = await SubscriptionPlan.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true
-    });
-    if (!plan) return res.status(404).json({ success: false, message: 'Plan not found' });
-    res.status(200).json({ success: true, message: 'Subscription plan updated', data: plan });
-  } catch (error) {
-    next(error);
-  }
-};
-
-exports.deletePlan = async (req, res, next) => {
-  try {
-    const activeSubs = await SchoolSubscription.countDocuments({ plan: req.params.id });
-    if (activeSubs > 0) {
-      return res.status(400).json({
-        success: false,
-        message: `Cannot delete plan while ${activeSubs} school(s) are subscribed to it. Deactivate it or migrate schools first.`
-      });
-    }
-    const plan = await SubscriptionPlan.findByIdAndDelete(req.params.id);
-    if (!plan) return res.status(404).json({ success: false, message: 'Plan not found' });
-    res.status(200).json({ success: true, message: 'Subscription plan deleted' });
-  } catch (error) {
-    next(error);
-  }
-};
+Object.assign(exports, require('../services/companyPlans'));
 
 // ============================================================
 // 4. TENANT SUBSCRIPTIONS & INVOICES LEDGER
@@ -749,14 +680,29 @@ exports.convertLeadToSchool = (req, res, next) => submitSchool(req, res, next, r
 // 7. GLOBAL USERS & PLATFORM COMPANY TEAM CRUD
 // ============================================================
 
+const leadershipRoles = ['school_owner', 'school_admin', 'principal', 'vice_principal'];
+const managedRoles = ['super_admin', ...leadershipRoles];
 exports.getAllUsers = async (req, res, next) => {
   try {
-    const { role, search, schoolId, franchise, limit = 100 } = req.query;
+    const { role, schoolId, franchise } = req.query;
+    const page = Number(req.query.page ?? 1);
+    const limit = Number(req.query.limit ?? 25);
+    if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100 ||
+        (role && typeof role !== 'string')) return res.status(400).json({ success: false, message: 'Invalid account filters.' });
+    const search = String(req.query.search || '').trim().slice(0, 100).replace(/[.*+?^{}$()|[\]\\]/g, '\\$&');
     const filter = {};
     if (role && role !== 'all') filter.role = role;
     if (filter.role === 'company_employee') return res.status(403).json({ success: false, message: 'Use company team management.' });
     if (!filter.role) filter.role = { $ne: 'company_employee' };
     const assignedSchoolId = schoolId || franchise;
+    if (assignedSchoolId && assignedSchoolId !== 'all' && !mongoose.isObjectIdOrHexString(assignedSchoolId)) {
+      return res.status(400).json({ success: false, message: 'Invalid school.' });
+    }
+    if (req.query.leadership === 'true') {
+      const roles = leadershipRoles;
+      if (role && role !== 'all' && !roles.includes(role)) return res.status(400).json({ success: false, message: 'Choose a school leadership role.' });
+      if (!role || role === 'all') filter.role = { $in: roles };
+    }
     if (assignedSchoolId && assignedSchoolId !== 'all') filter.franchise = assignedSchoolId;
     if (search) {
       filter.$or = [
@@ -767,17 +713,21 @@ exports.getAllUsers = async (req, res, next) => {
     }
 
     const users = await User.find(filter)
-      .populate('franchise', 'name code subdomain')
-      .sort({ createdAt: -1 })
-      .limit(Number(limit));
+      .select('name email mobile role isActive franchise createdAt')
+      .populate({ path: 'franchise', model: SchoolCampus, select: 'name code subdomain' })
+      .sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit);
+    const total = await User.countDocuments(filter);
+    const linked = await SchoolCampus.distinct('admin', { admin: { $in: users.map(u => u._id) } });
+    const primary = new Set(linked.map(String));
 
     const data = users.map((user) => {
       const record = user.toObject();
       record.school = record.franchise || null;
+      record.primary = primary.has(user.id);
       delete record.franchise;
       return record;
     });
-    res.status(200).json({ success: true, count: data.length, data });
+    res.status(200).json({ success: true, count: data.length, data, total, page, pages: Math.ceil(total / limit) });
   } catch (error) {
     next(error);
   }
@@ -787,7 +737,6 @@ exports.createPlatformUser = async (req, res, next) => {
   try {
     const { name, email, mobile, password, role = 'super_admin', isActive = true } = req.body;
     const schoolId = req.body.schoolId || req.body.franchise;
-    const managedRoles = ['super_admin', 'school_owner', 'school_admin', 'principal', 'vice_principal'];
     if (!name || !email || !password) {
       return res.status(400).json({ success: false, message: 'Name, email, and password are required' });
     }
@@ -837,14 +786,21 @@ exports.updatePlatformUser = async (req, res, next) => {
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
 
     if (user.role === 'company_employee') return res.status(403).json({ success: false, message: 'Use company team management.' });
+    if (!managedRoles.includes(user.role)) return res.status(403).json({ success: false, message: 'Manage this profile in the school ERP.' });
     const { name, email, mobile, role, isActive, password } = req.body;
+    if (user.id === String(req.user._id) && (isActive === false || (role && role !== user.role))) {
+      return res.status(409).json({ success: false, message: 'You cannot remove your own administrator access.' });
+    }
     const schoolId = req.body.schoolId ?? req.body.franchise;
-    const managedRoles = ['super_admin', 'school_owner', 'school_admin', 'principal', 'vice_principal'];
     if (role && role !== user.role && !managedRoles.includes(role)) {
       return res.status(400).json({ success: false, message: 'Staff, parent, and student roles are managed from the school ERP.' });
     }
     const nextRole = role || user.role;
     const nextSchoolId = schoolId || user.franchise?.toString();
+    if ((nextRole !== user.role || nextSchoolId !== user.franchise?.toString() || isActive === false) &&
+        await SchoolCampus.exists({ admin: user._id })) {
+      return res.status(409).json({ success: false, message: 'Keep the primary school administrator assigned and active.' });
+    }
     if (nextRole !== 'super_admin' && !nextSchoolId) {
       return res.status(400).json({ success: false, message: 'Choose the school this account will administer.' });
     }
@@ -874,7 +830,7 @@ exports.updatePlatformUser = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: 'User updated successfully',
-      data: user
+      data: { _id: user._id, name: user.name, email: user.email, role: user.role, isActive: user.isActive }
     });
   } catch (error) {
     next(error);
@@ -886,7 +842,10 @@ exports.deletePlatformUser = async (req, res, next) => {
     if (req.params.id === req.user._id.toString()) {
       return res.status(400).json({ success: false, message: 'You cannot delete your own active super admin account.' });
     }
-    const user = await User.findOneAndDelete({ _id: req.params.id, role: { $ne: 'company_employee' } });
+    if (await SchoolCampus.exists({ admin: req.params.id })) {
+      return res.status(409).json({ success: false, message: 'A primary school administrator cannot be deleted.' });
+    }
+    const user = await User.findOneAndDelete({ _id: req.params.id, role: { $in: managedRoles } });
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
     res.status(200).json({ success: true, message: 'User deleted permanently' });
   } catch (error) {

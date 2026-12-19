@@ -13,7 +13,7 @@ const staffSchema = new mongoose.Schema({
   },
   franchise: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'Franchise',
+    ref: 'SchoolCampus',
     required: true
   },
   personalInfo: {
@@ -59,15 +59,15 @@ const staffSchema = new mongoose.Schema({
     designation: {
       type: String,
       required: true,
-      enum: ['teacher', 'counselor', 'accountant', 'receptionist', 'manager', 'coordinator', 'other']
+      trim: true, maxlength: 100
     },
     department: {
       type: String,
-      enum: ['academics', 'administration', 'accounts', 'counseling', 'operations', 'other']
+      trim: true, maxlength: 80
     },
     employeeType: {
       type: String,
-      enum: ['full-time', 'part-time', 'contract', 'intern'],
+      enum: ['full-time', 'part-time', 'contract', 'intern', 'visiting'],
       default: 'full-time'
     },
     joiningDate: {

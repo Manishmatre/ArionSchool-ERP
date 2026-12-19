@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth, accessible, home } from './context/AuthContext';
 import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
+import SchoolProfilePage from './pages/SchoolProfilePage';
 import SchoolsPage from './pages/SchoolsPage';
 import PlansPage from './pages/PlansPage';
 import BillingPage from './pages/BillingPage';
@@ -18,7 +19,7 @@ import HealthPage from './pages/HealthPage';
 import SalesPage from './pages/SalesPage';
 
 const pages = {
-  '/': DashboardPage, '/schools': SchoolsPage, '/plans': PlansPage, '/billing': BillingPage,
+  '/': DashboardPage, '/schools': SchoolsPage, '/schools/:id': SchoolProfilePage, '/plans': PlansPage, '/billing': BillingPage,
   '/leads': LeadsPage, '/domains': DomainsPage, '/users': UsersPage, '/audit': AuditPage,
   '/settings': SettingsPage, '/reports': ReportsPage, '/support': SupportPage,
   '/team': TeamPage, '/sales': SalesPage, '/health': HealthPage
