@@ -105,7 +105,12 @@ async function changeDirectory({ type, method, franchise, id, body }) {
       if (body.capacity !== undefined) record.capacity = integer(body.capacity, 1, 'Capacity');
       if (body.roomNumber !== undefined) record.roomNumber = text(body.roomNumber);
       if (id && record.isModified('capacity')) {
-        const enrolled = await Student.countDocuments({ section: record._id, status: 'active', franchise }).session(session);
+        const byYear = await Student.aggregate([
+          { $match: { section: record._id, status: 'active', franchise: record.franchise } },
+          { $group: { _id: '$academicSession', size: { $sum: 1 } } }
+        ]).session(session);
+        const legacy = byYear.find(group => !group._id)?.size || 0;
+        const enrolled = legacy + Math.max(0, ...byYear.filter(group => group._id).map(group => group.size));
         if (record.capacity < enrolled) fail(409, 'Capacity must accommodate the ' + enrolled + ' active students.');
       }
       if (await Section.exists({ _id: { $ne: record._id }, schoolClass: record.schoolClass, name: record.name }).session(session)) {
@@ -151,7 +156,8 @@ async function placementError(franchise, data, existing = {}, tx = null) {
     const selected = await Section.findOne({ _id: section, schoolClass, franchise, isActive: true }).select('capacity').session(tx).lean();
     if (!selected) return 'Choose a section of the selected class';
     const enrolled = await Student.countDocuments({
-      section, franchise, status: 'active', ...(existing._id ? { _id: { $ne: existing._id } } : {})
+      section, franchise, status: 'active', ...(year ? { academicSession: { $in: [year, null] } } : {}),
+      ...(existing._id ? { _id: { $ne: existing._id } } : {})
     }).session(tx);
     if ((data.status || existing.status || 'active') === 'active' && enrolled >= selected.capacity) {
       return 'The selected section is full';

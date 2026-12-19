@@ -79,14 +79,14 @@ async function reservePlacement(franchise, data, tx) {
   return { studentId, enrollmentNumber, admissionNumber, ...placement };
 }
 
-async function saveEnrollment(student, actor, tx) {
+async function saveEnrollment(student, actor, tx, { continuing = false } = {}) {
   await student.save({ session: tx });
   if (student.schoolClass && student.academicSession) {
     await new StudentEnrollment({
       student: student._id, academicSession: student.academicSession, schoolClass: student.schoolClass,
       section: student.section, rollNumber: student.rollNumber, status: 'active', franchise: student.franchise
     }).save({ session: tx });
-    await createObligationsFromSchoolClass(student._id, student.schoolClass, student.academicSession, student.franchise, actor, tx);
+    await createObligationsFromSchoolClass(student._id, student.schoolClass, student.academicSession, student.franchise, actor, tx, continuing);
   }
   await Campus.updateOne({ _id: student.franchise }, { $addToSet: { students: student._id } }, { session: tx });
 }

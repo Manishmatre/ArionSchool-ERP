@@ -33,6 +33,7 @@ const enquirySchema = new mongoose.Schema({
     type: String,
     default: 'General enquiry / lead'
   },
+  requestedClass: String,
   city: String,
   state: String,
   preferredContactTime: String,

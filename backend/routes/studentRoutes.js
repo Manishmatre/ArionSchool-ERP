@@ -56,6 +56,8 @@ router.route('/')
   .get(authorize(...studentViewRoles), getAllStudents)
   .post(authorize(...studentManageRoles), createStudent);
 
+router.post('/import', authorize(...studentManageRoles), require('../controllers/studentImport').importStudents);
+
 router.route('/:id')
   .get(authorizeStudentAccess, getStudent)
   .put(authorize(...studentManageRoles), authorizeStudentAccess, updateStudent)

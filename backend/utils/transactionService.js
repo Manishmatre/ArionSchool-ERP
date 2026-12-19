@@ -518,7 +518,7 @@ const paymentToTransactionView = (payment) => ({
   isLegacyPayment: true
 });
 
-const createObligationsFromSchoolClass = async (studentId, schoolClassId, academicSessionId, franchiseId, createdBy, tx = null) => {
+const createObligationsFromSchoolClass = async (studentId, schoolClassId, academicSessionId, franchiseId, createdBy, tx = null, continuing = false) => {
   const mongoose = require('mongoose');
   if (mongoose.connection.readyState !== 1) {
     // When disconnected or in mock testing without database connection, return empty safely
@@ -538,7 +538,7 @@ const createObligationsFromSchoolClass = async (studentId, schoolClassId, academ
 
   const components = [
     { component: 'tuition', amount: policy.components.tuitionFee || 0 },
-    { component: 'admission', amount: policy.components.admissionFee || 0 },
+    { component: 'admission', amount: continuing ? 0 : policy.components.admissionFee || 0 },
     { component: 'annual', amount: policy.components.annualCharges || 0 },
     { component: 'lab', amount: policy.components.labFee || 0 },
     { component: 'library', amount: policy.components.libraryFee || 0 },

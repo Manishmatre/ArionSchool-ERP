@@ -1,7 +1,8 @@
+import { StudentImport, StudentRecord } from './StudentTransitions';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { FiPlus, FiEdit2, FiTrash2, FiEye, FiUsers, FiLayers, FiCalendar } from 'react-icons/fi';
+import { FiClock, FiPlus, FiEdit2, FiTrash2, FiEye, FiUsers, FiLayers, FiCalendar } from 'react-icons/fi';
 import {
   StatCard, PageLoading, FilterBar, FilterBarActions, SearchInput, SelectField,
   Button, TableWrapper, Table, TableHead, TableBody, TableRow, TableHeader, TableCell, TableEmpty,
@@ -20,6 +21,11 @@ import useAutoRefresh from '../../hooks/useAutoRefresh';
 const ManageStudents = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const [record, setRecord] = useState(null);
+  const [importing, setImporting] = useState(false);
+  const base = user.role === 'super_admin' ? '/admin/students' : '/school/students';
+  const canManage = !['teacher', 'class_teacher'].includes(user.role);
+  const canExit = canManage && user.role !== 'admission_officer';
   const [students, setStudents] = useState([]);
   const [campuses, setCampuses] = useState([]);
   const [classes, setClasses] = useState([]);
@@ -69,7 +75,7 @@ const ManageStudents = () => {
   const fetchFilterMasters = async () => {
     try {
       const [campusRes, classRes, sessRes] = await Promise.allSettled([
-        getAllCampuses(),
+        user.role === 'super_admin' ? getAllCampuses() : Promise.resolve([]),
         academicApi.getClasses(),
         academicApi.getSessions()
       ]);
@@ -126,10 +132,10 @@ const ManageStudents = () => {
   };
 
   const handleDelete = async (id, studentName) => {
-    if (window.confirm(`Are you sure you want to delete student "${studentName}"? This will archive their school academic records.`)) {
+    if (window.confirm(`Are you sure you want to deactivate student "${studentName}"? This will archive their school academic records.`)) {
       try {
         await deleteStudent(id);
-        toast.success('Student deleted successfully');
+        toast.success('Student deactivated');
         fetchStudents();
       } catch (error) {
         toast.error('Failed to delete student');
@@ -138,7 +144,7 @@ const ManageStudents = () => {
     }
   };
 
-  if (loading && students.length === 0) {
+  if (loading && students.length === 0 && !record && !importing) {
     return (
       <Layout>
         <PageLoading message="Loading student roster..." />
@@ -153,22 +159,18 @@ const ManageStudents = () => {
           title="Student Information System (SIS)"
           subtitle="Comprehensive student roster, academic enrollment, class allocations, and attendance tracking"
           icon={FiUsers}
-          actions={
-            <Button
-              icon={FiPlus}
-              onClick={() => navigate(['school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role) ? '/school/students/add' : '/admin/students/add')}
-            >
-              Admit New Student
-            </Button>
-          }
+          actions={canManage && <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={() => setImporting(true)}>Import CSV</Button>
+            <Button icon={FiPlus} onClick={() => navigate(base + '/add')}>Admit New Student</Button>
+          </div>}
         />
 
         {/* Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard title="Enrolled Students" tone="info" icon={FiUsers} value={totalStudents || students.length} />
-          <StatCard title="Active In Class" tone="success" icon={FiLayers} value={students.filter((s) => s.status === 'active').length} />
-          <StatCard title="Promoted / Alumni" tone="primary" icon={FiCalendar} value={students.filter((s) => s.status === 'promoted' || s.status === 'alumni').length} />
-          <StatCard title="Transferred (TC)" tone="warning" icon={FiUsers} value={students.filter((s) => s.status === 'transferred' || s.status === 'withdrawn').length} />
+          <StatCard title="Matching students" tone="info" icon={FiUsers} value={totalStudents || students.length} />
+          <StatCard title="Active on page" tone="success" icon={FiLayers} value={students.filter((s) => s.status === 'active').length} />
+          <StatCard title="Graduates on page" tone="primary" icon={FiCalendar} value={students.filter((s) => s.status === 'graduated' || s.status === 'alumni').length} />
+          <StatCard title="Exits on page" tone="warning" icon={FiUsers} value={students.filter((s) => s.status === 'transferred' || s.status === 'withdrawn').length} />
         </div>
 
         {/* Filters */}
@@ -181,7 +183,7 @@ const ManageStudents = () => {
           />
           <FilterBarActions>
             {/* Class Filter */}
-            <SelectField value={classFilter} onChange={(e) => setClassFilter(e.target.value)} className="min-w-[140px]">
+            <SelectField value={classFilter} onChange={(e) => { setClassFilter(e.target.value); setCurrentPage(1); }} className="min-w-[140px]">
               <option value="all">All Classes</option>
               {classes.map((cls) => (
                 <option key={cls._id} value={cls._id}>{cls.name}</option>
@@ -189,7 +191,7 @@ const ManageStudents = () => {
             </SelectField>
 
             {/* Academic Session Filter */}
-            <SelectField value={sessionFilter} onChange={(e) => setSessionFilter(e.target.value)} className="min-w-[140px]">
+            <SelectField value={sessionFilter} onChange={(e) => { setSessionFilter(e.target.value); setCurrentPage(1); }} className="min-w-[140px]">
               <option value="all">All Sessions</option>
               {sessions.map((s) => (
                 <option key={s._id} value={s._id}>{s.sessionName}</option>
@@ -197,10 +199,12 @@ const ManageStudents = () => {
             </SelectField>
 
             {/* Status Filter */}
-            <SelectField value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="min-w-[130px]">
+            <SelectField value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }} className="min-w-[130px]">
               <option value="all">All Statuses</option>
               <option value="active">Active</option>
-              <option value="promoted">Promoted</option>
+              <option value="inactive">Inactive</option>
+              <option value="suspended">Suspended</option>
+              <option value="graduated">Graduated</option>
               <option value="transferred">Transferred</option>
               <option value="withdrawn">Withdrawn</option>
               <option value="alumni">Alumni</option>
@@ -208,7 +212,7 @@ const ManageStudents = () => {
 
             {/* Campus Filter for Super Admin */}
             {user.role === 'super_admin' && (
-              <SelectField value={campusFilter} onChange={(e) => setCampusFilter(e.target.value)} className="min-w-[150px]">
+              <SelectField value={campusFilter} onChange={(e) => { setCampusFilter(e.target.value); setCurrentPage(1); }} className="min-w-[150px]">
                 <option value="all">All Campuses</option>
                 {campuses.map((campus) => (
                   <option key={campus._id} value={campus._id}>
@@ -264,7 +268,7 @@ const ManageStudents = () => {
                           </div>
                           <div className="min-w-0">
                             <button
-                              onClick={() => navigate(['school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role) ? `/school/students/${student._id}` : `/admin/students/${student._id}`)}
+                              onClick={() => navigate(base + '/' + student._id)}
                               className="text-sm font-semibold text-primary-600 hover:text-primary-800 hover:underline truncate block"
                             >
                               {sName}
@@ -330,17 +334,18 @@ const ManageStudents = () => {
                           <IconButton
                             icon={FiEye}
                             title="View Student Profile"
-                            onClick={() => navigate(['school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role) ? `/school/students/${student._id}` : `/admin/students/${student._id}`)}
+                            onClick={() => navigate(base + '/' + student._id)}
                           />
-                          <IconButton
+                          {canManage && <IconButton icon={FiClock} title="Enrollment history" onClick={() => setRecord(student._id)} />}
+                          {canManage && !student.enrollmentClosedAt && <IconButton
                             icon={FiEdit2}
                             title="Edit Student"
-                            onClick={() => navigate(['school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role) ? `/school/students/${student._id}/edit` : `/admin/students/${student._id}/edit`)}
-                          />
-                          {user.role === 'super_admin' && (
+                            onClick={() => navigate(base + '/' + student._id + '/edit')}
+                          />}
+                          {user.role === 'super_admin' && student.status === 'active' && (
                             <IconButton
                               icon={FiTrash2}
-                              title="Delete Student"
+                              title="Deactivate student"
                               variant="danger"
                               onClick={() => handleDelete(student._id, sName)}
                             />
@@ -364,10 +369,14 @@ const ManageStudents = () => {
             <Pagination
               currentPage={currentPage}
               totalPages={totalPages}
-              onPageChange={setCurrentPage}
+              onPageChange={setCurrentPage} totalItems={totalStudents} itemsPerPage={itemsPerPage}
+              onItemsPerPageChange={size => { setItemsPerPage(size); setCurrentPage(1); }}
             />
           </div>
         )}
+        {importing && <StudentImport global={user.role === 'super_admin'} campuses={campuses} classes={classes} years={sessions}
+          onClose={() => setImporting(false)} onSaved={() => fetchStudents({ silent: true })} />}
+        {record && <StudentRecord id={record} canExit={canExit} onClose={() => setRecord(null)} onSaved={() => fetchStudents({ silent: true })} />}
       </div>
     </Layout>
   );

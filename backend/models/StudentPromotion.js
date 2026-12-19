@@ -30,10 +30,14 @@ const studentPromotionDetailSchema = new mongoose.Schema({
     enum: ['promoted', 'detained', 'compartment', 'graduated', 'withdrawn'],
     required: true
   },
+  fromRollNumber: String,
+  toRollNumber: String,
   resultMarks: {
+    totalMarks: Number,
+    maxMarks: Number,
     percentage: { type: Number, default: 0 },
     grade: { type: String, default: '' },
-    academicStatus: { type: String, default: 'pass' }
+    academicStatus: { type: String, default: 'pending' }
   },
   remarks: { type: String, default: '' }
 }, { _id: false });
@@ -84,6 +88,9 @@ const studentPromotionSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
+  graduatedCount: Number,
+  withdrawnCount: Number,
+  compartmentCount: Number,
   details: [studentPromotionDetailSchema],
   status: {
     type: String,

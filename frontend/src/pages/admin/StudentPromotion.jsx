@@ -1,553 +1,237 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
-import {
-  FiUsers,
-  FiArrowRight,
-  FiCheckCircle,
-  FiAlertCircle,
-  FiClock,
-  FiAward,
-  FiLayers,
-  FiRefreshCw,
-  FiRotateCcw,
-  FiInfo
-} from 'react-icons/fi';
+import { FiLayers } from 'react-icons/fi';
+import { useAuth } from '../../context/AuthContext';
+import { getAllCampuses } from '../../api/campusApi';
+import api from '../../api/axios';
 import Layout from '../../components/Layout';
 import PageHeader from '../../components/PageHeader';
-import SubNavTabs from '../../components/SubNavTabs';
-import {
-  StatCard,
-  Button,
-  PageLoading,
-  Card,
-  SelectField,
-  Badge,
-  TableWrapper,
-  Table,
-  TableHead,
-  TableBody,
-  TableRow,
-  TableHeader,
-  TableCell,
-  TableEmpty
-} from '../../components/ui';
-import api from '../../api/axios';
+import { Button } from '../../components/ui';
+import Pagination from '../../components/Pagination';
 
-const StudentPromotion = () => {
-  const [loading, setLoading] = useState(true);
-  const [sessions, setSessions] = useState([]);
+const input = 'w-full rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-900';
+const panel = 'rounded-xl border border-slate-200 bg-white p-4 space-y-4';
+const decisions = { promoted: 'Promote', detained: 'Repeat class', compartment: 'Await re-exam', graduated: 'Graduate', withdrawn: 'Withdraw' };
+const problem = error => toast.error(error.response?.data?.message || 'Could not load the academic records.');
+const options = rows => rows?.map(row => <option key={row._id} value={row._id}>{row.name || row.sessionName}</option>);
+const result = r => r?.maxMarks ? r.totalMarks + '/' + r.maxMarks + ' · ' + r.percentage + '% ' + (r.grade || '') + ' · ' + r.academicStatus : 'No published marks';
+
+function BatchHistory({ franchise, revision }) {
+  const [page, setPage] = useState(1);
+  const [log, setLog] = useState({ data: [], total: 0 });
+  useEffect(() => {
+    let active = true;
+    api.get('/promotions/history', { params: { franchise, page } }).then(({ data }) => {
+      if (active) setLog(data);
+    }).catch(problem);
+    return () => { active = false; };
+  }, [franchise, page, revision]);
+  return <section className={panel}>
+    <h2 className="font-semibold">Promotion history ({log.total})</h2>
+    {log.data.map(batch => <details key={batch._id} className="border-t pt-3 text-sm">
+      <summary className="cursor-pointer font-medium">{batch.previousSession?.sessionName} → {batch.nextSession?.sessionName}
+        {' · '}{batch.fromClass?.name} · {batch.totalStudents} students · {new Date(batch.createdAt).toLocaleString()} · {batch.promotedBy?.name}</summary>
+      <p className="my-2 text-xs text-slate-500">{batch.batchNumber} · {batch.status}</p>
+      {batch.details.map(d => <div className="grid gap-2 border-t py-2 sm:grid-cols-4" key={d.student}>
+        <span>{d.studentName} · {d.fromSection?.name} {d.fromRollNumber}</span>
+        <span>{result(d.resultMarks)}</span>
+        <span>{d.decision} {d.toClass?.name} {d.toSection?.name} {d.toRollNumber}</span>
+        <span className="break-words">{d.remarks}</span>
+      </div>)}
+    </details>)}
+    {log.total > 10 && <Pagination showItemsPerPage={false} currentPage={page} totalPages={Math.ceil(log.total / 10)} totalItems={log.total}
+      itemsPerPage={10} onPageChange={setPage} />}
+  </section>;
+}
+
+function Progression({ franchise }) {
+  const [years, setYears] = useState([]);
   const [classes, setClasses] = useState([]);
-  const [sections, setSections] = useState([]);
-
-  // Filter selections
-  const [previousSessionId, setPreviousSessionId] = useState('');
-  const [nextSessionId, setNextSessionId] = useState('');
-  const [fromClassId, setFromClassId] = useState('');
-  const [toClassId, setToClassId] = useState('');
-
-  // Eligible students and decisions
-  const [students, setStudents] = useState([]);
-  const [promotions, setPromotions] = useState({}); // { [studentId]: { decision: 'promoted', targetSectionId: '', remarks: '' } }
-  const [fetchingStudents, setFetchingStudents] = useState(false);
-  const [submittingBatch, setSubmittingBatch] = useState(false);
-
-  // History tab
-  const [history, setHistory] = useState([]);
-  const [activeTab, setActiveTab] = useState('rollover'); // 'rollover' | 'history'
-
-  useEffect(() => {
-    fetchPrerequisites();
-  }, []);
-
-  const fetchPrerequisites = async () => {
-    try {
-      setLoading(true);
-      const [sessionsRes, classesRes, historyRes] = await Promise.allSettled([
-        api.get('/academics/sessions'),
-        api.get('/academics/classes'),
-        api.get('/promotions/history')
-      ]);
-
-      const sessList = sessionsRes.status === 'fulfilled' ? (sessionsRes.value.data?.data || []) : [];
-      setSessions(sessList);
-
-      const currentSess = sessList.find((s) => s.isCurrent) || sessList[0];
-      if (currentSess) {
-        setPreviousSessionId(currentSess._id);
-        const nextCandidate = sessList.find((s) => s._id !== currentSess._id);
-        if (nextCandidate) setNextSessionId(nextCandidate._id);
-      }
-
-      const clsList = classesRes.status === 'fulfilled' ? (classesRes.value.data?.data || []) : [];
-      setClasses(clsList);
-      if (clsList.length > 0) {
-        setFromClassId(clsList[0]._id);
-        if (clsList.length > 1) setToClassId(clsList[1]._id);
-      }
-
-      if (historyRes.status === 'fulfilled') {
-        setHistory(historyRes.value.data?.data || []);
-      }
-    } catch (err) {
-      console.error(err);
-      toast.error('Failed to load academic setup data');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [year, setYear] = useState('');
+  const [from, setFrom] = useState('');
+  const [section, setSection] = useState('');
+  const [target, setTarget] = useState('');
+  const [rows, setRows] = useState(null);
+  const [changes, setChanges] = useState({});
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const previous = years.find(y => y._id === year);
+  const next = previous && years.find(y => y.startDate > previous.endDate);
+  const source = classes.find(c => c._id === from);
+  const destination = classes.find(c => c._id === target);
+  const pair = { previousSessionId: year, nextSessionId: next?._id, franchise };
+  const reset = () => { setRows(null); setPage(1); setChanges({}); setQuery(''); };
 
   useEffect(() => {
-    if (fromClassId) {
-      fetchSectionsForClass(fromClassId);
-    }
-  }, [fromClassId]);
+    let active = true;
+    const config = { params: { franchise } };
+    Promise.all([api.get('/academics/sessions', config), api.get('/academics/classes', config)]).then(([y, c]) => {
+      if (!active) return;
+      const open = y.data.data.filter(item => !['archived', 'completed'].includes(item.status)).sort((a, b) => a.startDate.localeCompare(b.startDate));
+      setYears(open);
+      setYear(current => open.some(i => i._id === current) ? current : (open.find(i => i.isCurrent) || open[0])?._id || '');
+      setClasses(c.data.data.filter(item => item.isActive));
+    }).catch(problem);
+    return () => { active = false; };
+  }, [franchise, revision]);
 
-  const fetchSectionsForClass = async (classId) => {
+  useEffect(() => {
+    let active = true;
+    setStatus(null);
+    if (next) api.get('/promotions/rollover', { params: pair }).then(({ data }) => {
+      if (active) setStatus(data.data);
+    }).catch(problem);
+    return () => { active = false; };
+  }, [year, next?._id, franchise, revision]);
+
+  async function load() {
+    setBusy(true);
     try {
-      const res = await api.get(`/academics/sections?schoolClass=${classId}`);
-      setSections(res.data?.data || []);
-    } catch (e) {
-      setSections([]);
-    }
-  };
-
-  const handleLoadStudents = async () => {
-    if (!previousSessionId || !fromClassId) {
-      toast.warning('Please select previous academic session and current class');
-      return;
-    }
-
-    try {
-      setFetchingStudents(true);
-      const res = await api.get('/promotions/eligible-students', {
-        params: {
-          sessionId: previousSessionId,
-          classId: fromClassId
-        }
+      const { data } = await api.get('/promotions/eligible-students', {
+        params: { franchise, classId: from, sessionId: year, sectionId: section || undefined }
       });
-
-      const list = res.data?.data || [];
-      setStudents(list);
-
-      if (res.data?.suggestedNextClass?._id) {
-        setToClassId(res.data.suggestedNextClass._id);
-      }
-
-      // Initialize promotion state
-      const initialMap = {};
-      list.forEach((st) => {
-        initialMap[st._id] = {
-          decision: st.suggestedDecision || 'promoted',
-          targetSectionId: st.currentSection?._id || '',
-          remarks: ''
-        };
-      });
-      setPromotions(initialMap);
-
-      if (list.length === 0) {
-        toast.info('No active students found in this class');
-      } else {
-        toast.success(`Loaded ${list.length} enrolled students`);
-      }
-    } catch (err) {
-      console.error(err);
-      toast.error(err.response?.data?.message || 'Failed to fetch enrolled students');
-      setStudents([]);
-    } finally {
-      setFetchingStudents(false);
-    }
-  };
-
-  const handleDecisionChange = (studentId, decision) => {
-    setPromotions((prev) => ({
-      ...prev,
-      [studentId]: {
-        ...prev[studentId],
-        decision
-      }
-    }));
-  };
-
-  const handleSectionChange = (studentId, sectionId) => {
-    setPromotions((prev) => ({
-      ...prev,
-      [studentId]: {
-        ...prev[studentId],
-        targetSectionId: sectionId
-      }
-    }));
-  };
-
-  const handleBulkSetDecision = (decision) => {
-    setPromotions((prev) => {
-      const updated = { ...prev };
-      Object.keys(updated).forEach((id) => {
-        updated[id] = { ...updated[id], decision };
-      });
-      return updated;
-    });
-    toast.info(`Set all decisions to "${decision.toUpperCase()}"`);
-  };
-
-  const handleProcessRollover = async () => {
-    if (!previousSessionId || !nextSessionId) {
-      toast.error('Please specify both source and target academic sessions');
-      return;
-    }
-
-    if (previousSessionId === nextSessionId) {
-      toast.error('Source and target academic sessions cannot be the same');
-      return;
-    }
-
-    if (!fromClassId) {
-      toast.error('Please specify current class');
-      return;
-    }
-
-    const payloadList = students.map((st) => ({
-      studentId: st._id,
-      decision: promotions[st._id]?.decision || 'promoted',
-      targetClassId: promotions[st._id]?.decision === 'promoted' ? toClassId : fromClassId,
-      targetSectionId: promotions[st._id]?.targetSectionId || undefined,
-      remarks: promotions[st._id]?.remarks || ''
-    }));
-
-    if (payloadList.length === 0) {
-      toast.warning('No students selected for promotion');
-      return;
-    }
-
-    const confirmed = window.confirm(
-      `Confirm academic rollover for ${payloadList.length} students?\n\nTarget Session: ${
-        sessions.find((s) => s._id === nextSessionId)?.sessionName || ''
-      }\nTarget Class: ${classes.find((c) => c._id === toClassId)?.name || ''}`
-    );
-    if (!confirmed) return;
-
-    try {
-      setSubmittingBatch(true);
-      const res = await api.post('/promotions/process-batch', {
-        previousSessionId,
-        nextSessionId,
-        fromClassId,
-        toClassId,
-        promotions: payloadList
-      });
-
-      toast.success(res.data?.message || 'Promotion batch executed successfully!');
-      // Refresh history and reset student list
-      handleLoadStudents();
-      api.get('/promotions/history').then((h) => setHistory(h.data?.data || []));
-    } catch (err) {
-      console.error(err);
-      toast.error(err.response?.data?.message || 'Failed to process promotion batch');
-    } finally {
-      setSubmittingBatch(false);
-    }
-  };
-
-  if (loading) {
-    return (
-      <Layout>
-        <PageHeader title="Student Promotion & Rollover" subtitle="Academic year transition management" icon={FiLayers} />
-        <PageLoading message="Loading academic setup..." />
-      </Layout>
-    );
+      reset();
+      setRows(data.data);
+    } catch (error) { problem(error); }
+    finally { setBusy(false); }
   }
 
-  const promotedCount = Object.values(promotions).filter((p) => p.decision === 'promoted').length;
-  const detainedCount = Object.values(promotions).filter((p) => p.decision === 'detained').length;
-  const compartmentCount = Object.values(promotions).filter((p) => p.decision === 'compartment').length;
-
-  return (
-    <Layout>
-      <div className="space-y-6">
-        <PageHeader
-          title="Student Promotion & Academic Rollover"
-          subtitle="Manage student progression, detention, and class transitions across academic sessions"
-          icon={FiLayers}
-        />
-
-        {/* Compact Sub-Navigation Tab Bar */}
-        <SubNavTabs
-          tabs={[
-            { id: 'rollover', label: 'Promotion Rollover', icon: FiLayers },
-            { id: 'history', label: 'Batch Logs & Audit', icon: FiClock, badge: history.length }
-          ]}
-          activeTab={activeTab}
-          onChange={setActiveTab}
-        />
-
-        {activeTab === 'rollover' ? (
-          <>
-            {/* Session & Class Configuration Strip */}
-            <Card>
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-                <SelectField
-                  label="From Academic Session"
-                  value={previousSessionId}
-                  onChange={(e) => setPreviousSessionId(e.target.value)}
-                >
-                  <option value="">Select Previous Session</option>
-                  {sessions.map((s) => (
-                    <option key={s._id} value={s._id}>
-                      {s.sessionName} {s.isCurrent ? '(Active)' : ''}
-                    </option>
-                  ))}
-                </SelectField>
-
-                <SelectField
-                  label="To Academic Session"
-                  value={nextSessionId}
-                  onChange={(e) => setNextSessionId(e.target.value)}
-                >
-                  <option value="">Select Next Session</option>
-                  {sessions.map((s) => (
-                    <option key={s._id} value={s._id}>
-                      {s.sessionName}
-                    </option>
-                  ))}
-                </SelectField>
-
-                <SelectField
-                  label="From Class"
-                  value={fromClassId}
-                  onChange={(e) => setFromClassId(e.target.value)}
-                >
-                  <option value="">Select Current Class</option>
-                  {classes.map((c) => (
-                    <option key={c._id} value={c._id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </SelectField>
-
-                <SelectField
-                  label="Promote To Class"
-                  value={toClassId}
-                  onChange={(e) => setToClassId(e.target.value)}
-                >
-                  <option value="">Select Next Class</option>
-                  {classes.map((c) => (
-                    <option key={c._id} value={c._id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </SelectField>
-              </div>
-
-              <div className="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-xs text-slate-500">
-                  <FiInfo className="text-primary-600" />
-                  <span>
-                    Historical grades, report cards, and fee ledgers will be permanently preserved in the source session.
-                  </span>
-                </div>
-                <Button
-                  variant="primary"
-                  icon={FiRefreshCw}
-                  onClick={handleLoadStudents}
-                  loading={fetchingStudents}
-                >
-                  Fetch Enrolled Students
-                </Button>
-              </div>
-            </Card>
-
-            {/* Metrics Ribbon */}
-            {students.length > 0 && (
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <StatCard title="Total Enrolled" tone="info" icon={FiUsers} value={students.length} />
-                <StatCard title="Promoting" tone="success" icon={FiCheckCircle} value={promotedCount} />
-                <StatCard title="Detaining" tone="danger" icon={FiAlertCircle} value={detainedCount} />
-                <StatCard title="Compartment / Hold" tone="warning" icon={FiClock} value={compartmentCount} />
-              </div>
-            )}
-
-            {/* Students Table */}
-            {students.length > 0 && (
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-slate-700">Bulk Decisions:</span>
-                    <button
-                      type="button"
-                      onClick={() => handleBulkSetDecision('promoted')}
-                      className="text-xs font-semibold px-2.5 py-1 bg-success-50 text-success-700 rounded-lg hover:bg-success-100"
-                    >
-                      All Promoted
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleBulkSetDecision('detained')}
-                      className="text-xs font-semibold px-2.5 py-1 bg-rose-50 text-rose-700 rounded-lg hover:bg-rose-100"
-                    >
-                      All Detained
-                    </button>
-                  </div>
-
-                  <Button
-                    variant="success"
-                    icon={FiArrowRight}
-                    onClick={handleProcessRollover}
-                    loading={submittingBatch}
-                  >
-                    Execute Promotion Batch ({promotedCount} to {classes.find((c) => c._id === toClassId)?.name || 'Next Class'})
-                  </Button>
-                </div>
-
-                <TableWrapper>
-                  <Table>
-                    <TableHead>
-                      <tr>
-                        <TableHeader>Student</TableHeader>
-                        <TableHeader>Admission No</TableHeader>
-                        <TableHeader>Current Class</TableHeader>
-                        <TableHeader>Academic Score</TableHeader>
-                        <TableHeader>Promotion Decision</TableHeader>
-                        <TableHeader>Target Section</TableHeader>
-                      </tr>
-                    </TableHead>
-                    <TableBody>
-                      {students.map((st) => {
-                        const currentDecision = promotions[st._id]?.decision || 'promoted';
-                        return (
-                          <TableRow key={st._id}>
-                            <TableCell>
-                              <div className="font-semibold text-slate-900">{st.name}</div>
-                              <div className="text-xs text-slate-500">Roll #{st.rollNumber || 'N/A'}</div>
-                            </TableCell>
-                            <TableCell>
-                              <span className="font-mono text-xs">{st.admissionNumber || st.enrollmentNumber}</span>
-                            </TableCell>
-                            <TableCell>
-                              <Badge variant="neutral">
-                                {st.currentClass?.name || 'Class'} {st.currentSection?.name ? `- ${st.currentSection.name}` : ''}
-                              </Badge>
-                            </TableCell>
-                            <TableCell>
-                              <div className="flex items-center gap-2">
-                                <span className="font-semibold text-slate-800">{st.percentage}%</span>
-                                <Badge variant={st.percentage >= 33 ? 'success' : 'danger'}>
-                                  Grade {st.grade}
-                                </Badge>
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <select
-                                value={currentDecision}
-                                onChange={(e) => handleDecisionChange(st._id, e.target.value)}
-                                className={`text-xs font-semibold rounded-lg px-2.5 py-1.5 border transition ${
-                                  currentDecision === 'promoted'
-                                    ? 'bg-success-50 border-success-200 text-success-800'
-                                    : currentDecision === 'detained'
-                                    ? 'bg-rose-50 border-rose-200 text-rose-800'
-                                    : 'bg-amber-50 border-amber-200 text-amber-800'
-                                }`}
-                              >
-                                <option value="promoted">Promoted</option>
-                                <option value="detained">Detained (Retained)</option>
-                                <option value="compartment">Compartment</option>
-                                <option value="graduated">Graduated (Alumni)</option>
-                                <option value="withdrawn">Withdrawn</option>
-                              </select>
-                            </TableCell>
-                            <TableCell>
-                              <select
-                                value={promotions[st._id]?.targetSectionId || ''}
-                                onChange={(e) => handleSectionChange(st._id, e.target.value)}
-                                className="text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5"
-                              >
-                                <option value="">Auto Section</option>
-                                {sections.map((sec) => (
-                                  <option key={sec._id} value={sec._id}>
-                                    Section {sec.name}
-                                  </option>
-                                ))}
-                              </select>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </TableWrapper>
-              </div>
-            )}
-
-            {students.length === 0 && (
-              <TableEmpty
-                icon={FiLayers}
-                title="No students loaded"
-                description="Select academic sessions and class above, then click 'Fetch Enrolled Students'."
-              />
-            )}
-          </>
-        ) : (
-          /* Promotion History Tab */
-          <TableWrapper>
-            <Table>
-              <TableHead>
-                <tr>
-                  <TableHeader>Batch Number</TableHeader>
-                  <TableHeader>Date</TableHeader>
-                  <TableHeader>Sessions Transition</TableHeader>
-                  <TableHeader>Classes Rollover</TableHeader>
-                  <TableHeader>Total</TableHeader>
-                  <TableHeader>Promoted</TableHeader>
-                  <TableHeader>Detained</TableHeader>
-                  <TableHeader>Status</TableHeader>
-                </tr>
-              </TableHead>
-              <TableBody>
-                {history.length === 0 ? (
-                  <TableEmpty colSpan={8} title="No promotion history found" description="Completed academic rollover batches will appear here." />
-                ) : (
-                  history.map((h) => (
-                    <TableRow key={h._id}>
-                      <TableCell>
-                        <span className="font-mono text-xs font-semibold text-primary-700">{h.batchNumber}</span>
-                      </TableCell>
-                      <TableCell className="text-xs text-slate-500">
-                        {h.promotionDate ? new Date(h.promotionDate).toLocaleDateString('en-IN') : 'N/A'}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1.5 text-xs font-medium text-slate-800">
-                          <span>{h.previousSession?.sessionName}</span>
-                          <FiArrowRight className="text-slate-400" />
-                          <span className="text-primary-700">{h.nextSession?.sessionName}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1.5 text-xs">
-                          <span>{h.fromClass?.name}</span>
-                          <FiArrowRight className="text-slate-400" />
-                          <span className="font-semibold text-slate-900">{h.toClass?.name || 'Same Class'}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="font-semibold">{h.totalStudents}</TableCell>
-                      <TableCell>
-                        <Badge variant="success">{h.promotedCount}</Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={h.detainedCount > 0 ? 'danger' : 'neutral'}>{h.detainedCount}</Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={h.status === 'completed' ? 'primary' : 'warning'}>
-                          {h.status?.toUpperCase() || 'COMPLETED'}
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </TableWrapper>
-        )}
+  function choose(row, decision) {
+    const cls = decision === 'detained' ? source : destination;
+    return { decision, studentId: row._id, version: row.version,
+      targetSectionId: decision === 'detained' ? row.section || '' : cls?.sections?.length === 1 ? cls.sections[0]._id : '',
+      rollNumber: row.rollNumber || '', remarks: '' };
+  }
+  const selected = Object.values(changes).filter(i => i.decision);
+  const filtered = (rows || []).filter(r => [r.studentName, r.admissionNumber, r.rollNumber, r.enrollmentNumber]
+    .join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+  const visible = filtered.slice((page - 1) * 20, page * 20);
+  function bulk(decision) {
+    setChanges({ ...changes, ...Object.fromEntries(visible.map(r => [r._id, choose(r, decision)])) });
+  }
+  async function submit(event) {
+    event.preventDefault();
+    if (selected.length > 100) return toast.error('Process up to 100 students at once.');
+    const promotions = selected.map(i => ({ ...i, targetClassId: i.decision === 'promoted' ? target : undefined }));
+    for (const item of promotions) {
+      if (item.decision === 'promoted' && !target) return toast.error('Choose the promotion class.');
+      const cls = item.decision === 'promoted' ? destination : item.decision === 'detained' ? source : null;
+      if (cls?.sections.length && !item.targetSectionId) return toast.error('Choose a section for every selected student.');
+    }
+    const counts = Object.entries(decisions).map(([d, label]) => {
+      const n = selected.filter(i => i.decision === d).length;
+      return n ? label + ' ' + n : null;
+    }).filter(Boolean).join(', ');
+    if (!window.confirm(counts + '. Save these decisions for ' + next.sessionName + '? Graduating or withdrawing disables student access.')) return;
+    setBusy(true);
+    try {
+      await api.post('/promotions/process-batch', { ...pair, fromClassId: from, fromSectionId: section, promotions });
+      toast.success('Decisions saved. Check promotion history below.');
+      reset();
+      setRevision(n => n + 1);
+    } catch (error) { problem(error); }
+    finally { setBusy(false); }
+  }
+  async function closeYear() {
+    if (!window.confirm('Permanently close ' + previous.sessionName + ' and make ' + next.sessionName + ' current?')) return;
+    setBusy(true);
+    try {
+      await api.post('/promotions/rollover', pair);
+      toast.success(next.sessionName + ' is now current.');
+      reset();
+      setStatus(null);
+      setYear('');
+      setYears([]);
+      setRevision(n => n + 1);
+    } catch (error) { problem(error); }
+    finally { setBusy(false); }
+  }
+  return <>
+    <form onSubmit={submit} className={panel}>
+      <fieldset disabled={busy} className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <label>Source year<select className={input} value={year} onChange={e => { reset(); setYear(e.target.value); }}>
+          {options(years)}
+        </select></label>
+        <label>Source class<select className={input} value={from} onChange={e => {
+          reset(); setFrom(e.target.value); setSection(''); setTarget('');
+        }}><option value="">Choose class</option>{options(classes)}</select></label>
+        <label>Source section<select className={input} value={section} onChange={e => { reset(); setSection(e.target.value); }}>
+          <option value="">All sections</option>{options(source?.sections)}
+        </select></label>
+        <label>Promotion class<select className={input} value={target} onChange={e => {
+          setTarget(e.target.value);
+          setChanges(previous => Object.fromEntries(Object.entries(previous).map(([key, item]) =>
+            [key, item.decision === 'promoted' ? { ...item, targetSectionId: '' } : item])));
+        }}><option value="">Choose for promotions</option>{options(classes.filter(c => c._id !== from && c.order >= source?.order))}</select></label>
+      </fieldset>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p>{next ? 'Next year · ' + next.sessionName : 'Add the next academic year in Academic Setup to continue.'}</p>
+        <Button type="button" disabled={busy || !next || !source} onClick={load}>Load roster</Button>
       </div>
-    </Layout>
-  );
-};
+      {rows && <fieldset disabled={busy} className="min-w-0 space-y-3">
+        <div className="flex flex-wrap items-center gap-2 border-t pt-4">
+          <input className={input + ' max-w-xs'} placeholder="Search name, admission or roll" value={query}
+            onChange={e => { setQuery(e.target.value); setPage(1); }} />
+          <Button variant="secondary" type="button" disabled={!target || !visible.length} onClick={() => bulk('promoted')}>Promote this page</Button>
+          <Button variant="secondary" type="button" disabled={!visible.length} onClick={() => bulk('detained')}>Repeat this page</Button>
+          <Button variant="ghost" type="button" onClick={() => setChanges({})}>Clear all</Button>
+        </div>
+        <p className="text-xs text-slate-600">Review published marks before deciding. Students awaiting a re-exam remain in their current class.</p>
+        {!visible.length && <p>No matching active enrollments.</p>}
+        {visible.map(row => {
+          const draft = changes[row._id] || {};
+          const cls = draft.decision === 'promoted' ? destination : draft.decision === 'detained' ? source : null;
+          const update = patch => setChanges(prev => ({ ...prev, [row._id]: { ...draft, ...patch } }));
+          return <div className="grid gap-3 border-t py-3 md:grid-cols-2 xl:grid-cols-4 items-center" key={row._id}>
+            <div><strong>{row.studentName}</strong><p className="text-xs">{row.admissionNumber} · {source.sections.find(s => s._id === row.section)?.name} {row.rollNumber}</p>
+              <p className="text-xs text-slate-600">{result(row.resultSummary)}</p>{row.deferred && <span className="text-amber-700">Awaiting re-exam</span>}</div>
+            <select className={input} aria-label={'Decision for ' + row.studentName} value={draft.decision || ''}
+              onChange={e => update(choose(row, e.target.value))}>
+              <option value="">No change</option>
+              {Object.entries(decisions).map(([key, text]) => <option key={key} value={key} disabled={key === 'compartment' && row.deferred}>{text}</option>)}
+            </select>
+            {cls && <div className="flex gap-2">
+              {!!cls.sections.length && <select aria-label={'Next section for ' + row.studentName} className={input}
+                value={draft.targetSectionId} onChange={e => update({ targetSectionId: e.target.value })}>
+                <option value="">Section</option>{options(cls.sections)}</select>}
+              <input aria-label={'Next roll for ' + row.studentName} placeholder="Next roll" className={input} maxLength={40}
+                value={draft.rollNumber} onChange={e => update({ rollNumber: e.target.value })} />
+            </div>}
+            {draft.decision && <input placeholder="Remarks" aria-label={'Remarks for ' + row.studentName} maxLength={500}
+              className={input} value={draft.remarks} onChange={e => update({ remarks: e.target.value })} />}
+          </div>;
+        })}
+        {filtered.length > 20 && <Pagination showItemsPerPage={false} currentPage={page} totalPages={Math.ceil(filtered.length / 20)}
+          totalItems={filtered.length} itemsPerPage={20} onPageChange={setPage} />}
+        <Button disabled={!selected.length} type="submit">Save decisions ({selected.length})</Button>
+      </fieldset>}
+    </form>
+    {status && next && <section className={panel}>
+      <h2 className="font-semibold">Close academic year</h2>
+      <p>{status.remaining} unresolved across all classes · {status.paused} inactive or suspended. Resolve these records before closing.</p>
+      <Button disabled={busy || status.remaining !== 0 || !(previous.isCurrent || next.isCurrent)} onClick={closeYear}>
+        Close {previous.sessionName} and start {next.sessionName}
+      </Button>
+    </section>}
+    <BatchHistory key={revision} franchise={franchise} revision={revision} />
+  </>;
+}
 
-export default StudentPromotion;
+export default function StudentPromotion() {
+  const { user } = useAuth();
+  const global = user.role === 'super_admin';
+  const [schools, setSchools] = useState([]);
+  const [school, setSchool] = useState('');
+  useEffect(() => {
+    if (global) getAllCampuses().then(r => setSchools(r.data || [])).catch(problem);
+  }, [global]);
+  return <Layout><div className="space-y-4 text-sm text-slate-800">
+    <PageHeader title="Student Promotion & Rollover" icon={FiLayers} subtitle="Review results, assign next year’s classes and close the academic year." />
+    {global && <label>School<select className={input} value={school} onChange={e => setSchool(e.target.value)}>
+      <option value="">Choose school</option>{options(schools)}</select></label>}
+    {(!global || school) && <Progression key={school} franchise={school || undefined} />}
+  </div></Layout>;
+}

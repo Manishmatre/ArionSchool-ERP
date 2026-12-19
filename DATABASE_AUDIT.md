@@ -129,3 +129,7 @@ CompanyWorkerRun records the worker name, start and end, duration and outcome. A
 ## Company configuration v2.0.176
 
 PlatformConfig gains revision, defaulting to zero for existing configurations. CompanySettingsRevision stores a unique revision number, actor, timestamp, changed field names and approved non-secret before and after values. The singleton and revision are written together on a MongoDB replica set. Reads have no initialization side effect. Existing plans and subscriptions are unchanged.
+
+## School progression v2.0.177
+
+Additive fields on Enquiry, Student, StudentPromotion and AcademicSession preserve requested class, final exits, old and new rolls, decision totals, results and year closure actor/date/target. Admission has an index on franchise and enquiry. Existing data is retained. Transactions require a replica set. New placements use the destination fee policy and exclude repeat admission charges for continuing students. No production migration or backfill ran.

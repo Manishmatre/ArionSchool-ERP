@@ -72,20 +72,15 @@ studentMarkSchema.pre('save', function (next) {
   this.percentage = Math.round(((this.marksObtained / max) * 100) * 10) / 10;
   this.isPassed = this.marksObtained >= (this.passMarks || 33);
 
-  // Standard CBSE 9-Point Grading Scale
-  const p = this.percentage;
-  if (p >= 91) this.grade = 'A1';
-  else if (p >= 81) this.grade = 'A2';
-  else if (p >= 71) this.grade = 'B1';
-  else if (p >= 61) this.grade = 'B2';
-  else if (p >= 51) this.grade = 'C1';
-  else if (p >= 41) this.grade = 'C2';
-  else if (p >= 33) this.grade = 'D';
-  else if (p >= 21) this.grade = 'E1';
-  else this.grade = 'E2';
-
+  this.grade = gradeFor(this.percentage);
   next();
 });
+
+function gradeFor(p) {
+  const scale = [[91, 'A1'], [81, 'A2'], [71, 'B1'], [61, 'B2'], [51, 'C1'], [41, 'C2'], [33, 'D'], [21, 'E1']];
+  return scale.find(([minimum]) => p >= minimum)?.[1] || 'E2';
+}
+studentMarkSchema.statics.gradeFor = gradeFor;
 
 studentMarkSchema.index({ exam: 1, student: 1, subject: 1 }, { unique: true });
 studentMarkSchema.index({ schoolClass: 1, section: 1, exam: 1 });

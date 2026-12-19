@@ -355,6 +355,7 @@ const Sidebar = ({ role, user, isOpen = true, toggleSidebar = () => { } }) => {
 
     // Student Management
     { section: 'Student Management' },
+    { path: '/school/admissions', icon: FiMail, label: 'Admissions', matchPrefixes: ['/school/admissions'] },
     {
       path: '/school/students',
       icon: FiUsers,

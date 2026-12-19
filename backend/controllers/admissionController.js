@@ -1,3 +1,4 @@
+const { literal } = require('./schoolIntake');
 const mongoose = require('mongoose');
 const { randomBytes } = require('node:crypto');
 const { reservePlacement, saveEnrollment, enrollmentError, reject } = require('../services/schoolEnrollment');
@@ -101,12 +102,12 @@ exports.getAllAdmissions = async (req, res, next) => {
 
     // Filter by course
     if (req.query.course) {
-      query.course = { $regex: req.query.course, $options: 'i' };
+      query.course = { $regex: literal(req.query.course), $options: 'i' };
     }
 
     // Filter by center
     if (req.query.center) {
-      query.center = { $regex: req.query.center, $options: 'i' };
+      query.center = { $regex: literal(req.query.center), $options: 'i' };
     }
 
     // Filter by assigned user
@@ -117,9 +118,12 @@ exports.getAllAdmissions = async (req, res, next) => {
     // Search by name, email, or phone
     if (req.query.search) {
       query.$or = [
-        { fullName: { $regex: req.query.search, $options: 'i' } },
-        { email: { $regex: req.query.search, $options: 'i' } },
-        { phone: { $regex: req.query.search, $options: 'i' } }
+        { course: { $regex: literal(req.query.search), $options: 'i' } },
+        { admissionNumber: { $regex: literal(req.query.search), $options: 'i' } },
+        ...(mongoose.isObjectIdOrHexString(req.query.search) ? [{ _id: req.query.search }] : []),
+        { fullName: { $regex: literal(req.query.search), $options: 'i' } },
+        { email: { $regex: literal(req.query.search), $options: 'i' } },
+        { phone: { $regex: literal(req.query.search), $options: 'i' } }
       ];
     }
 
@@ -135,8 +139,8 @@ exports.getAllAdmissions = async (req, res, next) => {
     }
 
     // Pagination
-    const page = parseInt(req.query.page, 10) || 1;
-    const limit = parseInt(req.query.limit, 10) || 20;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.max(1, Math.min(200, parseInt(req.query.limit, 10) || 20));
     const startIndex = (page - 1) * limit;
 
     const total = await Admission.countDocuments(query);
@@ -145,7 +149,7 @@ exports.getAllAdmissions = async (req, res, next) => {
       .populate('assignedTo', 'name email')
       .populate('convertedToStudent', 'studentId personalInfo')
       .populate('notes.addedBy', 'name')
-      .sort('-createdAt')
+      .sort({ createdAt: -1, _id: -1 })
       .limit(limit)
       .skip(startIndex)
       .lean();
@@ -231,7 +235,7 @@ exports.updateAdmission = async (req, res, next) => {
     });
 
     if (updates.assignedTo) {
-      const assigneeQuery = { _id: updates.assignedTo, isActive: true, franchise: admission.franchise };
+      const assigneeQuery = { _id: updates.assignedTo, isActive: true, franchise: admission.franchise, role: { $in: ['school_admin', 'principal', 'school_owner', 'vice_principal', 'admission_officer', 'franchise_admin'] } };
       const assignee = await User.findOne(assigneeQuery);
       if (!assignee) return res.status(400).json({ success: false, message: 'Assigned user must be active in this school' });
     }
@@ -241,6 +245,7 @@ exports.updateAdmission = async (req, res, next) => {
       if (!['pending', 'contacted', 'verified', 'approved', 'rejected'].includes(updates.status)) {
         return res.status(400).json({ success: false, message: 'Select a valid application status.' });
       }
+      updates.pipelineStage = { rejected: 'rejected', verified: 'document_verification', approved: 'fee_payment' }[updates.status] || 'application_submitted';
       filter.convertedToStudent = null;
       filter.status = { $ne: 'enrolled' };
     }
@@ -403,7 +408,9 @@ exports.convertToStudent = async (req, res, next) => {
       const lastName = String(req.body.personalInfo?.lastName ?? parts.slice(1).join(' ')).trim();
       const rawName = [firstName, lastName].filter(Boolean).join(' ');
       const studentEmail = admission.email.trim().toLowerCase();
-      if (!firstName || !studentEmail) reject(400, 'The student needs a first name and an email');
+      if (!firstName || !lastName || !studentEmail) reject(400, 'Enter the student first name, last name and email.');
+      const birth = req.body.personalInfo?.dateOfBirth || req.body.dateOfBirth || admission.dob;
+      if (birth && (!Number.isFinite(+new Date(birth)) || new Date(birth) > new Date())) reject(400, 'Check the date of birth.');
       if (await User.exists({ email: studentEmail }).session(tx)) {
         reject(409, 'A login already uses this student email. Check the application before continuing.');
       }
@@ -436,6 +443,10 @@ exports.convertToStudent = async (req, res, next) => {
             password: parentPassword, role: 'parent', franchise: franchiseId });
         }
       }
+      const father = req.body.personalInfo?.fatherName || req.body.fatherName || admission.fatherName;
+      const mother = req.body.personalInfo?.motherName || req.body.motherName || admission.motherName;
+      const guardian = admission.guardianName || father || mother;
+      const relation = admission.guardianName ? 'Guardian' : father ? 'Father' : mother ? 'Mother' : 'Guardian';
       const student = new Student({
         user: studentUser._id,
         studentId,
@@ -469,15 +480,15 @@ exports.convertToStudent = async (req, res, next) => {
             mobile: req.body.personalInfo?.motherMobile || admission.motherMobile
           },
           primaryGuardian: {
-            name: admission.guardianName || req.body.personalInfo?.fatherName || req.body.fatherName || admission.fatherName || admission.motherName,
-            relation: admission.fatherName ? 'Father' : admission.motherName ? 'Mother' : 'Guardian',
+            name: guardian,
+            relation,
             mobile: parentPhone,
             email: parentEmail || undefined
           }
         },
         emergencyContacts: parentPhone ? [{
-          name: admission.guardianName || req.body.personalInfo?.fatherName || admission.fatherName || admission.motherName || 'Primary Contact',
-          relation: admission.fatherName ? 'Father' : admission.motherName ? 'Mother' : 'Guardian',
+          name: guardian || 'Primary Contact',
+          relation,
           phone: parentPhone,
           isAuthorizedPickup: true
         }] : [],
@@ -507,10 +518,10 @@ exports.convertToStudent = async (req, res, next) => {
           }
         },
         guardianInfo: {
-          name: admission.guardianName || admission.fatherName || admission.motherName,
+          name: guardian,
           mobile: parentPhone,
           email: parentEmail || undefined,
-          relation: admission.fatherName ? 'Father' : admission.motherName ? 'Mother' : 'Guardian'
+          relation
         },
         fees: {
           totalFees: admission.admissionFee?.amount || 0,
@@ -530,6 +541,13 @@ exports.convertToStudent = async (req, res, next) => {
         convertedToStudent: student._id, admissionNumber, pipelineStage: 'confirmed', status: 'enrolled',
         academicSession: targetSessionId, schoolClass: targetClassId, section: targetSectionId
       });
+      if (admission.enquiry) {
+        const linked = await require('../models/Enquiry').findOneAndUpdate({
+          _id: admission.enquiry, franchise: franchiseId, convertedToStudent: null
+        }, { $set: { convertedToStudent: student._id, status: 'converted', updatedAt: new Date() },
+          $push: { followUps: { notes: 'Enrollment confirmed', contactedBy: req.user._id } } }, { session: tx });
+        if (!linked) reject(409, 'The linked enquiry is missing or already converted.');
+      }
       await admission.save({ session: tx });
       result = {
         admission, student,

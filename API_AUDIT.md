@@ -162,3 +162,7 @@ GET /api/platform-admin/operations requires health access. It returns aggregate 
 ## Company configuration v2.0.176
 
 Owner GET /api/platform-admin/config returns editable values and revision, recent change metadata and actual gateway mode. PUT accepts the same editable values and current revision. No gateway, AI or credential fields can be saved through this route. Public GET /api/platform-admin/public/config returns contact and product details, primary and app domains, advisory status and current message, public registration policy and web version. GET /api/platform-admin/plans includes defaultTrialDays. POST uses that value when omitted. POST /api/auth/register and first-time Google sign-up enforce the public registration switch.
+
+## School progression v2.0.177
+
+Staff use GET and POST /api/admissions/enquiries, PUT and DELETE /api/admissions/enquiries/:id and POST /api/admissions/enquiries/:id/apply. The existing conversion endpoint closes the enquiry with the application. POST /api/students/import accepts one placement, rows and a required preview boolean. GET /api/students/:id/lifecycle returns history. Transfer and alumni posts revoke student access. GET /api/promotions/eligible-students reads the selected class and year. POST /api/promotions/process-batch accepts 1–100 unique decisions. GET /api/promotions/history returns paged snapshots. GET and POST /api/promotions/rollover check outstanding enrollments and advance the campus calendar respectively.

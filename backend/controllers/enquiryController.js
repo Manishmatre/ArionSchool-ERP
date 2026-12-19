@@ -10,6 +10,8 @@ const studentController = require('./studentController');
 
 const findEnquiryForUser = (req, id) => {
   const query = { _id: id };
+  // School intake and its application must be changed together.
+  if (req.method !== 'GET') query.enquiryType = { $nin: ['admission', 'walk_in'] };
   if (isSchoolTenantUser(req.user)) {
     const schoolId = getSchoolTenantId(req.user);
     if (!schoolId) return Promise.resolve(null);
@@ -406,7 +408,10 @@ exports.updateEnquiry = async (req, res, next) => {
       });
     }
 
-    const updates = { ...req.body };
+    const updates = {};
+    for (const field of ['name', 'email', 'mobile', 'course', 'message', 'city', 'state', 'preferredContactTime', 'source', 'priority', 'notes']) {
+      if (req.body[field] !== undefined) updates[field] = req.body[field];
+    }
     if (isSchoolTenantUser(req.user)) updates.franchise = getSchoolTenantId(req.user);
     Object.assign(enquiry, updates);
     await enquiry.save();

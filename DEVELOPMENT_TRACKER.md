@@ -1,5 +1,9 @@
 # ArionSchool ERP Development Tracker
 
+## 19 December 2026 • Admission through year close v2.0.177
+
+School staff can track enquiries, start applications, confirm enrollment, preview and commit CSV registrations, inspect enrollment history and record exits. Promotion uses the selected year’s published marks, explicit decisions and atomic placement checks. Year close checks all classes and records the next current year. School and console builds passed. Targeted regression passed 7/7 including Chrome with no console or HTTP errors. Exam entry and publication still need to feed this workflow directly. Provider acceptance remains pending.
+
 ## 19 December 2026 • Company settings and registration enforcement v2.0.176
 
 Company settings persist with validation, stale-write protection and audit history. The school web app displays the advisory, public signup checks the policy, and new plans pick up the default trial period. The payment status reflects actual server configuration. All four web production builds passed. Hold release at 2/18. First external priority is the dedicated company Razorpay sandbox lifecycle including provider-confirmed refund and reconciliation. Regression passed 147/147 with no skips. Restored 131 collections and verified the API. [Execution record](COMMERCIAL_EXECUTION.md) · [Company tracker](COMPANY_PORTAL_TRACKER.md)

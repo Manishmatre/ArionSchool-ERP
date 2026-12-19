@@ -54,6 +54,7 @@ const studentSchema = new mongoose.Schema({
     type: Date,
     default: Date.now
   },
+  enrollmentClosedAt: Date,
   loginDisabledByEnrollment: { type: Boolean, select: false },
   status: {
     type: String,

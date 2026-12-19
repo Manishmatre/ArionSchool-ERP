@@ -15,6 +15,7 @@ function parseDate(value, label) {
 }
 
 async function isReferenced(id, tx) {
+  if (await AcademicSession.exists({ rolledInto: id }).session(tx)) return true;
   for (const model of ['Student', 'Admission', 'Attendance', 'SchoolClass', 'SchoolExam', 'SchoolCertificate',
     'FeePolicy', 'FeeObligation', 'FeeConcession', 'SchoolFeeReceipt', 'TimetableEntry']) {
     if (await require('../models/' + model).exists({ academicSession: id }).session(tx)) return true;
@@ -45,6 +46,7 @@ async function changeSession({ franchise, id, body = {}, operation }) {
     const record = id ? await AcademicSession.findOne({ _id: id, franchise }).session(tx)
       : new AcademicSession({ franchise });
     if (!record) fail(404, 'Academic session not found');
+    if (record.closedAt) fail(409, 'The rolled-over year is closed.');
     const selected = !!record.isCurrent || String(school.academicSession) === record.id;
     if (operation === 'delete') {
       if (selected) fail(409, 'Select a different current session before deleting this one.');

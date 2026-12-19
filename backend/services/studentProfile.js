@@ -108,6 +108,7 @@ async function editStudent(actor, studentId, data) {
     if (previous.schoolClass && !next.schoolClass) reject(400, 'Select a class for this student.');
     const placementChanged = placementFields.some(key => id(previous[key]) !== id(next[key]));
     if (placementChanged) {
+      if (student.enrollmentClosedAt || (previous.status === 'withdrawn' && student.transferHistory.length)) reject(409, 'A recorded exit is final.');
       if (!openStates.includes(previous.status)) reject(409, 'This student has a finalized enrollment.');
       if (next.status === 'active' || placementFields.some(key => key !== 'status' && id(previous[key]) !== id(next[key]))) {
         const checked = await validatePlacement(campus, next, tx, student);

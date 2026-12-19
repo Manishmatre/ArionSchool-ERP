@@ -28,6 +28,9 @@ const academicSessionSchema = new mongoose.Schema({
     enum: ['upcoming', 'active', 'completed', 'archived'],
     default: 'active'
   },
+  closedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  closedAt: Date,
+  rolledInto: { type: mongoose.Schema.Types.ObjectId, ref: 'AcademicSession' },
   description: {
     type: String,
     trim: true

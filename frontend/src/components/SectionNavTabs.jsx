@@ -173,8 +173,9 @@ export default function SectionNavTabs({ extraActions = null, portalRef = null }
       ]
     },
     students: {
-      matchPrefixes: ['/school/students', '/school/student-promotion', '/school/classes', '/school/sections', '/school/transfer-certificates', '/school/student-certificates', '/school/id-cards'],
+      matchPrefixes: ['/school/admissions', '/school/students', '/school/student-promotion', '/school/classes', '/school/sections', '/school/transfer-certificates', '/school/student-certificates', '/school/id-cards'],
       tabs: [
+        { label: 'Admissions', path: '/school/admissions' },
         { label: 'All Students', path: '/school/students', exact: true },
         { label: 'Promotion', path: '/school/student-promotion' },
         { label: 'Classes & Sections', path: '/school/classes' },
@@ -356,7 +357,7 @@ export default function SectionNavTabs({ extraActions = null, portalRef = null }
       <div className="flex flex-wrap sm:flex-nowrap items-center justify-between min-h-[44px] gap-2 sm:gap-3 py-0.5 sm:py-0">
         {/* Left Side: Consistent Horizontal Top Section Tabs */}
         <div className="flex items-center min-w-0 flex-1 overflow-x-auto no-scrollbar gap-0.5 -mb-px">
-          {currentSection?.tabs?.map((tab, idx) => {
+          {currentSection?.tabs?.filter(tab => role !== 'admission_officer' || ['/school/admissions', '/school/students'].includes(tab.path)).map((tab, idx) => {
             const active = isTabActive(tab);
             return (
               <Link

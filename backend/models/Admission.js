@@ -160,4 +160,6 @@ admissionSchema.index({ phone: 1 });
 admissionSchema.index({ status: 1 });
 admissionSchema.index({ createdAt: -1 });
 
+admissionSchema.index({ franchise: 1, enquiry: 1 });
+
 module.exports = mongoose.model('Admission', admissionSchema);

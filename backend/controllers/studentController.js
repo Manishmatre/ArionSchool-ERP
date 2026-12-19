@@ -162,7 +162,7 @@ exports.getAllStudents = async (req, res, next) => {
       query.rollNumber = req.query.rollNumber;
     }
     if (req.query.admissionNumber) {
-      query.admissionNumber = { $regex: req.query.admissionNumber, $options: 'i' };
+      query.admissionNumber = { $regex: require('./schoolIntake').literal(req.query.admissionNumber), $options: 'i' };
     }
 
     // Super admin can filter by school if provided; tenant users are strictly scoped
@@ -183,7 +183,7 @@ exports.getAllStudents = async (req, res, next) => {
     }
 
     const isPicker = req.query.picker === 'true';
-    const search = (req.query.search || '').trim();
+    const search = require('./schoolIntake').literal((req.query.search || '').trim());
     const limit = Math.min(parseInt(req.query.limit, 10) || (isPicker ? 50 : 0), 100);
     const page = parseInt(req.query.page, 10) || 1;
 
@@ -192,6 +192,9 @@ exports.getAllStudents = async (req, res, next) => {
         { 'personalInfo.firstName': { $regex: search, $options: 'i' } },
         { 'personalInfo.lastName': { $regex: search, $options: 'i' } },
         { studentId: { $regex: search, $options: 'i' } },
+        { admissionNumber: { $regex: search, $options: 'i' } },
+        { rollNumber: { $regex: search, $options: 'i' } },
+        { 'contactInfo.email': { $regex: search, $options: 'i' } },
         { enrollmentNumber: { $regex: search, $options: 'i' } }
       ];
       appendSearchConditions(query, searchConditions);
@@ -1532,94 +1535,9 @@ exports.addProfileTimelineEntry = async (req, res, next) => {
   }
 };
 
-// @desc    Record student transfer / TC withdrawal
-// @route   POST /api/students/:id/transfer
-// @access  Private (Principal / School Admin)
-exports.recordStudentTransfer = async (req, res, next) => {
-  try {
-    const { targetSchool, tcNumber, reason, remarks, actionType } = req.body;
-    const student = await Student.findById(req.params.id);
-    if (!student) {
-      return res.status(404).json({ success: false, message: 'Student not found' });
-    }
-    const statusVal = actionType === 'withdrawn' ? 'withdrawn' : 'transferred';
-    student.status = statusVal;
-
-    if (!student.transferHistory) student.transferHistory = [];
-    student.transferHistory.push({
-      transferDate: new Date(),
-      targetSchool: targetSchool || '',
-      tcNumber: tcNumber || '',
-      reason: reason || '',
-      processedBy: req.user._id,
-      remarks: remarks || ''
-    });
-
-    if (!student.profileTimeline) student.profileTimeline = [];
-    student.profileTimeline.unshift({
-      type: 'general',
-      title: `Student ${statusVal === 'withdrawn' ? 'Withdrawn' : 'Transferred'}`,
-      note: `TC No: ${tcNumber || 'N/A'}. Reason: ${reason || 'N/A'}. Target: ${targetSchool || 'N/A'}`,
-      createdBy: req.user._id,
-      createdAt: new Date()
-    });
-    await student.save();
-
-    // Mark active enrollments
-    const StudentEnrollment = require('../models/StudentEnrollment');
-    await StudentEnrollment.updateMany(
-      { student: student._id, status: 'active' },
-      { status: statusVal }
-    );
-
-    res.status(200).json({
-      success: true,
-      message: `Student status successfully updated to ${statusVal}`,
-      data: student
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// @desc    Convert student to alumni
-// @route   POST /api/students/:id/alumni
-// @access  Private (Principal / School Admin)
-exports.convertToAlumni = async (req, res, next) => {
-  try {
-    const { graduationYear, remarks } = req.body;
-    const student = await Student.findById(req.params.id);
-    if (!student) {
-      return res.status(404).json({ success: false, message: 'Student not found' });
-    }
-    student.status = 'alumni';
-
-    if (!student.profileTimeline) student.profileTimeline = [];
-    student.profileTimeline.unshift({
-      type: 'academic',
-      title: 'Converted to Alumni / Graduated',
-      note: `Graduated in ${graduationYear || new Date().getFullYear()}. ${remarks || ''}`,
-      createdBy: req.user._id,
-      createdAt: new Date()
-    });
-    await student.save();
-
-    // Mark active enrollments as graduated
-    const StudentEnrollment = require('../models/StudentEnrollment');
-    await StudentEnrollment.updateMany(
-      { student: student._id, status: 'active' },
-      { status: 'graduated' }
-    );
-
-    res.status(200).json({
-      success: true,
-      message: 'Student converted to Alumni successfully',
-      data: student
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+const { exitHandler } = require('../services/studentExit');
+exports.recordStudentTransfer = exitHandler(false);
+exports.convertToAlumni = exitHandler(true);
 
 // @desc    Get complete student lifecycle records
 // @route   GET /api/students/:id/lifecycle
@@ -1644,12 +1562,15 @@ exports.getStudentLifecycle = async (req, res, next) => {
     const FeeObligation = require('../models/FeeObligation');
 
     const [enrollments, feeObligations] = await Promise.all([
-      StudentEnrollment.find({ student: student._id })
+      StudentEnrollment.find({ student: student._id, franchise: student.franchise })
+        .populate('promotedTo.schoolClass', 'name')
+        .populate('promotedTo.academicSession', 'sessionName')
+        .populate('promotedTo.section', 'name')
         .populate('academicSession', 'sessionName startDate endDate')
         .populate('schoolClass', 'name code order')
         .populate('section', 'name')
         .sort('-createdAt'),
-      FeeObligation.find({ student: student._id }).sort('dueDate')
+      FeeObligation.find({ student: student._id, franchise: student.franchise }).sort('dueDate')
     ]);
 
     res.status(200).json({

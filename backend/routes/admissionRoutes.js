@@ -27,6 +27,14 @@ const admissionStaffRoles = ['super_admin', 'school_admin', 'franchise_admin', '
 router.get('/', authorize(...admissionStaffRoles), getAllAdmissions);
 router.get('/stats', authorize(...admissionStaffRoles), getAdmissionStats);
 
+const intake = require('../controllers/schoolIntake');
+const staff = authorize(...admissionStaffRoles);
+router.get('/enquiries', staff, intake.list);
+router.post('/enquiries', staff, intake.action('create'));
+router.put('/enquiries/:id', staff, intake.action('edit'));
+router.delete('/enquiries/:id', authorize('super_admin', 'school_admin'), intake.action('delete'));
+router.post('/enquiries/:id/apply', staff, intake.action('apply'));
+
 router.route('/:id')
   .get(authorize(...admissionStaffRoles), getAdmission)
   .put(authorize(...admissionStaffRoles), updateAdmission)

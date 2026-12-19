@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import AdmissionEnquiries from './AdmissionEnquiries';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useAuth } from '../../context/AuthContext';
@@ -87,52 +88,40 @@ const ManageAdmissions = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
+  const [total, setTotal] = useState(0);
+  const requests = useRef(0);
   useEffect(() => {
-    loadData();
+    Promise.all([getAdmissionStats(), api.get('/academics/classes'), api.get('/academics/sessions')])
+      .then(([summary, grades, years]) => {
+        setStats(summary.data);
+        setClasses(grades.data.data.filter(item => item.isActive));
+        setSessions(years.data.data);
+      }).catch(() => toast.error('Could not load admission setup.'))
+      .finally(() => setLoading(false));
   }, []);
 
-  const loadData = async () => {
+  const fetchAdmissions = async () => {
+    const request = ++requests.current;
     try {
-      setLoading(true);
-      const [admissionsRes, statsRes, classesRes, sessionsRes] = await Promise.all([
-        getAllAdmissions({ limit: 200 }).catch(() => ({ data: [] })),
-        getAdmissionStats().catch(() => ({ data: {} })),
-        api.get('/academics/classes').catch(() => ({ data: { data: [] } })),
-        api.get('/academics/sessions').catch(() => ({ data: { data: [] } }))
-      ]);
-
-      setAdmissions(admissionsRes.data || []);
-      setStats(statsRes.data || null);
-      setClasses((classesRes.data?.data || []).filter(item => item.isActive !== false));
-      setSessions(sessionsRes.data?.data || []);
-    } catch (error) {
-      toast.error('Failed to fetch admissions data');
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
+      const data = await getAllAdmissions({ limit: itemsPerPage, page: currentPage, search: searchTerm.trim() || undefined,
+        status: activeTab === 'all' ? undefined : activeTab, priority: priorityFilter === 'all' ? undefined : priorityFilter });
+      if (request !== requests.current) return;
+      if (!data.data.length && currentPage > 1) setCurrentPage(currentPage - 1);
+      else { setAdmissions(data.data); setTotal(data.total); }
+    } catch { toast.error('Could not load applications.'); }
   };
 
-  const fetchAdmissions = async ({ silent = false } = {}) => {
-    try {
-      if (!silent) setLoading(true);
-      const data = await getAllAdmissions({ limit: 200 });
-      setAdmissions(data.data || []);
-    } catch (error) {
-      if (!silent) toast.error('Failed to refresh admissions');
-      console.error(error);
-    } finally {
-      if (!silent) setLoading(false);
-    }
-  };
+  useEffect(() => {
+    if (activeTab === 'enquiries') return;
+    const timer = setTimeout(fetchAdmissions, 180);
+    return () => { clearTimeout(timer); requests.current++; };
+  }, [activeTab, priorityFilter, searchTerm, itemsPerPage, currentPage]);
 
   const fetchStats = async () => {
     try {
       const data = await getAdmissionStats();
       setStats(data.data);
-    } catch (error) {
-      console.error('Failed to fetch stats:', error);
-    }
+    } catch { toast.error('Could not refresh totals.'); }
   };
 
   const handleDelete = async (id) => {
@@ -140,11 +129,10 @@ const ManageAdmissions = () => {
     try {
       await deleteAdmission(id);
       toast.success('Admission deleted successfully');
-      setAdmissions((prev) => prev.filter((a) => a._id !== id));
+      fetchAdmissions();
       fetchStats();
     } catch (error) {
       toast.error('Failed to delete admission');
-      console.error(error);
     }
   };
 
@@ -152,13 +140,10 @@ const ManageAdmissions = () => {
     try {
       await updateAdmission(id, { status: newStatus });
       toast.success(`Application status updated to ${newStatus}`);
-      setAdmissions((prev) =>
-        prev.map((a) => (a._id === id ? { ...a, status: newStatus } : a))
-      );
+      fetchAdmissions();
       fetchStats();
     } catch (error) {
       toast.error('Failed to update status');
-      console.error(error);
     }
   };
 
@@ -166,13 +151,10 @@ const ManageAdmissions = () => {
     try {
       await updateAdmission(id, { priority: newPriority });
       toast.success('Priority updated successfully');
-      setAdmissions((prev) =>
-        prev.map((a) => (a._id === id ? { ...a, priority: newPriority } : a))
-      );
+      fetchAdmissions();
       fetchStats();
     } catch (error) {
       toast.error('Failed to update priority');
-      console.error(error);
     }
   };
 
@@ -185,7 +167,7 @@ const ManageAdmissions = () => {
       await addNote(id, { note: noteText });
       toast.success('Note added successfully');
       setNoteText('');
-      fetchAdmissions({ silent: true });
+      fetchAdmissions();
       if (selectedAdmission?._id === id) {
         setSelectedAdmission((prev) => ({
           ...prev,
@@ -197,7 +179,6 @@ const ManageAdmissions = () => {
       }
     } catch (error) {
       toast.error('Failed to add note');
-      console.error(error);
     }
   };
 
@@ -285,14 +266,13 @@ const ManageAdmissions = () => {
         setShowResultModal(true);
       }
 
-      fetchAdmissions({ silent: true });
+      fetchAdmissions();
       fetchStats();
       if (showDetailsModal && selectedAdmission?._id === convertingAdmission._id) {
         setShowDetailsModal(false);
       }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to convert admission to student');
-      console.error(error);
     } finally {
       setSubmittingConvert(false);
     }
@@ -310,17 +290,11 @@ const ManageAdmissions = () => {
   };
 
   // SubNavTabs Definitions
-  const navTabs = useMemo(() => {
-    const total = admissions.length;
-    const pending = admissions.filter((a) => a.status === 'pending').length;
-    const contacted = admissions.filter((a) => a.status === 'contacted').length;
-    const verified = admissions.filter((a) => a.status === 'verified').length;
-    const approved = admissions.filter((a) => a.status === 'approved').length;
-    const enrolled = admissions.filter((a) => a.status === 'enrolled' || a.convertedToStudent).length;
-    const rejected = admissions.filter((a) => a.status === 'rejected').length;
-
-    return [
-      { id: 'all', label: 'All Applications', icon: FiLayers, badge: total },
+  const { pending = 0, contacted = 0, verified = 0, approved = 0, enrolled = 0, rejected = 0 } =
+    Object.fromEntries((stats?.statusBreakdown || []).map(item => [item._id, item.count]));
+  const navTabs = [
+      { id: 'enquiries', label: 'Enquiries', icon: FiPhone },
+      { id: 'all', label: 'All Applications', icon: FiLayers, badge: stats?.total },
       { id: 'pending', label: 'Pending Review', icon: FiClock, badge: pending },
       { id: 'contacted', label: 'Contacted', icon: FiPhone, badge: contacted },
       { id: 'verified', label: 'Document Verified', icon: FiFileText, badge: verified },
@@ -328,34 +302,9 @@ const ManageAdmissions = () => {
       { id: 'enrolled', label: 'Enrolled Students', icon: FiAward, badge: enrolled },
       { id: 'rejected', label: 'Rejected', icon: FiXCircle, badge: rejected },
     ];
-  }, [admissions]);
 
-  // Client-side filtering
-  const filteredAdmissions = useMemo(() => {
-    return admissions.filter((admission) => {
-      const q = searchTerm.toLowerCase();
-      const matchesSearch =
-        !searchTerm ||
-        admission.fullName?.toLowerCase().includes(q) ||
-        admission.email?.toLowerCase().includes(q) ||
-        admission.phone?.includes(searchTerm) ||
-        admission.course?.toLowerCase().includes(q) ||
-        admission.admissionNumber?.toLowerCase().includes(q);
-
-      const matchesTab =
-        activeTab === 'all' ||
-        (activeTab === 'enrolled' ? (admission.status === 'enrolled' || admission.convertedToStudent) : admission.status === activeTab);
-
-      const matchesPriority = priorityFilter === 'all' || admission.priority === priorityFilter;
-
-      return matchesSearch && matchesTab && matchesPriority;
-    });
-  }, [admissions, searchTerm, activeTab, priorityFilter]);
-
-  const totalPages = Math.ceil(filteredAdmissions.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedAdmissions = filteredAdmissions.slice(startIndex, startIndex + itemsPerPage);
-
+  const paginatedAdmissions = admissions;
+  const totalPages = Math.ceil(total / itemsPerPage);
   const handlePageChange = (page) => setCurrentPage(page);
   const handleItemsPerPageChange = (n) => {
     setItemsPerPage(n);
@@ -376,7 +325,7 @@ const ManageAdmissions = () => {
       <div className="space-y-4">
         <PageHeader
           title="Admissions & Lead CRM"
-          subtitle="Enterprise admissions pipeline: enquiry, document verification, approval, and 1-click active enrollment"
+          subtitle="Track enquiries, review applications and enroll students."
           icon={FiUserCheck}
           actions={
             <div className="flex items-center gap-2">
@@ -392,13 +341,15 @@ const ManageAdmissions = () => {
           <StatCard title="Total Applications" tone="info" icon={FiUserCheck} value={stats?.total || admissions.length} />
           <StatCard title="Today's Leads" tone="success" icon={FiClock} value={stats?.today || 0} />
           <StatCard title="This Week" tone="purple" icon={FiCheckCircle} value={stats?.thisWeek || 0} />
-          <StatCard title="Enrolled Students" tone="amber" icon={FiAward} value={admissions.filter(a => a.status === 'enrolled' || a.convertedToStudent).length} />
+          <StatCard title="Enrolled Students" tone="amber" icon={FiAward} value={enrolled} />
         </div>
 
         {/* Compact, Theme-Aware Sub-Navigation Tab Bar */}
-        <SubNavTabs tabs={navTabs} activeTab={activeTab} onChange={(id) => { setActiveTab(id); setCurrentPage(1); }} />
+        <SubNavTabs tabs={navTabs} activeTab={activeTab} onChange={(id) => { setActiveTab(id); setCurrentPage(1); setSearchTerm(''); setPriorityFilter('all'); }} />
 
-        {/* Filters Bar */}
+        {activeTab === 'enquiries' ? <AdmissionEnquiries user={user} classes={classes} onApply={application => {
+          setAdmissions([]); setSearchTerm(application._id); setActiveTab('all'); setPriorityFilter('all'); setCurrentPage(1); fetchStats();
+        }} /> : <>
         <FilterBar>
           <SearchInput
             className="flex-1 max-w-md"
@@ -513,7 +464,7 @@ const ManageAdmissions = () => {
                             <Button
                               size="xs"
                               variant="primary"
-                              onClick={() => handleOpenConvertModal(admission)}
+                              disabled={admission.status === 'rejected'} onClick={() => handleOpenConvertModal(admission)}
                               className="text-[11px] font-semibold"
                             >
                               <FiUserCheck className="w-3.5 h-3.5 mr-1" /> Enroll
@@ -544,10 +495,11 @@ const ManageAdmissions = () => {
             totalPages={totalPages}
             onPageChange={handlePageChange}
             itemsPerPage={itemsPerPage}
-            totalItems={filteredAdmissions.length}
+            totalItems={total}
             onItemsPerPageChange={handleItemsPerPageChange}
           />
         </TableWrapper>
+        </>}
       </div>
 
       {/* MODAL 1: CONVERT ADMISSION TO ENROLLED ACTIVE STUDENT */}
@@ -642,9 +594,9 @@ const ManageAdmissions = () => {
                     required
                   />
                 </FormField>
-                <FormField label="Last Name">
+                <FormField label="Last Name" required>
                   <TextField
-                    value={convertForm.lastName}
+                    required value={convertForm.lastName}
                     onChange={(e) => setConvertForm({ ...convertForm, lastName: e.target.value })}
                   />
                 </FormField>
@@ -842,7 +794,7 @@ const ManageAdmissions = () => {
         footer={
           <div className="flex items-center justify-between w-full">
             <Button variant="secondary" onClick={closeDetailsModal}>Close</Button>
-            {selectedAdmission && !(selectedAdmission.status === 'enrolled' || selectedAdmission.convertedToStudent) && (
+            {selectedAdmission && selectedAdmission.status !== 'rejected' && !(selectedAdmission.status === 'enrolled' || selectedAdmission.convertedToStudent) && (
               <Button
                 variant="primary"
                 onClick={() => {
