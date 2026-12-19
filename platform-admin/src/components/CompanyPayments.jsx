@@ -69,7 +69,7 @@ export function SchoolCheckout({ refresh, reload }) {
   </section>;
 }
 
-export function OrderLedger({ ledger, page, go, reload, write }) {
+export function OrderLedger({ ledger, page, go, reload, write, refund }) {
   const [busy, setBusy] = useState(false);
   const check = async order => {
     setBusy(true);
@@ -94,7 +94,9 @@ export function OrderLedger({ ledger, page, go, reload, write }) {
           <td className="pr-5">{o.providerId}<p className="text-xs">{o.payment}</p></td>
           <td className="pr-5">{amount(o.amountPaise)}</td>
           <td className="pr-5">{o.status}{o.issue && <p className="text-xs text-amber-800">{o.issue}</p>}</td>
-          <td>{o.invoice || (write && ledger.configured && <button className="btn-secondary" disabled={busy} onClick={() => check(o)}>Reconcile</button>)}</td>
+          <td>{o.invoice ? <span>{o.invoice}</span> : (write && ledger.configured && <button className="btn-secondary" disabled={busy} onClick={() => check(o)}>Reconcile</button>)}
+            {o.status === 'paid' && <button className="block text-brand-700 underline font-semibold mt-1"
+              disabled={busy} onClick={() => refund(o)}>Review refunds</button>}</td>
         </tr>)}</tbody>
       </table></div>}
     {ledger.pages > 1 && <div className="flex gap-3 items-center">

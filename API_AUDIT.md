@@ -118,3 +118,7 @@ GET /api/platform-admin/schools/:id returns usage.storage to a company administr
 ## v2.0.165 • Renewals
 
 GET /api/platform-admin/renewals supports status, school and page under finance access. POST /api/platform-admin/renewals/refresh requires finance.write. GET and POST /api/company-help/renewal use only the authenticated school administrator or owner’s tenant. The request checks the displayed plan, end time and amount in paise. A stale request returns 409.
+
+## v2.0.166 • Company refund ledger
+
+The /api/platform-admin routes include GET /refunds for finance readers with optional order, school, status and page, POST /orders/:order/refunds for finance writers with requestId, invoice, amountPaise and reason, and POST /refunds/:id/withdraw or /reconcile for finance writers. POST /refunds/:id/submit requires the super administrator, exact invoice and amount and dedicated sandbox configuration. The signed /public/company-payments handler accepts refund.created, refund.processed and refund.failed. Requests without a local receipt are ignored. Secrets and internal merchant IDs are omitted from responses.

@@ -96,3 +96,7 @@ Both builds and 101/101 tests passed with no skips. Restore verified 111 collect
 ## 19 December 2026 • Renewal management v2.0.165
 
 Both builds and 104/104 tests passed with no skips. Restore verified 112 collections. In-app reminders, school requests, automatic requests and manual settlement passed locally. Live Razorpay verification is BLOCKED. Next implement refund initiation, tracking and reconciliation. Commercial acceptance remains 2/18. [Execution record](COMMERCIAL_EXECUTION.md)
+
+## 19 December 2026 • Company refund controls v2.0.166
+
+Local request, withdrawal, history, access and signed failure handling passed. Both web builds and 106/106 tests passed with no skips. Recovery verified 114 collections. Live merchant acceptance is BLOCKED and production refund submission is disabled. Next implement company expenses and a cash book with exports. Commercial acceptance remains 2/18. [Execution record](COMMERCIAL_EXECUTION.md)

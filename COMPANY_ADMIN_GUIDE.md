@@ -106,3 +106,9 @@ Available capacity includes deductions for pending reservations. Interrupted res
 ## Renewal desk
 
 Use **Billing & Invoices** and open the renewals queue. Run the check to refresh due subscriptions now or allow the 15-minute check to run. Review failed or mismatched amounts before opening an order. A school administrator can review the current term in Help and request renewal. Check the settled filter for the final amount and invoice after posting. Closed terms include cancellations.
+
+## Reviewing refunds
+
+Go to **Billing & Invoices → Payment orders → Review refunds**. Check the school, invoice and available balance. Enter a rupee amount and reason to reserve it. In **Refunds**, filter requests and open **Request history**. Withdraw a request while it awaits approval. Finance staff cannot submit it to the processor.
+
+With a configured test merchant the owner can confirm **Submit test refund**. Check the merchant receipt and status after a timeout. **Check refund status** searches by the same receipt if the provider ID has yet to arrive. Retry only the same request after checking the merchant dashboard. Keep unexpected captures and amount differences for manual review. The original subscription and paid invoice stay in the ledger.

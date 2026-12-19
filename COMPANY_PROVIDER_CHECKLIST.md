@@ -38,3 +38,9 @@ These inputs are prerequisites for live acceptance. Several provider adapters an
 ## v2.0.165 • Sandbox preflight
 
 From backend, run `npm run check:company-sandbox` with the dedicated COMPANY_RAZORPAY_ACCOUNT_ID, COMPANY_RAZORPAY_KEY_ID, COMPANY_RAZORPAY_KEY_SECRET and COMPANY_RAZORPAY_WEBHOOK_SECRET supplied through the server environment. Set COMPANY_STAGING_API_ORIGIN to the staging HTTPS origin. Verify its public accessibility and register the printed callback and event list against the same test merchant. Use `npm run check:company-sandbox -- --check-access` for a read-only order access check. A configuration pass alone proves neither reachability nor webhook delivery. Live verification is BLOCKED here.
+
+## v2.0.166 • Test merchant refund evidence
+
+Register refund.created, refund.processed and refund.failed alongside payment events. After completing a real test checkout, save the payment ID and invoice in the restricted test record. Request a partial refund, confirm the remaining balance, review the owner submission and compare the provider receipt, amount and status with the portal. Reconcile a missed callback, redeliver a signed event, check a failure and verify the remaining balance before the final refund. Check the original invoice and access dates again. Leave live evidence BLOCKED until these checks run against the dedicated merchant.
+
+Use Razorpay’s [normal refund contract](https://razorpay.com/docs/api/refunds/create-normal/), [operation-specific idempotency headers](https://razorpay.com/blog/payment-gateway-webhooks-india/), [refund lookup](https://razorpay.com/docs/api/refunds/fetch-with-id/) and [refund events](https://razorpay.com/docs/webhooks/refunds/) to compare actual test records.

@@ -83,3 +83,7 @@ CompanyStorageFile stores a school, actor, source byte count, category and reser
 ## v2.0.165 • CompanyRenewal
 
 The subscription, trial or renewal kind and end timestamp identify each queue record. Stage stamps, request owner and invoice reference persist across scans. Added indexes for open and historical requests and subscription trial deadlines. The worker populates eligible records at runtime. No historical payment was rewritten.
+
+## v2.0.166 • CompanyRefund and CompanyRefundDelivery
+
+A unique request ID, a unique sparse provider ID, payment and invoice links, integer amount and status history keep refunds separate from existing payments. The order version serializes reservations without changing its business timestamp. Delivery IDs protect signed notifications against replay. In-flight requests retain the balance until a confirmed outcome. No historical invoice migration is required.

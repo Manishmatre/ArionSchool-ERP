@@ -31,7 +31,7 @@ function assess(env) {
     problems.push('Set COMPANY_STAGING_API_ORIGIN to the public HTTPS staging origin without a path.');
   }
   return { configuration: problems.length ? 'BLOCKED' : 'ready for operator checks', problems,
-    ...(callback && { callback }), events: ['payment.captured','payment.failed'],
+    ...(callback && { callback }), events: ['payment.captured','payment.failed','refund.created','refund.processed','refund.failed'],
     credentialCheck: 'not run', merchantWorkflow: 'not verified' };
 }
 

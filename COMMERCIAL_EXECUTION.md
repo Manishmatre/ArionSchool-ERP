@@ -135,3 +135,24 @@ Windows, Node 22.19.0, MongoDB 7.0.24 and Chrome. Company production build passe
 Local logs include renew165.log, renewUI165b.log, renewUI165build.log, school165.log and all165.log.
 
 Both builds and 104/104 tests passed with no skips. Restore verified 112 collections. In-app reminders, school requests, automatic requests and manual settlement passed locally. Live Razorpay verification is BLOCKED. Next implement refund initiation, tracking and reconciliation. Commercial acceptance remains 2/18.
+
+## Company refunds v2.0.166
+
+A finance operator can request a full or partial refund on a paid company order, review the held amount and withdraw before submission. The ledger rechecks the receipt, school and invoice, and permits a single open request per payment. A requester receives the original request on an identical retry. Only the owner may submit to a configured test merchant. The server first compares provider and local payment totals. The original request ID determines a stable receipt and idempotency header. Uncertain submissions hold the reservation while the operator checks for the original receipt. Signed provider events and authenticated status lookups share the same state checks.
+
+No live order, payment or refund was performed. Refunds made separately in a merchant dashboard are outside this automated matching workflow. Original transactions, access and invoice totals are preserved. Production submissions remain disabled.
+
+### Verification of v2.0.166
+
+Windows, Node 22.19.0, MongoDB 7.0.24 and Chrome. School production build passed in 59.09 s. Console production build passed in 15.28 s. The isolated regression passed 106/106 tests in 169.72 s with no skips. Recovery restored 114 collections and 857 documents through the restored API in 18.94 s.
+
+| Check | Expected | Observed |
+|---|---|---|
+| companyPortalHttp.test.js | Reject school access, excess, conflicting, parallel and stale operations. Preserve the invoice | Passed. The race returned 201 and 409. The original key replayed. Unconfigured submission returned 503. Withdrawal restored 120075 paise |
+| Failure delivery and companyRefunds.test.js | Reject mismatches and tampering. Preserve a failed outcome on duplicate or late delivery. Reuse the original receipt | Passed using local failure-only refund inputs. No payment processor was called |
+| sessionBrowser.test.js | Check 12053 paise, history after reload, filter, blocked submission and withdrawal | Passed through Chrome, HTTP and MongoDB. Browser error lists were empty |
+| check:company-sandbox | No access attempt with missing configuration | BLOCKED as expected. Four merchant settings and the staging API origin are absent |
+
+An initial duplicate variable in the extended test was corrected before the focused rerun and full regression. Local logs include refund166b.log, refundUI166build.log, school166.log, refundUI166.log and all166.log. External payment and refund outcomes remain unverified.
+
+Local request, withdrawal, history, access and signed failure handling passed. Both web builds and 106/106 tests passed with no skips. Recovery verified 114 collections. Live merchant acceptance is BLOCKED and production refund submission is disabled. Next implement company expenses and a cash book with exports. Commercial acceptance remains 2/18.

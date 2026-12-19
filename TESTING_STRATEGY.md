@@ -188,3 +188,16 @@ Windows, Node 22.19.0, MongoDB 7.0.24 and Chrome. Company production build passe
 | companySandboxCheck.test.js and check:company-sandbox | Reject absent or shared settings and unsafe staging inputs, keep values private | Passed. The actual environment lacks four dedicated merchant values and a public staging origin. No network call was made |
 
 Local logs include renew165.log, renewUI165b.log, renewUI165build.log, school165.log and all165.log.
+
+## 19 December 2026 • Company refund controls v2.0.166
+
+Windows, Node 22.19.0, MongoDB 7.0.24 and Chrome. School production build passed in 59.09 s. Console production build passed in 15.28 s. The isolated regression passed 106/106 tests in 169.72 s with no skips. Recovery restored 114 collections and 857 documents through the restored API in 18.94 s.
+
+| Check | Expected | Observed |
+|---|---|---|
+| companyPortalHttp.test.js | Reject school access, excess, conflicting, parallel and stale operations. Preserve the invoice | Passed. The race returned 201 and 409. The original key replayed. Unconfigured submission returned 503. Withdrawal restored 120075 paise |
+| Failure delivery and companyRefunds.test.js | Reject mismatches and tampering. Preserve a failed outcome on duplicate or late delivery. Reuse the original receipt | Passed using local failure-only refund inputs. No payment processor was called |
+| sessionBrowser.test.js | Check 12053 paise, history after reload, filter, blocked submission and withdrawal | Passed through Chrome, HTTP and MongoDB. Browser error lists were empty |
+| check:company-sandbox | No access attempt with missing configuration | BLOCKED as expected. Four merchant settings and the staging API origin are absent |
+
+An initial duplicate variable in the extended test was corrected before the focused rerun and full regression. Local logs include refund166b.log, refundUI166build.log, school166.log, refundUI166.log and all166.log. External payment and refund outcomes remain unverified.

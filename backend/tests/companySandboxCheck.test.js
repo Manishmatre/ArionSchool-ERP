@@ -11,6 +11,7 @@ test('merchant preflight blocks absent inputs, production, shared secrets and no
   assert.equal(assess({}).configuration, 'BLOCKED');
   const ready = assess(config);
   assert.equal(ready.problems.length, 0);
+  assert.deepEqual(ready.events.slice(2), ['refund.created','refund.processed','refund.failed']);
   assert.equal(ready.credentialCheck, 'not run');
   assert.equal(ready.merchantWorkflow, 'not verified');
   assert.equal(ready.callback, config.COMPANY_STAGING_API_ORIGIN + '/api/platform-admin/public/company-payments');

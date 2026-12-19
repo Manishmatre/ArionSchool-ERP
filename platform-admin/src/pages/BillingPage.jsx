@@ -7,6 +7,7 @@ import React, { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { FiCreditCard, FiFileText, FiPlus, FiEdit2, FiX, FiCheckCircle } from 'react-icons/fi';
 import ConsoleLayout from '../components/ConsoleLayout';
+import CompanyRefunds from '../components/CompanyRefunds';
 import { OrderLedger } from '../components/CompanyPayments';
 import api, { platformApi } from '../api/platformApi';
 
@@ -16,6 +17,8 @@ export default function BillingPage() {
   const [tab, setTab] = useState('subscriptions');
   const [query] = useSearchParams();
   const school = query.get('school');
+  const [refundOrder, setRefundOrder] = useState(null);
+  const refunds = order => { setRefundOrder(order); setTab('refunds'); };
   const [orders, setOrders] = useState({ data: [] });
   const [orderPage, setOrderPage] = useState(1);
   const [records, setSubs] = useState([]);
@@ -171,19 +174,22 @@ export default function BillingPage() {
             <FiFileText className="w-3.5 h-3.5" />
             <span>Invoices Ledger ({invoices.length})</span>
           </button>
+          <button onClick={() => refunds(null)} className={'px-4 py-2 rounded-lg text-xs font-bold ' + (tab === 'refunds' ? 'bg-brand-600 text-white' : 'text-slate-600')}>Refunds</button>
           <button onClick={() => setTab('orders')} className={'px-4 py-2 rounded-lg text-xs font-bold ' + (tab === 'orders' ? 'bg-brand-600 text-white' : 'text-slate-600')}>Payment orders</button>
           <button onClick={() => setTab('renewals')} className={'px-4 py-2 rounded-lg text-xs font-bold ' + (tab === 'renewals' ? 'bg-brand-600 text-white' : 'text-slate-600')}>Renewals</button>
           <button onClick={() => setTab('promotions')} className={'px-4 py-2 rounded-lg text-xs font-bold ' + (tab === 'promotions' ? 'bg-brand-600 text-white' : 'text-slate-600')}>Promotions</button>
         </div>
 
         <div className="bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-xl text-xs font-bold text-emerald-800">
-          Total Collected Revenue: ₹{totalCollected.toLocaleString('en-IN')}
+          Gross collections ₹{totalCollected.toLocaleString('en-IN')}
         </div>
       </div>
 
       {discount && <DiscountDialog sub={discount} reload={load} close={() => setDiscount(null)} />}
       {tab === 'renewals' ? <RenewalQueue key={school || 'all'} school={school} write={can(user, 'finance.write')} openBilling={() => { setTab('subscriptions'); if (school) load(); }} />
-        : tab === 'promotions' ? <Promotions plans={plans} manage={user.role === 'super_admin'} /> : tab === 'orders' ? <OrderLedger ledger={orders} page={orderPage} go={setOrderPage} reload={load} write={can(user, 'finance.write')} /> : tab === 'subscriptions' ? (
+        : tab === 'refunds' ? <CompanyRefunds key={refundOrder?._id || school || 'all'} school={school} order={refundOrder}
+          clear={() => refunds(null)} orders={() => setTab('orders')} owner={user.role === 'super_admin'} write={can(user, 'finance.write')} />
+        : tab === 'promotions' ? <Promotions plans={plans} manage={user.role === 'super_admin'} /> : tab === 'orders' ? <OrderLedger refund={refunds} ledger={orders} page={orderPage} go={setOrderPage} reload={load} write={can(user, 'finance.write')} /> : tab === 'subscriptions' ? (
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">

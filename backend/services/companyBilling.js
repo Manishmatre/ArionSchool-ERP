@@ -231,4 +231,4 @@ const lifecycle = wrap(async (req, res) => {
   });
   res.json({ success: true, data: result });
 });
-module.exports = { payment, change, lifecycle, settle, snapshot, logEvent };
+module.exports = { Receipt, payment, change, lifecycle, settle, snapshot, logEvent };

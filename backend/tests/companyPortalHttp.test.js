@@ -357,7 +357,89 @@ test('company employee grants, sales ownership, support isolation, payment repla
     assert.equal(ledger.data[0].account, undefined);
     assert.equal(ledger.data[0].status, 'paid');
     assert.equal(await Event.countDocuments({ order: order.id, outcome: 'paid' }), 1);
+    // Only internal requests are permitted in this isolated environment.
+    const requests = company + '/orders/' + order.id + '/refunds';
+    const view = company + '/refunds?order=' + order.id;
+    const draftRefund = { invoice: ledger.data[0].invoice, requestId: require('node:crypto').randomUUID(),
+      amountPaise: 85052, reason: 'Close duplicate service request' };
+    await request(first, view, 403);
+    await request(second, requests, 403, draftRefund);
+    await request(auditor.token, requests, 403, draftRefund);
+    await request(finance.token, view + '&school=' + schoolB.id, 404);
+    await request(finance.token, view + '&page=0', 400);
+    await request(finance.token, view + '&status=invented', 400);
+    for (const patch of [{ reason: '  ' }, { amountPaise: 0 }, { amountPaise: 30.05 },
+        { amountPaise: '100' }, { requestId: 'x' }]) {
+      await request(finance.token, requests, 400, { ...draftRefund, ...patch });
+    }
+    await request(finance.token, requests, 409, { ...draftRefund, amountPaise: order.amountPaise + 1 });
+    await request(finance.token, requests, 409, { ...draftRefund, invoice: 'changed' });
+    const parallel = await Promise.all([draftRefund, { ...draftRefund, requestId: require('node:crypto').randomUUID() }]
+      .map(async body => ({ body, result: await request(finance.token, requests, null, body) })));
+    assert.deepEqual(parallel.map(r => r.result.status).sort(), [201, 409]);
+    const savedRefund = parallel.find(x => x.result.status === 201);
+    const refundPath = company + '/refunds/' + savedRefund.result.id;
+    const replay = await request(finance.token, requests, 200, savedRefund.body);
+    assert.ok(replay.replay);
+    assert.equal(replay.id, savedRefund.result.id);
+    await request(finance.token, requests, 409, { ...savedRefund.body, amountPaise: 100 });
+    const history = await request(auditor.token, view + '&status=requested');
+    assert.deepEqual(history.balance, { reserved: 85052, processed: 0, remaining: 35023 });
+    assert.equal(history.total, 1);
+    assert.equal(history.data[0].enabled, false);
+    assert.equal(history.data[0].history[0].actor._id, String(finance.id));
+    assert.ok(!JSON.stringify(history).includes(account));
+    await request(finance.token, refundPath + '/submit', 403, savedRefund.body);
+    await request(admin, refundPath + '/submit', 409, { ...savedRefund.body, amountPaise: 100 });
+    await request(admin, refundPath + '/submit', 503, savedRefund.body);
+    await request(admin, refundPath + '/reconcile', 409, {});
+    await request(auditor.token, refundPath + '/withdraw', 403, {});
+    await request(finance.token, refundPath + '/withdraw', 200, {});
+    await request(finance.token, refundPath + '/withdraw', 409, {});
+    const released = await request(finance.token, view);
+    assert.deepEqual(released.balance, { reserved: 0, processed: 0, remaining: order.amountPaise });
+    assert.deepEqual(released.data[0].history.map(h => h.status), ['requested', 'withdrawn']);
+    assert.equal((await request(finance.token, view + '&page=2')).data.length, 0);
+    const full = await request(finance.token, requests, 201, { ...draftRefund,
+      requestId: require('node:crypto').randomUUID(), amountPaise: order.amountPaise });
+    await request(admin, company + '/refunds/' + full.id + '/withdraw', 200, {});
+    await t.test('signed failure notifications protect unsubmitted requests and retain a terminal failure on replay', async () => {
+      const { Refund, Delivery } = require('../models/CompanyRefund');
+      const draft = await request(finance.token, requests, 201, { ...draftRefund, requestId: require('node:crypto').randomUUID() });
+      const local = await Refund.findById(draft.id);
+      const payload = { id: 'rfnd_IsolatedFailure', payment_id: order.payment || entity.id, status: 'failed',
+        currency: 'INR', amount: local.amountPaise, receipt: 'arion_' + local.id };
+      const notify = async (delivery, patch = {}, tamper = false) => {
+        const body = JSON.stringify({ account_id: account, event: patch.status === 'pending' ? 'refund.created' : 'refund.failed',
+          payload: { refund: { entity: { ...payload, ...patch } } } });
+        const signature = createHmac('sha256', key).update(body).digest('hex');
+        const response = await fetch(base + company + '/public/company-payments', { method: 'POST',
+          body: tamper ? body + ' ' : body, headers: { 'Content-Type': 'application/json',
+            'x-razorpay-signature': signature, 'x-razorpay-event-id': delivery } });
+        return { code: response.status, ...await response.json() };
+      };
+      assert.equal((await notify('no-submission')).code, 409);
+      // Recovery fixture for an interrupted submission. No provider request or payment is generated.
+      local.status = 'unknown';
+      local.submittedAt = new Date();
+      await local.save();
+      await request(admin, company + '/refunds/' + draft.id + '/withdraw', 409, {});
+      assert.equal((await notify('altered', {}, true)).code, 401);
+      assert.equal((await notify('wrong-amount', { amount: 1 })).code, 409);
+      assert.equal((await notify('wrong-payment', { payment_id: 'pay_Other' })).code, 409);
+      assert.equal((await notify('wrong-currency', { currency: 'USD' })).code, 409);
+      assert.equal((await request(finance.token, view)).balance.reserved, local.amountPaise);
+      assert.equal((await notify('failed-refund')).outcome, 'failed');
+      assert.equal((await notify('failed-refund')).outcome, 'replay');
+      assert.equal((await notify('failed-refund', { status: 'pending' })).code, 409);
+      assert.equal((await notify('late-refund', { status: 'pending' })).outcome, 'replay');
+      assert.equal((await Refund.findById(local.id)).status, 'failed');
+      assert.equal(await Delivery.countDocuments({ refund: local._id }), 2);
+      assert.equal((await request(finance.token, view)).balance.reserved, 0);
+    });
+    assert.deepEqual((await Subscription.findById(totals.id)).invoices.toObject(), settled.invoices.toObject());
     const wrong = await orderFor('order_Review');
+    await request(finance.token, company + '/orders/' + wrong.id + '/refunds', 409, draftRefund);
     assert.equal((await post({ ...entity, order_id: wrong.providerId, id: 'pay_Different', amount: 10 }, 'wrong')).outcome, 'review');
     assert.equal((await Order.findById(wrong.id)).status, 'review');
     assert.equal((await Subscription.findById(totals.id)).invoices.length, settled.invoices.length);

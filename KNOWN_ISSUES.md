@@ -55,3 +55,7 @@ Scope begins at deployment with new files handled by the metered paths. Pre-exis
 ## v2.0.165 • Renewal scope
 
 Renewal requests and reminders work inside the applications. Scheduled debits, mandates and external notifications have no acceptance evidence. A company operator must handle failed attempts. Live Razorpay checkout and refund verification remain blocked until dedicated staging configuration is available.
+
+## v2.0.166 • Provider acceptance
+
+The local request ledger supports paid company gateway orders. Real merchant authorization, capture, refund submission, processed notification and reconciliation remain BLOCKED. External refunds without matching receipts, additional captures, unresolved orders and discrepancies require merchant review. A missing provider response keeps the reservation open. Existing gross revenue reports include original receipts. No amount is automatically deducted from the historical invoice and no tax credit is inferred.

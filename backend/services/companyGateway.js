@@ -153,9 +153,14 @@ exports.webhook = wrap(async (req, res) => {
   }
   const payload = JSON.parse(req.rawBody.toString('utf8'));
   if (payload?.account_id !== account) reject(403, 'Unexpected merchant account.');
-  if (!['payment.captured','payment.failed'].includes(payload.event)) return res.json({ success: true, outcome: 'ignored' });
+  const refund = ['refund.created','refund.processed','refund.failed'].includes(payload.event);
+  if (!refund && !['payment.captured','payment.failed'].includes(payload.event)) return res.json({ success: true, outcome: 'ignored' });
   const id = req.get('x-razorpay-event-id') || '';
   if (!/^[a-z0-9_-]{1,160}$/i.test(id)) reject(400, 'Missing event ID.');
+  if (refund) {
+    const outcome = await require('./companyRefunds').webhook(payload.payload?.refund?.entity, payload.event, id);
+    return res.json({ success: true, outcome });
+  }
   const outcome = await applyPayment(payload.payload?.payment?.entity, payload.event.split('.')[1], 'webhook:' + id);
   res.json({ success: true, outcome });
 });
