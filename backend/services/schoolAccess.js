@@ -1,0 +1,76 @@
+const SchoolCampus = require('../models/SchoolCampus');
+const SchoolSubscription = require('../models/SchoolSubscription');
+
+const modules = {
+  fees: ['fees', 'fee-policies', 'fee-obligations', 'school-fees', 'payments', 'transactions'],
+  exams: ['exams', 'school-exams', 'results', 'marksheets'],
+  attendance: ['attendance', 'staff-attendance'],
+  aiCopilot: ['ai'],
+  certificates: ['certificates', 'school-certificates', 'student-certificates'],
+  seating: ['seating', 'seat-requests', 'seating-plans'],
+  library: ['library'],
+  transport: ['transport'],
+  lms: ['online-classes', 'homework'],
+  hostel: ['hostel'],
+  payroll: ['staff-salary', 'advance-payment', 'payroll']
+};
+const endpointModules = new Map(Object.entries(modules).flatMap(([key, names]) => names.map(name => [name, key])));
+const moduleFor = path => endpointModules.get(path.split('/')[2]?.toLowerCase());
+
+function denial(status, code, message) {
+  return { status, code, message };
+}
+
+function evaluateAccess(campus, subscription, now = Date.now()) {
+  if (!campus) return denial(403, 'TENANT_MISSING', 'The assigned school could not be found.');
+  if (campus.status !== 'active') {
+    return denial(403, 'TENANT_' + String(campus.status).toUpperCase(), 'This school is ' + campus.status + '. Contact the school administrator.');
+  }
+  const expired = denial(402, 'SUBSCRIPTION_EXPIRED', 'The school subscription has expired. Contact the administrator to renew access.');
+  if (!subscription) {
+    // Preserve pre-SaaS campuses without a plan. Do not silently grant new trials.
+    if (campus.planExpiresAt) return +campus.planExpiresAt <= now ? expired : null;
+    return campus.plan ? denial(402, 'SUBSCRIPTION_MISSING', 'The assigned plan has no subscription record.') : null;
+  }
+  if (subscription.status === 'suspended') {
+    return denial(403, 'SUBSCRIPTION_SUSPENDED', 'The school subscription is suspended. Contact billing support.');
+  }
+  if (!['active', 'trial', 'past_due'].includes(subscription.status)) return expired;
+  const trial = subscription.status === 'trial';
+  const end = trial ? subscription.trialEndsAt : subscription.currentPeriodEnd;
+  if (!end) return !trial && subscription.status === 'active' && subscription.plan?.billingCycle === 'lifetime' ? null : expired;
+  const grace = Math.max(0, subscription.gracePeriodDays ?? 7);
+  if (!Number.isFinite(+end) || !Number.isFinite(grace) || now >= +end + grace * 86400000) {
+    return trial ? denial(402, 'TRIAL_EXPIRED', 'The school trial has ended. Contact the administrator to activate a plan.') : expired;
+  }
+  return null;
+}
+
+async function schoolAccess(id) {
+  const [campus, subscription] = await Promise.all([
+    SchoolCampus.findById(id).select('status plan planExpiresAt enabledModules').lean(),
+    SchoolSubscription.findOne({ school: id }).select('plan status trialEndsAt currentPeriodEnd gracePeriodDays').lean()
+  ]);
+  if (subscription?.status === 'active' && !subscription.currentPeriodEnd) {
+    subscription.plan = await require('../models/SubscriptionPlan').findById(subscription.plan).select('billingCycle').lean();
+  }
+  return { denial: evaluateAccess(campus, subscription), flags: campus?.enabledModules || {} };
+}
+
+function accountDenial(access, role) {
+  if (access.denial) return access.denial;
+  if (role === 'parent' && access.flags.parentPortal === false) {
+    return denial(403, 'PARENT_PORTAL_DISABLED', 'Parent access is disabled for this school.');
+  }
+  return null;
+}
+
+async function workspaceDenial(user, student) {
+  if (user.role === 'super_admin') return null;
+  const id = user.franchise || student?.franchise?._id || student?.franchise;
+  if (!id) return require('../utils/tenantAccess').isSchoolTenantUser(user)
+    ? denial(403, 'TENANT_MISSING', 'A school assignment is required.') : null;
+  return accountDenial(await schoolAccess(id), user.role);
+}
+
+module.exports = { accountDenial, workspaceDenial, schoolAccess, moduleFor, evaluateAccess };

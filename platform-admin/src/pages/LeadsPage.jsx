@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { FiPlus, FiTrash2, FiZap, FiEdit2, FiX, FiPhone, FiMail } from 'react-icons/fi';
 import ConsoleLayout from '../components/ConsoleLayout';
@@ -11,6 +12,7 @@ const EMPTY_LEAD = {
 };
 
 export default function LeadsPage() {
+  const navigate = useNavigate();
   const [leads, setLeads] = useState([]);
   const [statusFilter, setStatusFilter] = useState('all');
   const [loading, setLoading] = useState(true);
@@ -49,16 +51,8 @@ export default function LeadsPage() {
     }
   };
 
-  const handleConvert = async (lead) => {
-    if (!window.confirm(`Provision a school tenant for "${lead.schoolName}" and create its principal login?`)) return;
-    try {
-      const res = await platformApi.convertLead(lead._id, {});
-      const creds = res.data?.data?.adminCredentials;
-      toast.success(`Converted! Principal Login: ${creds?.email} / ${creds?.password}`, { autoClose: 8000 });
-      load();
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Conversion failed');
-    }
+  const handleConvert = (lead) => {
+    navigate('/schools?provision=1', { state: { lead } });
   };
 
   const handleDelete = async (lead) => {
@@ -162,6 +156,7 @@ export default function LeadsPage() {
                             <FiZap className="w-3 h-3" /> Convert to School
                           </button>
                         )}
+                        {l.status !== 'converted' && <>
                         <button
                           onClick={() => { setEditing(l); setForm({ ...EMPTY_LEAD, ...l }); setModalOpen(true); }}
                           className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700"
@@ -174,6 +169,7 @@ export default function LeadsPage() {
                         >
                           <FiTrash2 className="w-3.5 h-3.5" />
                         </button>
+                        </>}
                       </div>
                     </td>
                   </tr>
@@ -206,7 +202,6 @@ export default function LeadsPage() {
                     <option value="contacted">Contacted</option>
                     <option value="demo_scheduled">Demo Scheduled</option>
                     <option value="proposal_sent">Proposal Sent</option>
-                    <option value="converted">Converted</option>
                     <option value="lost">Lost</option>
                   </select>
                 </div>

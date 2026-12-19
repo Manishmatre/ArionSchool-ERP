@@ -71,7 +71,6 @@ const subscriptionPlanSchema = new mongoose.Schema({
   timestamps: true
 });
 
-subscriptionPlanSchema.index({ code: 1 }, { unique: true });
 subscriptionPlanSchema.index({ isActive: 1 });
 
 module.exports = mongoose.model('SubscriptionPlan', subscriptionPlanSchema);

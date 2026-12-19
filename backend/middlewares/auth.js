@@ -1,3 +1,4 @@
+const checkCampusStatus = require('./checkCampusStatus');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const LoginActivity = require('../models/LoginActivity');
@@ -78,8 +79,11 @@ exports.protect = async (req, res, next) => {
       return res.status(403).json({ success: false, message: 'A school assignment is required.' });
     }
     
-    next();
+    return checkCampusStatus(req, res, next);
   } catch (error) {
+    if (!['JsonWebTokenError', 'TokenExpiredError', 'NotBeforeError', 'CastError'].includes(error.name)) {
+      return res.status(503).json({ success: false, message: 'Account verification temporarily unavailable.' });
+    }
     return res.status(401).json({
       success: false,
       message: 'Not authorized to access this route'

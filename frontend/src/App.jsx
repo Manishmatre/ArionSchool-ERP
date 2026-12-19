@@ -184,6 +184,21 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
     return <Navigate to="/login" replace />;
   }
 
+  if (user.workspaceDenied) {
+    return (
+      <main className="min-h-screen grid place-items-center bg-slate-50 p-6">
+        <section role="alert" className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <h1 className="text-xl font-bold text-slate-900">School access unavailable</h1>
+          <p className="mt-3 text-sm text-slate-600">{user.workspaceDenied.message}</p>
+          <div className="mt-6 flex justify-center gap-3">
+            <button type="button" className="rounded-lg bg-primary-600 px-4 py-2 text-white" onClick={() => window.location.reload()}>Check again</button>
+            <button type="button" className="rounded-lg border px-4 py-2 text-slate-800" onClick={() => logout()}>Sign out</button>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
   if (allowedRoles && !isRoleAllowed(user.role, allowedRoles)) {
     const home = getHomeRouteForRole(user.role);
     if (home && location.pathname !== home) return <Navigate to={home} replace />;

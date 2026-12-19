@@ -87,7 +87,6 @@ const schoolSubscriptionSchema = new mongoose.Schema({
   timestamps: true
 });
 
-schoolSubscriptionSchema.index({ school: 1 }, { unique: true });
 schoolSubscriptionSchema.index({ status: 1 });
 schoolSubscriptionSchema.index({ currentPeriodEnd: 1 });
 

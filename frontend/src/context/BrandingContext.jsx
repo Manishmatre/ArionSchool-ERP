@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import api from '../api/axios';
+import { useAuth } from './AuthContext';
 import { SES_DEFAULT_BRANDING } from '../config/branding';
 
 const BrandingContext = createContext(null);
@@ -46,6 +47,9 @@ export const VALID_THEME_MODES = [
 ];
 
 export const BrandingProvider = ({ children }) => {
+  const { user, loading: checkingSession } = useAuth();
+  const accountId = user?.id || user?._id;
+  const restricted = Boolean(user?.workspaceDenied);
   const [branding, setBranding] = useState(SES_DEFAULT_BRANDING);
   const [activeVisual, setActiveVisual] = useState(SES_DEFAULT_BRANDING.visual);
   const [loading, setLoading] = useState(true);
@@ -161,7 +165,7 @@ export const BrandingProvider = ({ children }) => {
       const token = localStorage.getItem('token');
       let response;
 
-      if (token) {
+      if (token && accountId && !restricted) {
         response = await api.get('/branding/current');
       } else {
         const urlParams = new URLSearchParams(window.location.search);
@@ -194,11 +198,11 @@ export const BrandingProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  }, [applyVisualTheme]);
+  }, [applyVisualTheme, accountId, restricted]);
 
   useEffect(() => {
-    fetchBranding();
-  }, [fetchBranding]);
+    if (!checkingSession) fetchBranding();
+  }, [fetchBranding, checkingSession]);
 
   const previewVisualTheme = useCallback((partialVisual) => {
     applyVisualTheme(partialVisual);

@@ -9,3 +9,9 @@ For releases capture an encrypted backup, restore into an isolated database, com
 ## v2.0.149
 
 No production writes or backfill. The existing User tokenVersion is incremented atomically. Reset fields are cleared on credential changes. New visitor numbers include the document ID to avoid count-based collisions. Existing pass numbers remain valid. Removed the redundant WebsiteSettings _id index declaration. Student deletion now archives records and preserves financial history. Review historic orphans and campus assignments before deploying.
+
+## v2.0.150 provisioning
+
+MongoDB must support multi-document transactions. A replica set or sharded deployment is required. The local verification database is a disposable single-member replica set. Creation commits SchoolCampus, User, AcademicSession, SchoolBranding, SchoolSubscription and optional PlatformLead together. Monthly, quarterly and annual terms clamp to the last valid day of the target month. Lifetime subscriptions have no period end. The school calendar starts in April in India. Creation and editing reuse existing fields and unique indexes. Redundant unique declarations were removed from the plan and subscription schemas. Existing rows have not been rewritten.
+
+Before rollout, reconcile legacy subscriptions, custom-domain duplicates, duplicate current years and inactive schools. Retain audit and billing history. Permanent erasure requires a separate retention and export workflow.

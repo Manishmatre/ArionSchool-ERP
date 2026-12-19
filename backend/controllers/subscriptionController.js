@@ -175,24 +175,7 @@ exports.getMySchoolSubscription = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'School tenant context not found' });
     }
 
-    let subscription = await SchoolSubscription.findOne({ school: schoolId }).populate('plan');
-    if (!subscription) {
-      // Auto-assign default Starter plan on trial if not yet created
-      await exports.ensureDefaultPlans();
-      const defaultPlan = await SubscriptionPlan.findOne({ code: 'PLAN_STARTER' }) || await SubscriptionPlan.findOne();
-      if (defaultPlan) {
-        subscription = await SchoolSubscription.create({
-          school: schoolId,
-          plan: defaultPlan._id,
-          status: 'trial',
-          trialStartsAt: new Date(),
-          trialEndsAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
-          currentPeriodStart: new Date(),
-          currentPeriodEnd: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
-        });
-        subscription = await subscription.populate('plan');
-      }
-    }
+    const subscription = await SchoolSubscription.findOne({ school: schoolId }).populate('plan');
 
     // Compute live quota usage
     const activeStudentCount = await Student.countDocuments({
@@ -200,7 +183,7 @@ exports.getMySchoolSubscription = async (req, res, next) => {
       status: 'active'
     });
 
-    const maxStudents = subscription?.studentQuotaOverride ?? (subscription?.plan?.maxStudents || 500);
+    const maxStudents = subscription?.studentQuotaOverride ?? subscription?.plan?.maxStudents ?? null;
     const quotaUsedPercent = maxStudents > 0 ? Math.round((activeStudentCount / maxStudents) * 100) : 0;
 
     res.status(200).json({
@@ -281,7 +264,6 @@ exports.assignPlanToSchool = async (req, res, next) => {
     // Sync back to SchoolCampus
     school.plan = plan._id;
     school.planExpiresAt = periodEnd;
-    school.status = 'active';
     await school.save();
 
     res.status(200).json({

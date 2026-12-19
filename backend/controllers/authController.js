@@ -4,6 +4,7 @@ const LoginActivity = require('../models/LoginActivity');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { sendPasswordResetEmail } = require('../utils/emailService');
+const { workspaceDenial } = require('../services/schoolAccess');
 const { isSchoolTenantUser } = require('../utils/tenantAccess');
 
 // Generate JWT Token
@@ -305,7 +306,7 @@ exports.login = async (req, res) => {
     let franchiseDetails = user.franchise;
 
     if (user.role === 'student') {
-      const student = await Student.findOne({ user: user._id }).populate('franchise');
+      const student = await Student.findOne({ user: user._id }).populate('franchise', 'name code address contactInfo');
       if (student) {
         studentDetails = student;
         if (!profilePicture && student.personalInfo?.photo) {
@@ -332,6 +333,7 @@ exports.login = async (req, res) => {
         mobile: user.mobile,
         role: user.role,
         franchise: franchiseDetails,
+        workspaceDenied: await workspaceDenial(user, studentDetails),
         profilePicture,
         createdAt: user.createdAt,
         studentDetails
@@ -357,7 +359,7 @@ exports.getMe = async (req, res) => {
     let franchiseDetails = user.franchise;
 
     if (user.role === 'student') {
-      const student = await Student.findOne({ user: user._id }).populate('franchise');
+      const student = await Student.findOne({ user: user._id }).populate('franchise', 'name code address contactInfo');
       if (student) {
         studentDetails = student;
         if (!profilePicture && student.personalInfo?.photo) {
@@ -382,6 +384,7 @@ exports.getMe = async (req, res) => {
         mobile: user.mobile,
         role: user.role,
         franchise: franchiseDetails,
+        workspaceDenied: await workspaceDenial(user, studentDetails),
         profilePicture,
         createdAt: user.createdAt,
         studentDetails // will be null if not a student
@@ -516,7 +519,7 @@ exports.googleLogin = async (req, res) => {
     let franchiseDetails = user.franchise;
 
     if (user.role === 'student') {
-      const student = await Student.findOne({ user: user._id }).populate('franchise');
+      const student = await Student.findOne({ user: user._id }).populate('franchise', 'name code address contactInfo');
       if (student) {
         studentDetails = student;
         if (!profilePicture && student.personalInfo?.photo) {
@@ -543,6 +546,7 @@ exports.googleLogin = async (req, res) => {
         mobile: user.mobile,
         role: user.role,
         franchise: franchiseDetails,
+        workspaceDenied: await workspaceDenial(user, studentDetails),
         profilePicture,
         createdAt: user.createdAt,
         studentDetails

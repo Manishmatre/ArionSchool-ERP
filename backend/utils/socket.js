@@ -1,5 +1,6 @@
 const { Server } = require('socket.io');
 
+const { schoolAccess, accountDenial } = require('../services/schoolAccess');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { isSchoolTenantUser } = require('./tenantAccess');
@@ -70,6 +71,9 @@ const initSocket = (server) => {
       const claims = jwt.verify(socket.handshake.auth?.token, process.env.JWT_SECRET);
       const user = await User.findById(claims.id).select(sessionFields).lean();
       if (!sameSession(user, claims)) return next(new Error('Sign in required'));
+      if (user.role !== 'super_admin' && user.franchise && accountDenial(await schoolAccess(user.franchise), user.role)) {
+        return next(new Error('School access unavailable'));
+      }
       socket.data = { id: String(user._id), ver: claims.ver, exp: claims.exp };
       socket.join('user:' + user._id);
       if (user.role === 'super_admin') socket.join('platform');
@@ -102,11 +106,24 @@ async function deliver(event, payload, campus, userId) {
   const users = await User.find({ _id: { $in: sockets.map(socket => socket.data.id) } })
     .select(sessionFields).lean();
   const byId = new Map(users.map(user => [String(user._id), user]));
+  const accessByCampus = new Map();
   for (const socket of sockets) {
     const user = byId.get(socket.data.id);
     if (!sameSession(user, socket.data)) {
       socket.disconnect(true);
       continue;
+    }
+    if (user.role !== 'super_admin' && user.franchise) {
+      const key = idOf(user.franchise);
+      if (!accessByCampus.has(key)) accessByCampus.set(key, await schoolAccess(key));
+      const access = accessByCampus.get(key);
+      if (accountDenial(access, user.role)) {
+        socket.disconnect(true);
+        continue;
+      }
+      const feature = event.startsWith('attendance') ? 'attendance' : event.startsWith('exam-') ? 'exams' :
+        event.startsWith('transport:') ? 'transport' : event === 'payment-verified' ? 'fees' : null;
+      if (feature && access.flags[feature] === false) continue;
     }
     const allowed = userId ? socket.data.id === userId :
       user.role === 'super_admin' || (campus && idOf(user.franchise) === campus &&

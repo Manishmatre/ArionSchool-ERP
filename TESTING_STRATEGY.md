@@ -39,6 +39,7 @@ Reproduction from PowerShell with dependencies installed, Chrome and a local Mon
 
 ~~~powershell
 npm.cmd --prefix frontend run build
+npm.cmd --prefix platform-admin run build
 $env:ARION_BROWSER_TEST = '1'
 npm.cmd --prefix backend run test:isolated
 ~~~
@@ -49,3 +50,9 @@ The runner starts MongoDB 7.0.24 in a temporary directory as a single-member rep
 - tenantIsolationHttp covers student and parent ownership, school owners, fee receipts and denied writes, AI access, visitor check-in and checkout, and live socket isolation across role, campus and revocation. attendanceTenantAccessHttp checks attendance boundaries.
 - sessionBrowser launches a clean Chrome session against the production bundle, signs in, reloads, tests platform redirection, changes a password, checks the persisted hash and version, and signs in again. Four dashboard API requests returned 200. No page or console errors. The first run exposed a socket URL pinned to localhost. Retest passed through the proxy.
 - ERP, platform-admin, landing and website production builds passed. Vite warned about large chunks and old browser metadata. The proxy printed a Node deprecation warning. Android JS export passed, as did focused ESLint and JS parsing on the two edited mobile files. Full mobile lint remains open.
+
+## School onboarding 2.0.150
+
+Combined local run passed 84/84 in 46.5 seconds with both Chrome journeys enabled and zero skips. ERP and platform builds passed with bundle-size warnings. sessionBrowser uses an isolated Chrome profile and checks console and network errors, persistent state after reload, campus suspension and recovery, lead conversion, principal login, school edit, search, deactivation and restoration. Both final browser error lists were empty. onboardingHttp checks rollback, duplicate identities, read/write authorization, inactive plans, manual activation without a payment, date boundaries, zero grace, feature toggles, billing isolation, pagination and record retention.
+
+Fixed a missing committed response, an early branding request during suspension and an ambiguous browser selector. No external identity, domain, mail or payment provider was exercised.

@@ -17,7 +17,10 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const onDenial = event => setUser(current => current ? { ...current, workspaceDenied: event.detail } : null);
+    window.addEventListener('school-access-denied', onDenial);
     checkAuth();
+    return () => window.removeEventListener('school-access-denied', onDenial);
   }, []);
 
   const checkAuth = async () => {
@@ -38,7 +41,7 @@ export const AuthProvider = ({ children }) => {
       } catch (error) {
         // Only clear the token this request actually checked. A newer login
         // may already have stored a different token.
-        if (localStorage.getItem('token') === token) {
+        if (error.response?.status === 401 && localStorage.getItem('token') === token) {
           localStorage.removeItem('token');
           setUser(null);
         }

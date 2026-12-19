@@ -1,12 +1,16 @@
 # ARIONSCHOOL ERP — Master Development Tracker
 
+## 19 December 2026 • School provisioning v2.0.150
+
+84/84 local tests passed. Platform console lead conversion through principal login, directory edits, deactivation and restoration have live browser, API and database evidence. See [test results](TESTING_STRATEGY.md#school-onboarding-20150). The next P0 task is keeping academic sessions consistent. Full SaaS billing and onboarding acceptance remain open.
+
 ## 19 December 2026 • Access and session verification
 
 See [the verification log](TESTING_STRATEGY.md#foundation-20149) and [release register](MASTER_FEATURE_CHECKLIST.md). Owner access, session revocation and school-scoped notifications now have isolated integration coverage. Full tenant assurance, billing, setup, academic and financial checks remain open. Earlier claims below do not establish production acceptance.
 
 **Company:** ArionexTech  
 **Product:** ArionSchool ERP / School Operating System / Multi-Tenant SaaS  
-**Last Updated:** 19 December 2026 | Version: v2.0.149
+**Last Updated:** 19 December 2026 | Version: v2.0.150
 **Integrity Rule:** No feature marked `VERIFIED` or `PRODUCTION_READY` without automated test + real UI/API/DB execution evidence.
 
 ---

@@ -16,3 +16,11 @@ There were 432 direct router method declarations at baseline, excluding chained 
 - PUT /api/users/change-password needs currentPassword and newPassword. A successful request revokes the current session. POST /api/auth/logout revokes other tokens at the same version. Login responses carry id and _id.
 - /api/reports is restricted to administrators and accounting. Subscription plan mutations are platform operations. Student, fee, AI and visitor routes check additional ownership and assignment rules. AI student summaries reject unavailable data.
 - Socket.IO requires auth.token and ignores caller-selected identity and room IDs. Configure the reverse proxy for /socket.io or set VITE_SOCKET_URL. The old temporary receipt-generation endpoint is removed.
+
+## v2.0.150 school setup and access
+
+The platform routes require a super administrator. POST /api/platform-admin/schools and POST /api/platform-admin/leads/:id/convert now take the same complete school form. Select a real active plan. Supply name, code, board, street, city, state, six-digit pincode, ownerName, ownerMobile and ownerEmail. Set subscriptionStatus to trial or active. Trial length comes from the plan. A blank adminPassword triggers generation and one-time display in the console. The response never echoes a supplied password. No receipt or payment is inferred.
+
+School directory GET accepts literal search, status, page and limit (1–100). PUT updates the linked school, branding and principal in one transaction. DELETE deactivates the campus while retaining its records. Restore with PATCH /api/platform-admin/schools/:id/status. Billing suspension is independent. GET /api/subscriptions/my-subscription no longer creates a free trial.
+
+A suspended, inactive or pending campus receives 403 for protected operations. Expired trials and subscriptions return 402 after grace. The account and billing recovery routes remain accessible. Enabled-module checks cover the route families listed in backend/services/schoolAccess.js. Legacy campuses without a plan or expiry retain access pending review. Accountless family relationships, public routes, alternate reports, plan quotas and scheduled jobs need independent coverage.

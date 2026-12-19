@@ -43,6 +43,8 @@ The identifiers follow the product directive. The first part of each evidence ID
 
 The B.2–B.4 and B.7 results cover only the requests, accounts and socket events listed in [the foundation verification log](TESTING_STRATEGY.md#foundation-20149). Other tenant paths remain open.
 
+School and trial entries refer to [the onboarding verification log](TESTING_STRATEGY.md#school-onboarding-20150). Permanent deletion, domain ownership and payment acceptance are still open.
+
 ## Feature checks
 
 | Module | Feature | Priority | Audit status | Frontend | Backend | Database | Business logic | Permissions | Integration | Unit tests | Integration tests | E2E tests | Security tests | Final status | Evidence |
@@ -50,30 +52,30 @@ The B.2–B.4 and B.7 results cover only the requests, accounts and socket event
 | Foundation | Sign-in, logout and revocation | P0 | PARTIAL | Web and mobile | Auth routes | User.tokenVersion | Atomic revocation | Enabled accounts | Profile and live connections | NR | Pass | Web owner | Pass for tested cases | PARTIAL | authSessionHttp, sessionBrowser |
 | Foundation | Password change and recovery | P0 | PARTIAL | Web and mobile | Auth and users | User | Atomic consumption | Current password or valid token | Sessions | NR | Pass | Web password change | Concurrent writes pass | PARTIAL | SMTP and native device pending |
 | A SaaS platform administration | Global SaaS dashboard | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.1 |
-| A SaaS platform administration | School/tenant registration | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.2 |
-| A SaaS platform administration | School onboarding and verification | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.3 |
-| A SaaS platform administration | Tenant activation, suspension and reactivation | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.4 |
-| A SaaS platform administration | Tenant configuration and settings | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.5 |
+| A SaaS platform administration | School/tenant registration | P1 | PARTIAL | PARTIAL | PARTIAL | SchoolCampus | PARTIAL | Super admin | PARTIAL | NR | Selected paths pass | Console workflow | Selected paths pass | PARTIAL | A.2 |
+| A SaaS platform administration | School onboarding and verification | P1 | PARTIAL | PARTIAL | PARTIAL | SchoolCampus | PARTIAL | Super admin | PARTIAL | NR | Selected paths pass | Console workflow | Selected paths pass | PARTIAL | A.3 |
+| A SaaS platform administration | Tenant activation, suspension and reactivation | P1 | PARTIAL | PARTIAL | PARTIAL | SchoolCampus | PARTIAL | Super admin | PARTIAL | NR | Selected paths pass | Console workflow | Selected paths pass | PARTIAL | A.4 |
+| A SaaS platform administration | Tenant configuration and settings | P1 | PARTIAL | PARTIAL | PARTIAL | SchoolCampus | PARTIAL | Super admin | PARTIAL | NR | Selected paths pass | Console workflow | Selected paths pass | PARTIAL | A.5 |
 | A SaaS platform administration | Subscription plans | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.6 |
-| A SaaS platform administration | Trial management | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.7 |
+| A SaaS platform administration | Trial management | P1 | PARTIAL | PARTIAL | PARTIAL | SchoolSubscription | PARTIAL | Super admin | PARTIAL | Dates pass | Selected paths pass | Trial setup | Selected paths pass | PARTIAL | A.7 |
 | A SaaS platform administration | Subscription renewals | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.8 |
 | A SaaS platform administration | Billing and invoices | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.9 |
 | A SaaS platform administration | Payment status | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.10 |
-| A SaaS platform administration | Grace periods | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.11 |
-| A SaaS platform administration | Subscription expiration | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.12 |
+| A SaaS platform administration | Grace periods | P1 | PARTIAL | PARTIAL | PARTIAL | SchoolSubscription | PARTIAL | Super admin | PARTIAL | Dates pass | Selected paths pass | Trial setup | Selected paths pass | PARTIAL | A.11 |
+| A SaaS platform administration | Subscription expiration | P1 | PARTIAL | PARTIAL | PARTIAL | SchoolSubscription | PARTIAL | Super admin | PARTIAL | Dates pass | Selected paths pass | Trial setup | Selected paths pass | PARTIAL | A.12 |
 | A SaaS platform administration | Upgrade and downgrade workflows | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.13 |
 | A SaaS platform administration | Plan-wise feature restrictions | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.14 |
 | A SaaS platform administration | Usage limits and usage tracking | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.15 |
 | A SaaS platform administration | Student, staff, storage and campus limits | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.16 |
 | A SaaS platform administration | Custom domain management | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.17 |
 | A SaaS platform administration | White-label configuration | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.18 |
-| A SaaS platform administration | Tenant-specific branding | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.19 |
+| A SaaS platform administration | Tenant-specific branding | P1 | PARTIAL | PARTIAL | PARTIAL | SchoolCampus | PARTIAL | Super admin | PARTIAL | NR | Selected paths pass | Console workflow | Selected paths pass | PARTIAL | A.19 |
 | A SaaS platform administration | Platform-wide announcements | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.20 |
 | A SaaS platform administration | Support ticket management | P1 | MISSING | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | MISSING | A.21 |
 | A SaaS platform administration | Tenant activity monitoring | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.22 |
 | A SaaS platform administration | Platform revenue and subscription analytics | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.23 |
 | A SaaS platform administration | Failed payment monitoring | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.24 |
-| A SaaS platform administration | Tenant export and deletion workflows | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.25 |
+| A SaaS platform administration | Tenant export and deletion workflows | P1 | PARTIAL | PARTIAL | PARTIAL | SchoolCampus | PARTIAL | Super admin | PARTIAL | NR | Selected paths pass | Console workflow | Selected paths pass | PARTIAL | A.25 |
 | A SaaS platform administration | Platform audit logs | P1 | PARTIAL | ? | ? | SchoolCampus? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | A.26 |
 | B Multi-tenancy and tenant isolation | Unique tenant identification | P0 | PARTIAL | ? | ? | User? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | B.1 |
 | B Multi-tenancy and tenant isolation | School-specific database access boundaries | P0 | PARTIAL | PARTIAL | PARTIAL | User | PARTIAL | PARTIAL | PARTIAL | NR | Selected paths pass | Owner dashboard | Selected paths pass | PARTIAL | B.2 |
@@ -85,16 +87,16 @@ The B.2–B.4 and B.7 results cover only the requests, accounts and socket event
 | B Multi-tenancy and tenant isolation | Tenant-specific configuration | P0 | PARTIAL | ? | ? | User? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | B.8 |
 | B Multi-tenancy and tenant isolation | Tenant-level access control | P0 | PARTIAL | ? | ? | User? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | B.9 |
 | B Multi-tenancy and tenant isolation | Protection against cross-tenant data leakage | P0 | PARTIAL | ? | ? | User? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | B.10 |
-| C Subscription and billing business logic | Trial starts and expiration | P1 | PARTIAL | ? | ? | SchoolSubscription? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | C.1 |
+| C Subscription and billing business logic | Trial starts and expiration | P1 | PARTIAL | PARTIAL | PARTIAL | SchoolSubscription | PARTIAL | Super admin | PARTIAL | Dates pass | Selected paths pass | Trial setup | Selected paths pass | PARTIAL | C.1 |
 | C Subscription and billing business logic | Trial conversion | P1 | PARTIAL | ? | ? | SchoolSubscription? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | C.2 |
 | C Subscription and billing business logic | Paid subscription activation | P1 | PARTIAL | ? | ? | SchoolSubscription? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | C.3 |
 | C Subscription and billing business logic | Renewal | P1 | PARTIAL | ? | ? | SchoolSubscription? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | C.4 |
 | C Subscription and billing business logic | Failed payment | P1 | PARTIAL | ? | ? | SchoolSubscription? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | C.5 |
 | C Subscription and billing business logic | Retry and dunning | P1 | PARTIAL | ? | ? | SchoolSubscription? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | C.6 |
-| C Subscription and billing business logic | Grace period | P1 | PARTIAL | ? | ? | SchoolSubscription? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | C.7 |
-| C Subscription and billing business logic | Expiration | P1 | PARTIAL | ? | ? | SchoolSubscription? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | C.8 |
-| C Subscription and billing business logic | Suspension | P1 | PARTIAL | ? | ? | SchoolSubscription? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | C.9 |
-| C Subscription and billing business logic | Reactivation | P1 | PARTIAL | ? | ? | SchoolSubscription? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | C.10 |
+| C Subscription and billing business logic | Grace period | P1 | PARTIAL | PARTIAL | PARTIAL | SchoolSubscription | PARTIAL | Super admin | PARTIAL | Dates pass | Selected paths pass | Trial setup | Selected paths pass | PARTIAL | C.7 |
+| C Subscription and billing business logic | Expiration | P1 | PARTIAL | PARTIAL | PARTIAL | SchoolSubscription | PARTIAL | Super admin | PARTIAL | Dates pass | Selected paths pass | Trial setup | Selected paths pass | PARTIAL | C.8 |
+| C Subscription and billing business logic | Suspension | P1 | PARTIAL | PARTIAL | PARTIAL | SchoolSubscription | PARTIAL | Super admin | PARTIAL | Dates pass | Selected paths pass | Trial setup | Selected paths pass | PARTIAL | C.9 |
+| C Subscription and billing business logic | Reactivation | P1 | PARTIAL | PARTIAL | PARTIAL | SchoolSubscription | PARTIAL | Super admin | PARTIAL | Dates pass | Selected paths pass | Trial setup | Selected paths pass | PARTIAL | C.10 |
 | C Subscription and billing business logic | Upgrade | P1 | PARTIAL | ? | ? | SchoolSubscription? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | C.11 |
 | C Subscription and billing business logic | Downgrade | P1 | PARTIAL | ? | ? | SchoolSubscription? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | C.12 |
 | C Subscription and billing business logic | Proration where applicable | P1 | PARTIAL | ? | ? | SchoolSubscription? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | C.13 |

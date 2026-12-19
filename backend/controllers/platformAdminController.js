@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 const os = require('os');
-const crypto = require('crypto');
+const { provisionSchool } = require('../services/provisionSchool');
 const SchoolCampus = require('../models/SchoolCampus');
 const SchoolSubscription = require('../models/SchoolSubscription');
 const SubscriptionPlan = require('../models/SubscriptionPlan');
@@ -297,7 +297,15 @@ exports.getPlatformOverview = async (req, res, next) => {
 // @route   GET /api/platform-admin/schools
 exports.getAllSchools = async (req, res, next) => {
   try {
-    const { search, status, board, page = 1, limit = 50 } = req.query;
+    const { status, board } = req.query;
+    const page = Number(req.query.page ?? 1);
+    const limit = Number(req.query.limit ?? 50);
+    if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100 ||
+        (status && !['all', 'active', 'suspended', 'pending', 'inactive'].includes(status)) ||
+        (board && typeof board !== 'string')) {
+      return res.status(400).json({ success: false, message: 'Invalid directory filters or page size.' });
+    }
+    const search = String(req.query.search || '').trim().slice(0, 100).replace(/[.*+?^{}$()|[\]\\]/g, '\\$&');
     const filter = {};
 
     if (status && status !== 'all') filter.status = status;
@@ -319,7 +327,7 @@ exports.getAllSchools = async (req, res, next) => {
     const [schools, total] = await Promise.all([
       SchoolCampus.find(filter)
         .populate('admin', 'name email mobile isActive')
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: -1, _id: -1 })
         .skip(skip)
         .limit(Number(limit)),
       SchoolCampus.countDocuments(filter)
@@ -328,7 +336,7 @@ exports.getAllSchools = async (req, res, next) => {
     const schoolIds = schools.map(s => s._id);
     const [studentCounts, staffCounts, subscriptions] = await Promise.all([
       Student.aggregate([
-        { $match: { franchise: { $in: schoolIds } } },
+        { $match: { franchise: { $in: schoolIds }, status: 'active' } },
         { $group: { _id: '$franchise', count: { $sum: 1 } } }
       ]),
       Staff.aggregate([
@@ -403,227 +411,86 @@ exports.getSchoolById = async (req, res, next) => {
 
 // @desc    Provision New School Tenant (Atomic: Campus + Principal Admin + Subscription + Branding + Session)
 // @route   POST /api/platform-admin/schools
-exports.provisionSchool = async (req, res, next) => {
+async function submitSchool(req, res, next, leadId) {
   try {
-    const {
-      name,
-      code,
-      subdomain,
-      customDomain = '',
-      board = 'CBSE',
-      affiliationNumber = '',
-      ownerName,
-      ownerEmail,
-      ownerMobile,
-      adminPassword,
-      street = 'Main Campus Road',
-      city = 'Jabalpur',
-      state = 'Madhya Pradesh',
-      pincode = '482001',
-      planId,
-      subscriptionStatus = 'active',
-      trialDays = 14,
-      enabledModules
-    } = req.body;
-
-    if (!name || !code || !ownerName || !ownerEmail || !ownerMobile) {
-      return res.status(400).json({
-        success: false,
-        message: 'School name, code, principal name, email, and 10-digit mobile are required.'
-      });
-    }
-
-    const cleanCode = String(code).trim().toUpperCase();
-    const cleanSubdomain = sanitizeSubdomain(subdomain || code);
-    const cleanMobile = String(ownerMobile).replace(/\D/g, '').slice(-10);
-
-    if (cleanMobile.length !== 10) {
-      return res.status(400).json({ success: false, message: 'Please provide a valid 10-digit mobile number.' });
-    }
-
-    const existingCampus = await SchoolCampus.findOne({
-      $or: [{ code: cleanCode }, ...(cleanSubdomain ? [{ subdomain: cleanSubdomain }] : [])]
-    });
-    if (existingCampus) {
-      return res.status(400).json({
-        success: false,
-        message: 'A school with this code or subdomain already exists.'
-      });
-    }
-
-    const existingUser = await User.findOne({
-      $or: [{ email: ownerEmail.toLowerCase().trim() }, { mobile: cleanMobile }]
-    });
-    if (existingUser) {
-      return res.status(400).json({
-        success: false,
-        message: 'Principal email or mobile number is already registered to another user.'
-      });
-    }
-
-    // Resolve plan
-    let selectedPlan = null;
-    if (planId) {
-      selectedPlan = await SubscriptionPlan.findById(planId);
-    }
-    if (!selectedPlan) {
-      selectedPlan = await SubscriptionPlan.findOne({ isActive: true }).sort({ price: 1 });
-    }
-
-    // 1. Create School Campus
-    const campus = await SchoolCampus.create({
-      name: name.trim(),
-      code: cleanCode,
-      subdomain: cleanSubdomain || undefined,
-      customDomain: customDomain ? customDomain.toLowerCase().trim() : '',
-      board,
-      affiliationNumber,
-      owner: {
-        name: ownerName.trim(),
-        email: ownerEmail.toLowerCase().trim(),
-        mobile: cleanMobile
-      },
-      address: { street, city, state, pincode, country: 'India' },
-      contactInfo: { phone: cleanMobile, email: ownerEmail.toLowerCase().trim() },
-      status: 'active',
-      plan: selectedPlan ? selectedPlan._id : undefined,
-      ...(enabledModules ? { enabledModules } : {})
-    });
-
-    // 2. Create Principal / School Admin User
-    const initialPassword = adminPassword && adminPassword.length >= 8
-      ? adminPassword
-      : `${crypto.randomBytes(10).toString('hex')}aA1!`;
-    const adminUser = await User.create({
-      name: ownerName.trim(),
-      email: ownerEmail.toLowerCase().trim(),
-      mobile: cleanMobile,
-      password: initialPassword,
-      role: 'school_admin',
-      franchise: campus._id,
-      isActive: true
-    });
-
-    campus.admin = adminUser._id;
-    await campus.save();
-
-    // 3. Provision Default Academic Session
-    const currentYear = new Date().getFullYear();
-    const session = await AcademicSession.create({
-      sessionName: `${currentYear}-${currentYear + 1}`,
-      startDate: new Date(`${currentYear}-04-01`),
-      endDate: new Date(`${currentYear + 1}-03-31`),
-      isCurrent: true,
-      franchise: campus._id,
-      status: 'active',
-      description: 'Auto-provisioned initial academic session'
-    });
-    campus.academicSession = session._id;
-    await campus.save();
-
-    // 4. Provision School Branding
-    await SchoolBranding.create({
-      franchise: campus._id,
-      identity: {
-        schoolName: campus.name,
-        shortName: cleanCode,
-        tagline: `${board} Affiliated K-12 School`,
-        boardAffiliation: board,
-        affiliationNumber
-      },
-      contact: {
-        email: ownerEmail.toLowerCase().trim(),
-        phone: cleanMobile,
-        address: `${street}, ${city}, ${state} - ${pincode}`
-      }
-    }).catch(() => {});
-
-    // 5. Provision School Subscription
-    let subscription = null;
-    if (selectedPlan) {
-      const now = new Date();
-      const trialEnd = new Date(now.getTime() + Number(trialDays || selectedPlan.trialDays || 14) * 86400000);
-      const periodEnd = new Date(now.getTime() + 365 * 86400000);
-      subscription = await SchoolSubscription.create({
-        school: campus._id,
-        plan: selectedPlan._id,
-        status: subscriptionStatus,
-        trialStartsAt: now,
-        trialEndsAt: trialEnd,
-        currentPeriodStart: now,
-        currentPeriodEnd: periodEnd
-      });
-      campus.planExpiresAt = periodEnd;
-      await campus.save();
-    }
-
-    res.status(201).json({
-      success: true,
-      message: `School "${campus.name}" provisioned successfully!`,
-      data: {
-        school: campus,
-        adminCredentials: {
-          email: adminUser.email,
-          password: initialPassword,
-          role: adminUser.role
-        },
-        subscription
-      }
+    const data = await provisionSchool(req.body, leadId, RESERVED_SUBDOMAINS);
+    res.set('Cache-Control', 'no-store').status(201).json({
+      success: true, message: 'School provisioned successfully', data
     });
   } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
+    if (error.code === 11000) return res.status(409).json({ success: false, message: 'School or principal already exists.' });
+    if (error.code === 20) return res.status(503).json({ success: false, message: 'School setup requires MongoDB transaction support.' });
     next(error);
   }
-};
+}
+
+exports.provisionSchool = (req, res, next) => submitSchool(req, res, next);
 
 // @desc    Update School Tenant Details
 // @route   PUT /api/platform-admin/schools/:id
 exports.updateSchool = async (req, res, next) => {
   try {
-    const school = await SchoolCampus.findById(req.params.id);
-    if (!school) {
-      return res.status(404).json({ success: false, message: 'School tenant not found' });
-    }
-
-    const {
-      name, code, subdomain, customDomain, domainVerified, board, affiliationNumber,
-      ownerName, ownerEmail, ownerMobile, street, city, state, pincode, status, enabledModules
-    } = req.body;
-
-    if (name) school.name = name.trim();
-    if (code) school.code = code.trim().toUpperCase();
-    if (subdomain !== undefined) school.subdomain = sanitizeSubdomain(subdomain) || undefined;
-    if (customDomain !== undefined) school.customDomain = String(customDomain).trim().toLowerCase();
-    if (typeof domainVerified === 'boolean') school.domainVerified = domainVerified;
-    if (board) school.board = board;
-    if (affiliationNumber !== undefined) school.affiliationNumber = affiliationNumber;
-    if (status && ['active', 'inactive', 'pending', 'suspended'].includes(status)) school.status = status;
-
-    if (ownerName) school.owner.name = ownerName;
-    if (ownerEmail) {
-      school.owner.email = ownerEmail.toLowerCase().trim();
-      school.contactInfo.email = ownerEmail.toLowerCase().trim();
-    }
-    if (ownerMobile) {
-      school.owner.mobile = ownerMobile;
-      school.contactInfo.phone = ownerMobile;
-    }
-
-    if (street) school.address.street = street;
-    if (city) school.address.city = city;
-    if (state) school.address.state = state;
-    if (pincode) school.address.pincode = pincode;
-    if (enabledModules && typeof enabledModules === 'object') {
-      school.enabledModules = { ...school.enabledModules?.toObject?.(), ...enabledModules };
-    }
-
-    await school.save();
-
-    res.status(200).json({
-      success: true,
-      message: 'School tenant updated successfully',
-      data: school
+    let school;
+    await mongoose.connection.transaction(async session => {
+      school = await SchoolCampus.findById(req.params.id).session(session);
+      if (!school) return;
+      const body = req.body;
+      const invalid = message => { throw Object.assign(new Error(message), { statusCode: 400 }); };
+      for (const key of ['name', 'code', 'board', 'affiliationNumber', 'street', 'city', 'state', 'pincode',
+        'ownerName', 'ownerEmail', 'ownerMobile', 'subdomain', 'customDomain']) {
+        if (body[key] === undefined) continue;
+        if (typeof body[key] !== 'string') invalid('Invalid ' + key);
+        const value = body[key].trim();
+        if (!value && !['affiliationNumber', 'subdomain', 'customDomain'].includes(key)) invalid('Required field ' + key);
+        if (key === 'code') {
+          if (!/^[a-z0-9][a-z0-9_-]{0,31}$/i.test(value)) invalid('Invalid school code');
+          school.code = value.toUpperCase();
+        } else if (key === 'subdomain') {
+          const slug = value.toLowerCase();
+          if (slug && (RESERVED_SUBDOMAINS.has(slug) || !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(slug))) invalid('Invalid school subdomain');
+          school.subdomain = slug || undefined;
+        } else if (key === 'customDomain') {
+          const domain = value.toLowerCase();
+          if (domain !== school.customDomain) {
+            if (domain && (!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain) ||
+                await SchoolCampus.exists({ customDomain: domain, _id: { $ne: school._id } }).session(session))) {
+              invalid('Invalid or unavailable custom domain');
+            }
+            school.customDomain = domain;
+            school.domainVerified = false;
+          }
+        } else if (['street', 'city', 'state', 'pincode'].includes(key)) {
+          if (key === 'pincode' && !/^\d{6}$/.test(value)) invalid('Enter a six-digit PIN code');
+          school.address[key] = value;
+        } else if (key === 'ownerName') school.owner.name = value;
+        else if (key === 'ownerEmail') school.owner.email = school.contactInfo.email = value.toLowerCase();
+        else if (key === 'ownerMobile') {
+          if (!/^\d{10}$/.test(value)) invalid('Enter a ten-digit mobile');
+          school.owner.mobile = school.contactInfo.phone = value;
+        } else school[key] = value;
+      }
+      await school.save({ session });
+      if (school.admin && (body.ownerName || body.ownerMobile || body.ownerEmail)) {
+        const admin = await User.findOne({ _id: school.admin, franchise: school._id }).session(session);
+        if (!admin) invalid('Principal account is missing or belongs to another school.');
+        if (body.ownerName) admin.name = school.owner.name;
+        if (body.ownerEmail) admin.email = school.owner.email;
+        if (body.ownerMobile) admin.mobile = school.owner.mobile;
+        await admin.save({ session });
+      }
+      await SchoolBranding.updateOne({ franchise: school._id }, { $set: {
+        'identity.schoolName': school.name, 'identity.shortName': school.code,
+        'identity.affiliationBoard': school.board, 'identity.registrationNumber': school.affiliationNumber,
+        'identity.address': school.address, 'identity.contact.email': school.owner.email,
+        'identity.contact.phone': school.owner.mobile, 'whiteLabel.subdomain': school.subdomain || ''
+      } }, { session, runValidators: true });
     });
+    if (!school) return res.status(404).json({ success: false, message: 'School not found' });
+    res.status(200).json({ success: true, message: 'School updated', data: school });
   } catch (error) {
+    if (error.statusCode === 400) return res.status(400).json({ success: false, message: error.message });
+    if (error.code === 11000) return res.status(409).json({ success: false, message: 'School code, login or domain is already in use.' });
     next(error);
   }
 };
@@ -766,16 +633,10 @@ exports.deleteSchool = async (req, res, next) => {
     const school = await SchoolCampus.findById(req.params.id);
     if (!school) return res.status(404).json({ success: false, message: 'School not found' });
 
-    await Promise.all([
-      SchoolSubscription.deleteMany({ school: school._id }),
-      SchoolBranding.deleteMany({ franchise: school._id }).catch(() => {}),
-      SchoolCampus.findByIdAndDelete(school._id)
-    ]);
-
-    res.status(200).json({
-      success: true,
-      message: `School "${school.name}" deleted from platform`
-    });
+    // Keep billing history and linked records available for recovery.
+    school.status = 'inactive';
+    await school.save();
+    res.status(200).json({ success: true, message: 'School deactivated. Records retained.', data: school });
   } catch (error) {
     next(error);
   }
@@ -894,8 +755,7 @@ exports.updateSchoolSubscription = async (req, res, next) => {
 
     await SchoolCampus.findByIdAndUpdate(schoolId, {
       plan: sub.plan,
-      planExpiresAt: sub.currentPeriodEnd,
-      ...(status === 'suspended' ? { status: 'suspended' } : status === 'active' ? { status: 'active' } : {})
+      planExpiresAt: sub.status === 'trial' ? sub.trialEndsAt : sub.currentPeriodEnd
     });
 
     const populated = await SchoolSubscription.findById(sub._id).populate('school', 'name code').populate('plan');
@@ -933,7 +793,7 @@ exports.recordSubscriptionInvoice = async (req, res, next) => {
       sub.status = 'active';
       sub.lastPaymentAt = now;
       sub.currentPeriodEnd = newPeriodEnd;
-      await SchoolCampus.findByIdAndUpdate(schoolId, { status: 'active', planExpiresAt: newPeriodEnd });
+      await SchoolCampus.findByIdAndUpdate(schoolId, { planExpiresAt: newPeriodEnd });
     }
 
     await sub.save();
@@ -1042,6 +902,9 @@ exports.getLeads = async (req, res, next) => {
 
 exports.createLead = async (req, res, next) => {
   try {
+    if (req.body.status === 'converted' || req.body.convertedSchool) {
+      return res.status(400).json({ success: false, message: 'Convert leads using school setup.' });
+    }
     const lead = await PlatformLead.create({
       ...req.body,
       requestedSubdomain: sanitizeSubdomain(req.body.requestedSubdomain || ''),
@@ -1055,7 +918,14 @@ exports.createLead = async (req, res, next) => {
 
 exports.updateLead = async (req, res, next) => {
   try {
-    const lead = await PlatformLead.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    if (req.body.status === 'converted' || req.body.convertedSchool) {
+      return res.status(400).json({ success: false, message: 'Use school setup to convert this lead.' });
+    }
+    const changes = Object.fromEntries(Object.entries(req.body).filter(([key]) =>
+      ['schoolName', 'contactName', 'designation', 'email', 'phone', 'city', 'state', 'studentCount',
+        'board', 'requestedSubdomain', 'status', 'notes'].includes(key)));
+    const lead = await PlatformLead.findOneAndUpdate({ _id: req.params.id, convertedSchool: null },
+      { $set: changes }, { new: true, runValidators: true });
     if (!lead) return res.status(404).json({ success: false, message: 'Lead not found' });
     res.status(200).json({ success: true, message: 'Lead updated', data: lead });
   } catch (error) {
@@ -1065,7 +935,7 @@ exports.updateLead = async (req, res, next) => {
 
 exports.deleteLead = async (req, res, next) => {
   try {
-    const lead = await PlatformLead.findByIdAndDelete(req.params.id);
+    const lead = await PlatformLead.findOneAndDelete({ _id: req.params.id, convertedSchool: null });
     if (!lead) return res.status(404).json({ success: false, message: 'Lead not found' });
     res.status(200).json({ success: true, message: 'Lead deleted' });
   } catch (error) {
@@ -1073,53 +943,7 @@ exports.deleteLead = async (req, res, next) => {
   }
 };
 
-exports.convertLeadToSchool = async (req, res, next) => {
-  try {
-    const lead = await PlatformLead.findById(req.params.id);
-    if (!lead) return res.status(404).json({ success: false, message: 'Lead not found' });
-    if (lead.convertedSchool) {
-      return res.status(400).json({ success: false, message: 'Lead has already been converted to a school' });
-    }
-
-    const codePrefix = lead.schoolName.replace(/[^A-Za-z]/g, '').slice(0, 4).toUpperCase() || 'SCH';
-    const generatedCode = `${codePrefix}-${Math.floor(100 + Math.random() * 900)}`;
-    const generatedSubdomain = lead.requestedSubdomain || sanitizeSubdomain(lead.schoolName).slice(0, 20);
-    const defaultPlan = await SubscriptionPlan.findOne({ isActive: true, isPopular: true }) ||
-      await SubscriptionPlan.findOne({ isActive: true }).sort({ price: 1 });
-    const crypto = require('crypto');
-    const initialPassword = req.body.adminPassword || `${crypto.randomBytes(10).toString('hex')}aA1!`;
-
-    req.body = {
-      name: lead.schoolName,
-      code: req.body.code || generatedCode,
-      subdomain: req.body.subdomain || generatedSubdomain,
-      board: lead.board || 'CBSE',
-      ownerName: lead.contactName,
-      ownerEmail: lead.email,
-      ownerMobile: String(lead.phone).replace(/\D/g, '').slice(-10) || '9999999999',
-      adminPassword: initialPassword,
-      city: lead.city || 'Jabalpur',
-      state: lead.state || 'Madhya Pradesh',
-      planId: req.body.planId || defaultPlan?._id,
-      subscriptionStatus: 'active'
-    };
-
-    // Reuse provisionSchool logic cleanly via custom response hook
-    const originalJson = res.json.bind(res);
-    res.json = async (payload) => {
-      if (payload?.success && payload?.data?.school?._id) {
-        lead.status = 'converted';
-        lead.convertedSchool = payload.data.school._id;
-        await lead.save();
-      }
-      return originalJson(payload);
-    };
-
-    return exports.provisionSchool(req, res, next);
-  } catch (error) {
-    next(error);
-  }
-};
+exports.convertLeadToSchool = (req, res, next) => submitSchool(req, res, next, req.params.id);
 
 // ============================================================
 // 7. GLOBAL USERS & PLATFORM COMPANY TEAM CRUD

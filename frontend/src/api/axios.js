@@ -32,6 +32,12 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    const denial = error.response?.data;
+    if ([402, 403].includes(error.response?.status) &&
+        /^(TENANT_(MISSING|PENDING|INACTIVE|SUSPENDED)|SUBSCRIPTION_(EXPIRED|MISSING|SUSPENDED)|TRIAL_EXPIRED|PARENT_PORTAL_DISABLED)$/.test(denial?.code) &&
+        error.config?.__sessionToken && error.config.__sessionToken === localStorage.getItem('token')) {
+      window.dispatchEvent(new CustomEvent('school-access-denied', { detail: denial }));
+    }
     if (error.response?.status === 401) {
       const requestUrl = String(error.config?.url || '');
       const isSignInRequest = /(?:^|\/)auth\/(?:login|google|register|forgot-password|reset-password)(?:\/|$)/i.test(requestUrl);

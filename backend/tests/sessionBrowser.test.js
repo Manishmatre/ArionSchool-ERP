@@ -83,6 +83,12 @@ test('production web app persists the owner session and requires sign-in after c
     await login(password);
     await page.reload();
     await dashboard();
+    await SchoolCampus.updateOne({ _id: campus._id }, { status: 'suspended' });
+    await page.reload();
+    await page.getByRole('heading', { name: 'School access unavailable' }).waitFor();
+    await SchoolCampus.updateOne({ _id: campus._id }, { status: 'active' });
+    await page.getByRole('button', { name: 'Check again' }).click();
+    await dashboard();
     await page.goto(base + '/super_admin/plans');
     await dashboard();
     await page.goto(base + '/school/profile');
@@ -98,5 +104,100 @@ test('production web app persists the owner session and requires sign-in after c
     await login(newPassword);
     assert.ok(stats.length >= 3 && stats.every(code => code === 200));
     assert.ok(sockets.length > 0, 'Browser opened a live notification connection');
+    assert.deepEqual(errors, []);
+  });
+
+test('platform console converts a lead into a school with a working principal login',
+  { skip: !enabled, timeout: 90000 }, async t => {
+    const db = new URL(process.env.MONGODB_URI);
+    assert.equal(db.hostname, '127.0.0.1');
+    assert.match(db.pathname, /^\/arion_staging_[a-f0-9]{16}$/);
+    const root = path.resolve(__dirname, '../../platform-admin');
+    assert.ok(fs.existsSync(path.join(root, 'dist/index.html')), 'Build the platform console before testing');
+    const target = 'http://127.0.0.1:' + process.env.PORT;
+    const { preview } = await import('../../frontend/node_modules/vite/dist/node/index.js');
+    const server = await preview({
+      root, configFile: false, logLevel: 'error',
+      preview: { port: 0, host: '127.0.0.1', proxy: { '/api': { target } } }
+    });
+    t.after(() => server.httpServer.close());
+    const base = 'http://127.0.0.1:' + server.httpServer.address().port;
+    const browser = await chromium.launch({
+      ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
+      headless: true
+    });
+    t.after(() => browser.close());
+    await mongoose.connect(process.env.MONGODB_URI);
+    t.after(() => mongoose.disconnect());
+    const operator = { email: 'console-browser@example.com', password: 'ConsoleQA!123' };
+    await User.create({ ...operator, name: 'Console QA', role: 'super_admin' });
+    const Lead = require('../models/PlatformLead');
+    const Plan = require('../models/SubscriptionPlan');
+    const plan = await Plan.create({ code: 'QA_CONSOLE', name: 'Console plan', trialDays: 9 });
+    const lead = await Lead.create({
+      schoolName: 'Browser Lead School', contactName: 'Principal Browser', email: 'browser-lead@example.com',
+      phone: '9444477777', city: 'Indore', state: 'Madhya Pradesh', board: 'ICSE'
+    });
+    const page = await browser.newPage();
+    page.setDefaultTimeout(12000);
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text().slice(0, 130)); });
+    page.on('response', resp => { if (resp.status() >= 400) errors.push(new URL(resp.url()).pathname + ' ' + resp.status()); });
+    t.after(() => console.log('Console browser errors', errors));
+    await page.route('**/*', route => new URL(route.request().url()).origin === base ?
+      route.continue() : route.fulfill({ status: 204 }));
+    await page.goto(base + '/login');
+    await page.getByPlaceholder('Platform administrator email').fill(operator.email);
+    await page.getByPlaceholder('Enter your platform password').fill(operator.password);
+    await page.locator('form button[type=submit]').click();
+    await page.waitForURL(base + '/');
+    await page.goto(base + '/leads');
+    await page.locator('tr').filter({ hasText: lead.schoolName }).getByText('Convert to School').click();
+    await page.getByText('Convert lead to school', { exact: true }).waitFor();
+    const field = name => page.locator('[name="' + name + '"]');
+    assert.equal(await field('ownerEmail').inputValue(), lead.email);
+    await field('code').fill('QA-CONSOLE');
+    await field('street').fill('Integration Road');
+    await field('pincode').fill('452001');
+    await field('planId').selectOption(plan.id);
+    assert.match(await field('subscriptionStatus').innerText(), /9-day trial/);
+    await page.getByRole('button', { name: 'Provision School Now' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor();
+    const password = await dialog.locator('code').textContent();
+    const auth = await fetch(target + '/api/auth/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier: lead.email, password })
+    });
+    assert.equal(auth.status, 200);
+    const principal = (await auth.json()).user;
+    assert.equal(principal.role, 'school_admin');
+    const saved = await Lead.findById(lead._id);
+    assert.equal(saved.status, 'converted');
+    const campus = await SchoolCampus.findById(saved.convertedSchool);
+    assert.equal(String(campus.admin), principal.id);
+    assert.equal(String(campus.plan), plan.id);
+    await dialog.getByRole('button', { name: 'Done' }).click();
+    await page.reload();
+    await page.locator('tr').filter({ hasText: lead.schoolName }).waitFor();
+    assert.equal(await dialog.count(), 0);
+    const row = page.locator('tr').filter({ hasText: lead.schoolName });
+    await row.getByTitle('Edit School').click();
+    await field('city').fill('Ujjain');
+    await page.getByRole('button', { name: 'Save Changes' }).click();
+    await field('city').waitFor({ state: 'hidden' });
+    assert.equal((await SchoolCampus.findById(campus._id)).address.city, 'Ujjain');
+    const search = page.getByPlaceholder(/Search by school name/);
+    await search.fill('QA-CONSOLE');
+    await search.press('Enter');
+    await page.getByText(/1 schools? · Page 1 of 1/).waitFor();
+    page.once('dialog', prompt => prompt.accept());
+    await row.getByTitle('Deactivate School').click();
+    await row.getByTitle('Activate School', { exact: true }).waitFor();
+    assert.equal((await SchoolCampus.findById(campus._id)).status, 'inactive');
+    await row.getByTitle('Activate School', { exact: true }).click();
+    await row.getByTitle('Suspend School').waitFor();
+    assert.equal((await SchoolCampus.findById(campus._id)).status, 'active');
     assert.deepEqual(errors, []);
   });

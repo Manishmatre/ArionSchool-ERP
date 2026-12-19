@@ -12,3 +12,7 @@ Track each capability in MASTER_FEATURE_CHECKLIST.md. P0 and P1 are required for
 ## 19 December 2026 checkpoint
 
 Session lifecycle and the first tenant regression suite are in place. Next enforce campus and subscription state across authenticated operations and notifications. Follow with transactional onboarding and academic setup, then admissions, attendance, fees, examinations and backup restoration. Keep all remaining feature rows open until verified.
+
+## v2.0.150 checkpoint
+
+School creation and lead conversion are transactional. Campus, basic subscription status and manual feature switches have regression coverage. Implement atomic academic-session changes next, followed by class and section consistency. Plan limits and billing reconciliation remain separate open work.

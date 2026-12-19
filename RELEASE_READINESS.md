@@ -31,3 +31,7 @@ Verify school contact and campus, plan and trial dates, profile, year and terms,
 ## Foundation checkpoint v2.0.149
 
 80/80 local tests pass, including one owner web journey and selected tenant denials. Cross-role, payment, operational and recovery acceptance remains incomplete. Gate count unchanged at 1/17 (5.9%). See [test evidence](TESTING_STRATEGY.md#foundation-20149).
+
+## School onboarding v2.0.150
+
+The two tested browser journeys passed. Plan limits, self-service verification, domain setup, live provider acceptance and the other core journeys remain open. No new release gate met. Score 1/17 (5.9%).

@@ -19,7 +19,7 @@ export const SocketProvider = ({ children }) => {
 
   useEffect(() => {
     const token = localStorage.getItem('token');
-    if (!user?._id || !token || !isSocketEnabled()) {
+    if (!user?._id || user.workspaceDenied || !token || !isSocketEnabled()) {
       setSocket(null);
       return undefined;
     }
