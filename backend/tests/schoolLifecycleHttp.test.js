@@ -126,7 +126,72 @@ test('school lifecycle preserves placements, accounts, results and billing acros
       await Mark.create({ franchise, student: child, schoolClass: grade.id, section: section.id, exam: e.id,
         subject: new mongoose.Types.ObjectId(), marksObtained, maxMarks: 80 });
     };
-    await exam(year, 'published', 64);
+    const subject = await require('../models/Subject').create({ name: 'Science', code: 'SCI', franchise, schoolClasses: [grade.id],
+      maxMarks: 80, passMarks: 32 });
+    const exams = '/school-exams';
+    const schedule = { title: 'Spring', academicSession: year.id, examType: 'annual', startDate: '2027-03-01', endDate: '2027-03-10' };
+    await request(exams, schedule, 403, officer);
+    await request(exams, { ...schedule, endDate: '2028-05-01' }, 400);
+    await request(exams, { ...schedule, schoolClasses: [outsider.id] }, 400);
+    const spring = (await request(exams, schedule, 201)).data;
+    await request(exams, schedule, 409);
+    const publish = exams + '/' + spring._id + '/publish';
+    const save = exams + '/marks/bulk';
+    const selection = { schoolClassId: grade.id, sectionId: section.id, subjectId: subject.id, examId: spring._id };
+    const sheet = exams + '/marks?' + new URLSearchParams(selection);
+    const card = exams + '/report-card/' + child + '/' + spring._id;
+    const childLogin = (await request('/auth/login', { identifier: admission.studentCredentials.username,
+      password: admission.studentCredentials.temporaryPassword })).token;
+    const teacher = await login('teacher', campus);
+    await request(publish, {}, 409);
+    await request(sheet, null, 404, foreign);
+    await request(sheet, null, 403, teacher);
+    await request(sheet, null, 403, childLogin);
+    const draftSheet = await request(sheet);
+    assert.equal(draftSheet.roster.length, 5);
+    const marks = { ...selection, version: draftSheet.version, marksData: [{ studentId: child, marksObtained: 64 }] };
+    await request(save, marks, 403, teacher);
+    await request(save, marks, 404, foreign);
+    await request(save, { ...marks, marksData: [...marks.marksData, { studentId: two.id, marksObtained: 45 }] }, 409);
+    await request(save, { ...marks, marksData: [...marks.marksData, { studentId: three.id, marksObtained: 85 }] }, 400);
+    assert.equal(await Mark.countDocuments({ exam: spring._id }), 0);
+    const staff = await require('../models/Staff').create({ franchise, user: jwt.verify(teacher, process.env.JWT_SECRET).id,
+      staffId: 'LC-TEACHER', personalInfo: { firstName: 'Class', lastName: 'Teacher' },
+      contactInfo: { email: 'lc-teacher@example.org', mobile: '9543217890' }, salary: { basicSalary: 30000 },
+      employmentDetails: { designation: 'Teacher', joiningDate: year.startDate } });
+    const lesson = await require('../models/TimetableEntry').create({ ...placement, academicSession: next.id, franchise,
+      teacher: staff.id, subject: subject.id, dayOfWeek: 'Monday', periodNumber: 1, startTime: '09:00', endTime: '10:00' });
+    await request(sheet, null, 403, teacher);
+    lesson.academicSession = year.id;
+    await lesson.save();
+    await request(sheet, null, 200, teacher);
+    await request(save, { ...marks, subjectId: new mongoose.Types.ObjectId() }, 403, teacher);
+    const firstSave = await request(save, marks, 200, teacher);
+    await request(save, marks, 409);
+    await request(publish, {}, 409);
+    await request(card, null, 403, childLogin);
+    const completed = await request(save, { ...marks, version: firstSave.version, marksData: [
+      { studentId: child, theoryMarks: 50, practicalMarks: 14, maxTheoryMarks: 60, remarks: 'Good' },
+      { studentId: three.id, isAbsent: true }, ...[four, five, six].map(s => ({ studentId: s.id, marksObtained: 34 }))] });
+    await request(publish, {}, 403, teacher);
+    await request(publish, { version: firstSave.version }, 409);
+    await request(publish, { version: completed.version });
+    await request(publish, {}, 409);
+    await request(save, marks, 409);
+    await request(card, null, 404, foreign);
+    const originalReport = (await request(card, null, 200, childLogin)).data;
+    assert.equal(originalReport.summary.attendancePercentage, 'Not recorded');
+    assert.equal(originalReport.summary.overallPercentage, 80);
+    assert.equal(originalReport.summary.teacherRemarks, 'Science — Good');
+    assert.equal(originalReport.marks[0].practicalMarks, 14);
+    assert.equal((await request(sheet)).data.length, 5);
+    const otherReport = exams + '/report-card/' + three.id + '/' + spring._id;
+    await request(otherReport, null, 404, childLogin);
+    assert.equal((await request(otherReport)).data.summary.resultStatus, 'NEEDS IMPROVEMENT');
+    const seating = { examId: spring._id, classIds: [grade.id], rows: 2, cols: 3, roomName: 'Hall' };
+    await request(exams + '/seating-plan', { ...seating, classIds: [outsider.id] }, 400);
+    await request(exams + '/seating-plan', { ...seating, rows: 1 }, 400);
+    assert.equal((await request(exams + '/seating-plan', seating, 201)).data.allocations.length, 5);
     await exam(year, 'draft', 0);
     await exam(next, 'published', 0);
     const roster = '/promotions/eligible-students?classId=' + grade.id + '&sessionId=';
@@ -136,7 +201,7 @@ test('school lifecycle preserves placements, accounts, results and billing acros
     const students = (await request(roster + year.id)).data;
     assert.equal(students.length, 5);
     assert.equal(students[0].resultSummary.percentage, 80);
-    assert.equal(students[1].resultSummary.academicStatus, 'pending');
+    assert.equal(students[1].resultSummary.academicStatus, 'fail');
     const pair = { previousSessionId: year.id, nextSessionId: next.id };
     const close = '/promotions/rollover';
     await request(close, pair, 409);
@@ -183,6 +248,10 @@ test('school lifecycle preserves placements, accounts, results and billing acros
     await request(close, pair, 409);
     assert.equal((await Year.findById(year.id)).status, 'completed');
     assert.equal(String((await Campus.findById(franchise)).academicSession), next.id);
+    const afterReport = (await request(card, null, 200, childLogin)).data;
+    assert.deepEqual(afterReport, originalReport);
+    assert.equal(afterReport.student.schoolClass, grade.name);
+    assert.equal(afterReport.student.rollNumber, '1');
     assert.equal(await Year.countDocuments({ franchise, isCurrent: true }), 1);
     await request('/academics/sessions/' + year.id, { isCurrent: true }, 409, admin, 'PUT');
     await request('/students/import', { ...csv, rows: [{ ...csv.rows[0], email: 'late-lc@example.org' }] }, 400);

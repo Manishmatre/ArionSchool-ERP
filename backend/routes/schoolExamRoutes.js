@@ -15,7 +15,8 @@ router.post(
 );
 
 // Marks entry & bulk marks
-router.get('/marks', schoolExamController.getMarks);
+router.get('/marks', roleCheck('school_admin', 'teacher', 'class_teacher'), schoolExamController.getMarks);
+router.post('/:id/publish', roleCheck('school_admin'), schoolExamController.publish);
 router.post(
   '/marks/bulk',
   roleCheck(['super_admin', 'school_admin', 'franchise_admin', 'principal', 'teacher', 'class_teacher']),
@@ -25,6 +26,7 @@ router.post(
 // CCE / CBSE Report Card
 router.get(
   '/report-card/:studentId/:examId',
+  roleCheck('school_admin', 'teacher', 'class_teacher', 'parent', 'student'),
   schoolExamController.getStudentReportCard
 );
 

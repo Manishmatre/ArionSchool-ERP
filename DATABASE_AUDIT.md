@@ -133,3 +133,7 @@ PlatformConfig gains revision, defaulting to zero for existing configurations. C
 ## School progression v2.0.177
 
 Additive fields on Enquiry, Student, StudentPromotion and AcademicSession preserve requested class, final exits, old and new rolls, decision totals, results and year closure actor/date/target. Admission has an index on franchise and enquiry. Existing data is retained. Transactions require a replica set. New placements use the destination fee policy and exclude repeat admission charges for continuing students. No production migration or backfill ran.
+
+## Exam publication v2.0.178
+
+SchoolExam stores the publication time and actor. StudentMark stores the theory and practical parts, theory limit and grading scale alongside the existing total and subject threshold. A section is optional for a class with no active sections. Existing marks with only a total remain readable. The deployment needs no destructive migration.

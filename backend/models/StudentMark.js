@@ -18,8 +18,7 @@ const studentMarkSchema = new mongoose.Schema({
   },
   section: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'Section',
-    required: true
+    ref: 'Section'
   },
   subject: {
     type: mongoose.Schema.Types.ObjectId,
@@ -31,6 +30,10 @@ const studentMarkSchema = new mongoose.Schema({
     ref: 'Franchise',
     required: true
   },
+  theoryMarks: { type: Number, min: 0 },
+  practicalMarks: { type: Number, min: 0 },
+  maxTheoryMarks: { type: Number, min: 0 },
+  gradingScale: String,
   marksObtained: {
     type: Number,
     required: true,
@@ -70,9 +73,9 @@ studentMarkSchema.pre('save', function (next) {
 
   const max = this.maxMarks || 100;
   this.percentage = Math.round(((this.marksObtained / max) * 100) * 10) / 10;
-  this.isPassed = this.marksObtained >= (this.passMarks || 33);
+  this.isPassed = this.marksObtained >= (this.passMarks ?? 33);
 
-  this.grade = gradeFor(this.percentage);
+  this.grade = this.gradingScale === 'percentage_standard' ? this.percentage + '%' : gradeFor(this.percentage);
   next();
 });
 

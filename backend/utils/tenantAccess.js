@@ -37,7 +37,7 @@ const canAccessStudentRecord = (user, student) => {
   return false;
 };
 
-const canAccessSchoolClass = async (req, schoolClass, sectionId = '') => {
+const canAccessSchoolClass = async (req, schoolClass, sectionId = '', examScope = null) => {
   if (req.user.role === 'super_admin') return true;
   const campusId = (req.user.franchise?._id || req.user.franchise)?.toString();
   const classCampusId = schoolClass.franchise?.toString();
@@ -50,12 +50,20 @@ const canAccessSchoolClass = async (req, schoolClass, sectionId = '') => {
   if (!staff) return false;
   if (schoolClass.classTeacher?.toString() === staff._id.toString()) return true;
 
+  if (sectionId && await require('../models/Section').exists({
+    _id: sectionId, schoolClass: schoolClass._id, franchise: campusId, classTeacher: staff._id, isActive: true
+  })) return true;
   const assignmentQuery = {
     franchise: campusId,
     schoolClass: schoolClass._id,
     teacher: staff._id
   };
   if (sectionId) assignmentQuery.section = sectionId;
+  if (examScope) {
+    assignmentQuery.isActive = true;
+    assignmentQuery.academicSession = examScope.academicSession;
+    if (examScope.subject) assignmentQuery.subject = examScope.subject;
+  }
   return Boolean(await TimetableEntry.exists(assignmentQuery));
 };
 

@@ -44,6 +44,8 @@ const schoolExamSchema = new mongoose.Schema({
     enum: ['draft', 'scheduled', 'ongoing', 'completed', 'published'],
     default: 'scheduled'
   },
+  publishedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  publishedAt: Date,
   description: String
 }, { timestamps: true });
 

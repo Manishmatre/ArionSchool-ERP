@@ -1,5 +1,9 @@
 # ArionSchool ERP Development Tracker
 
+## 19 December 2026 • Published results and historical report cards v2.0.178
+
+The school workflow now connects intake, enrollment, transfers and promotion to marks entry, approval, published results and printable report cards. The browser check reopens the source report after rollover and verifies the original placement. API checks cover teacher assignments, year, subject, tenant and family access, invalid marks, incomplete sheets, concurrent writes, locked results, exit access and fees. The school and console production builds passed. The clean regression run passed 149/149 with no skips or cancellations. The isolated backup restored 131 collections and 1570 documents. The restored API verified login, school, class, student and fee balance. [School workflow guide](SCHOOL_PROGRESSION.md) · [Test strategy](TESTING_STRATEGY.md). Next, verify teacher allocation, timetable conflicts and daily attendance as one workflow. External acceptance and commercial release remain on hold.
+
 ## 19 December 2026 • Admission through year close v2.0.177
 
 School staff can track enquiries, start applications, confirm enrollment, preview and commit CSV registrations, inspect enrollment history and record exits. Promotion uses the selected year’s published marks, explicit decisions and atomic placement checks. Year close checks all classes and records the next current year. School and console builds passed. Targeted regression passed 7/7 including Chrome with no console or HTTP errors. Exam entry and publication still need to feed this workflow directly. Provider acceptance remains pending.

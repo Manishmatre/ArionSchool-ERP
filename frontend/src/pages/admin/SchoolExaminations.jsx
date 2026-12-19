@@ -1,3 +1,4 @@
+import { useAuth } from '../../context/AuthContext';
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -20,6 +21,8 @@ import {
 
 const SchoolExaminations = ({ initialTab }) => {
   const { schoolName, shortName, logoUrl } = useBranding();
+  const { user } = useAuth();
+  const teacher = ['teacher', 'class_teacher'].includes(user.role);
   const location = useLocation();
   const getDesiredTab = () => {
     if (initialTab) return initialTab;
@@ -63,7 +66,7 @@ const SchoolExaminations = ({ initialTab }) => {
     academicSession: '',
     startDate: '',
     endDate: '',
-    gradingSystem: 'cbse_9point'
+    gradingScale: 'cbse_9_point'
   });
 
   // Marks Entry State
@@ -74,13 +77,26 @@ const SchoolExaminations = ({ initialTab }) => {
   const [filteredSections, setFilteredSections] = useState([]);
   const [filteredSubjects, setFilteredSubjects] = useState([]);
   const [studentsMarks, setStudentsMarks] = useState([]);
-  const [marksMax, setMarksMax] = useState({ theory: 80, practical: 20 });
+  const [version, setVersion] = useState('');
+  const [theoryMax, setTheoryMax] = useState(0);
+  const subject = subjects.find(s => s._id === selectedSubject);
+  const marksMax = { theory: theoryMax, practical: (subject?.maxMarks || 0) - theoryMax };
+  const currentExam = exams.find(e => e._id === selectedExam);
+  const locked = currentExam?.status === 'published';
+  const [publishing, setPublishing] = useState(false);
+  useEffect(() => {
+    reportRequest.current++;
+    setLoadingReport(false);
+    setStudentsMarks([]);
+    setReportCardData(null);
+  }, [selectedExam, selectedClass, selectedSection, selectedSubject]);
   const [savingMarks, setSavingMarks] = useState(false);
 
   // Report Card State
   const [reportStudentSearch, setReportStudentSearch] = useState('');
   const [reportStudents, setReportStudents] = useState([]);
-  const [selectedStudentForReport, setSelectedStudentForReport] = useState(null);
+  const reportRequest = React.useRef(0);
+  const searchRequest = React.useRef(0);
   const [reportCardData, setReportCardData] = useState(null);
   const [loadingReport, setLoadingReport] = useState(false);
 
@@ -123,26 +139,26 @@ const SchoolExaminations = ({ initialTab }) => {
         setAdmitCardFilter(prev => ({ ...prev, classId: classRes.data.data[0]._id }));
       }
     } catch (err) {
-      console.error(err);
       toast.error('Failed to load academic examination masters');
     } finally {
       setLoading(false);
     }
   };
 
-  const fetchAdmitCardStudents = async (classId) => {
-    if (!classId) return;
+  useEffect(() => {
+    if (!showAdmitCardModal) return;
+    let active = true;
+    setAdmitCardStudents([]);
+    const exam = exams.find(item => item._id === admitCardFilter.examId);
+    const schoolClass = admitCardFilter.classId;
+    if (!schoolClass || !exam?.academicSession?._id) return;
     setLoadingAdmitStudents(true);
-    try {
-      const res = await studentApi.getAllStudents({ schoolClass: classId, limit: 150 });
-      setAdmitCardStudents(res.data || []);
-    } catch (err) {
-      console.error(err);
-      toast.error('Failed to load students for admit cards');
-    } finally {
-      setLoadingAdmitStudents(false);
-    }
-  };
+    studentApi.getAllStudents({ schoolClass, academicSession: exam.academicSession._id, status: 'active' })
+      .then(res => { if (active) setAdmitCardStudents(res.data || []); })
+      .catch(() => toast.error('Failed to load students for admit cards.'))
+      .finally(() => { if (active) setLoadingAdmitStudents(false); });
+    return () => { active = false; };
+  }, [admitCardFilter, showAdmitCardModal, exams]);
 
   // When class changes in Marks tab
   const handleClassChange = (clsId) => {
@@ -151,7 +167,8 @@ const SchoolExaminations = ({ initialTab }) => {
     setSelectedSubject('');
     const cls = classes.find(c => c._id === clsId);
     setFilteredSections(cls?.sections || []);
-    const subjs = subjects.filter(s => !s.schoolClass || s.schoolClass._id === clsId || s.schoolClass === clsId);
+    const subjs = subjects.filter(s => s.isActive && (!s.schoolClasses?.length ||
+      s.schoolClasses.some(c => (c?._id || c) === clsId)));
     setFilteredSubjects(subjs);
   };
 
@@ -162,12 +179,6 @@ const SchoolExaminations = ({ initialTab }) => {
     }
     setLoading(true);
     try {
-      const params = { schoolClass: selectedClass };
-      if (selectedSection) params.section = selectedSection;
-      const studRes = await studentApi.getAllStudents(params);
-      const studs = studRes.data?.data || [];
-
-      // Fetch existing marks if any
       const marksRes = await academicExamApi.getMarks({
         examId: selectedExam,
         schoolClassId: selectedClass,
@@ -175,6 +186,10 @@ const SchoolExaminations = ({ initialTab }) => {
         subjectId: selectedSubject
       });
       const existingMarks = marksRes.data?.data || [];
+      const studs = marksRes.data.roster;
+      setVersion(marksRes.data.version);
+      setTheoryMax(existingMarks[0]?.maxTheoryMarks ?? subject.maxMarks);
+      if (!studs.length) toast.info('No students for this exam, year and placement.');
       const markMap = {};
       existingMarks.forEach(m => {
         markMap[m.student?._id || m.student] = m;
@@ -187,7 +202,7 @@ const SchoolExaminations = ({ initialTab }) => {
           studentCode: s.studentId,
           rollNumber: s.rollNumber || '-',
           name: `${s.personalInfo?.firstName || ''} ${s.personalInfo?.lastName || ''}`,
-          theoryMarks: existing.theoryMarks ?? '',
+          theoryMarks: existing.theoryMarks ?? existing.marksObtained ?? '',
           practicalMarks: existing.practicalMarks ?? '',
           isAbsent: existing.isAbsent || false,
           remarks: existing.remarks || ''
@@ -195,7 +210,6 @@ const SchoolExaminations = ({ initialTab }) => {
       });
       setStudentsMarks(rows);
     } catch (err) {
-      console.error(err);
       toast.error('Failed to load students for marks entry');
     } finally {
       setLoading(false);
@@ -215,6 +229,11 @@ const SchoolExaminations = ({ initialTab }) => {
       toast.error('Please select Exam, Class, and Subject before saving');
       return;
     }
+    if (studentsMarks.some(r => !r.isAbsent && ((marksMax.theory && r.theoryMarks === '') ||
+        (marksMax.practical && r.practicalMarks === '') || Number(r.theoryMarks) > marksMax.theory ||
+        Number(r.practicalMarks) > marksMax.practical || Number(r.theoryMarks) < 0 || Number(r.practicalMarks) < 0))) {
+      return toast.error('Enter a valid mark for each student or select absent.');
+    }
     setSavingMarks(true);
     try {
       const records = studentsMarks.map(row => ({
@@ -227,26 +246,41 @@ const SchoolExaminations = ({ initialTab }) => {
         remarks: row.remarks
       }));
 
-      await academicExamApi.saveBulkMarks({
+      const response = await academicExamApi.saveBulkMarks({
         examId: selectedExam,
         schoolClassId: selectedClass,
         sectionId: selectedSection || undefined,
         subjectId: selectedSubject,
-        records
+        marksData: records, version
       });
-      toast.success('All marks and CBSE grades saved successfully!');
+      setVersion(response.data.version);
+      setExams(list => list.map(e => e._id === selectedExam ? { ...e, updatedAt: response.data.version, status: 'ongoing' } : e));
+      toast.success('Marks saved for review.');
     } catch (err) {
-      console.error(err);
       toast.error(err.response?.data?.message || 'Failed to save marks');
     } finally {
       setSavingMarks(false);
     }
   };
 
+  const publish = async exam => {
+    if (!window.confirm('Publish all saved results for ' + exam.name + '? Check every subject first. Published marks will be locked.')) return;
+    setPublishing(true);
+    try {
+      await academicExamApi.publish(exam._id, exam.updatedAt);
+      toast.success('Results published.');
+      setStudentsMarks([]);
+      setReportCardData(null);
+      await loadMasters();
+      setSelectedExam(exam._id);
+    } catch (error) { toast.error(error.response?.data?.message || 'Could not publish results.'); }
+    finally { setPublishing(false); }
+  };
+
   const handleCreateExam = async (e) => {
     e.preventDefault();
     try {
-      await academicExamApi.createExam(examForm);
+      const created = await academicExamApi.createExam(examForm);
       toast.success('Exam schedule created successfully');
       setShowExamModal(false);
       setExamForm({
@@ -255,27 +289,31 @@ const SchoolExaminations = ({ initialTab }) => {
         academicSession: '',
         startDate: '',
         endDate: '',
-        gradingSystem: 'cbse_9point'
+        gradingScale: 'cbse_9_point'
       });
-      loadMasters();
+      await loadMasters();
+      setSelectedExam(created.data.data._id);
     } catch (err) {
-      console.error(err);
       toast.error(err.response?.data?.message || 'Failed to create exam');
     }
   };
 
   // Search student for report card
   const searchStudentsForReport = async (query) => {
+    const request = ++searchRequest.current;
+    reportRequest.current++;
+    setLoadingReport(false);
     setReportStudentSearch(query);
+    setReportCardData(null);
     if (query.length < 2) {
       setReportStudents([]);
       return;
     }
     try {
       const res = await studentApi.getAllStudents({ search: query });
-      setReportStudents(res.data?.data || []);
+      if (request === searchRequest.current) setReportStudents(res.data || []);
     } catch (e) {
-      console.error(e);
+      toast.error('Could not load matching students.');
     }
   };
 
@@ -284,16 +322,16 @@ const SchoolExaminations = ({ initialTab }) => {
       toast.info('Please select an Exam from the dropdown above');
       return;
     }
-    setSelectedStudentForReport(student);
+    const request = ++reportRequest.current;
+    setReportCardData(null);
     setLoadingReport(true);
     try {
       const res = await academicExamApi.getReportCard(student._id, selectedExam);
-      setReportCardData(res.data?.data);
+      if (request === reportRequest.current) setReportCardData(res.data?.data);
     } catch (err) {
-      console.error(err);
       toast.error(err.response?.data?.message || 'Failed to generate report card');
     } finally {
-      setLoadingReport(false);
+      if (request === reportRequest.current) setLoadingReport(false);
     }
   };
 
@@ -310,7 +348,6 @@ const SchoolExaminations = ({ initialTab }) => {
       setGeneratedSeating(res.data?.data);
       toast.success(res.data?.message || 'Anti-cheat seating plan generated');
     } catch (err) {
-      console.error(err);
       toast.error(err.response?.data?.message || 'Failed to generate seating plan');
     } finally {
       setGeneratingSeating(false);
@@ -358,9 +395,6 @@ const SchoolExaminations = ({ initialTab }) => {
                   const targetExamId = admitCardFilter.examId || (exams[0]?._id || '');
                   const targetClassId = admitCardFilter.classId || (classes[0]?._id || '');
                   setAdmitCardFilter(prev => ({ ...prev, examId: targetExamId, classId: targetClassId }));
-                  if (targetClassId) {
-                    fetchAdmitCardStudents(targetClassId);
-                  }
                   setShowAdmitCardModal(true);
                 }}
                 className="flex items-center space-x-2 text-indigo-700 border-indigo-200 hover:bg-indigo-50"
@@ -368,13 +402,13 @@ const SchoolExaminations = ({ initialTab }) => {
                 <FiAward className="w-4 h-4 text-indigo-600" />
                 <span>Print Admit Cards</span>
               </Button>
-              <Button
+              {!teacher && <Button
                 onClick={() => setShowExamModal(true)}
                 className="flex items-center space-x-2"
               >
                 <FiPlus className="w-4 h-4" />
                 <span>Create Examination</span>
-              </Button>
+              </Button>}
             </div>
           </div>
 
@@ -398,7 +432,7 @@ const SchoolExaminations = ({ initialTab }) => {
                   exams.map(exam => (
                     <TableRow key={exam._id}>
                       <TableCell className="font-semibold text-gray-900">
-                        {exam.title}
+                        {exam.name}
                       </TableCell>
                       <TableCell className="capitalize">
                         {exam.examType?.replace('_', ' ')}
@@ -414,14 +448,13 @@ const SchoolExaminations = ({ initialTab }) => {
                       </TableCell>
                       <TableCell>
                         <span className="px-2 py-0.5 text-xs rounded bg-purple-100 text-purple-800 font-mono">
-                          {exam.gradingSystem?.toUpperCase()}
+                          {exam.gradingScale?.toUpperCase()}
                         </span>
                       </TableCell>
                       <TableCell>
-                        <StatusBadge
-                          status={exam.status === 'scheduled' ? 'warning' : exam.status === 'completed' ? 'success' : 'info'}
-                          text={exam.status?.toUpperCase()}
-                        />
+                        <span className="mr-2 text-xs font-semibold">{exam.status.toUpperCase()}</span>
+                        {!teacher && ['ongoing', 'completed'].includes(exam.status) &&
+                          <Button disabled={publishing} onClick={() => publish(exam)}>Approve &amp; publish</Button>}
                       </TableCell>
                     </TableRow>
                   ))
@@ -442,13 +475,13 @@ const SchoolExaminations = ({ initialTab }) => {
                   1. Select Exam
                 </label>
                 <select
-                  value={selectedExam}
+                  aria-label="Marks exam" value={selectedExam}
                   onChange={(e) => setSelectedExam(e.target.value)}
                   className="w-full px-3 py-2 border rounded-lg text-sm bg-gray-50"
                 >
                   <option value="">-- Select Exam --</option>
                   {exams.map(ex => (
-                    <option key={ex._id} value={ex._id}>{ex.title} ({ex.examType})</option>
+                    <option key={ex._id} value={ex._id}>{ex.name} ({ex.examType})</option>
                   ))}
                 </select>
               </div>
@@ -458,7 +491,7 @@ const SchoolExaminations = ({ initialTab }) => {
                   2. Select Class
                 </label>
                 <select
-                  value={selectedClass}
+                  aria-label="Marks class" value={selectedClass}
                   onChange={(e) => handleClassChange(e.target.value)}
                   className="w-full px-3 py-2 border rounded-lg text-sm bg-gray-50"
                 >
@@ -471,15 +504,15 @@ const SchoolExaminations = ({ initialTab }) => {
 
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">
-                  3. Section (Optional)
+                  3. Section
                 </label>
                 <select
-                  value={selectedSection}
+                  aria-label="Marks section" value={selectedSection}
                   onChange={(e) => setSelectedSection(e.target.value)}
                   disabled={!selectedClass}
                   className="w-full px-3 py-2 border rounded-lg text-sm bg-gray-50"
                 >
-                  <option value="">-- All Sections --</option>
+                  <option value="">-- Choose section --</option>
                   {filteredSections.map(s => (
                     <option key={s._id} value={s._id}>Section {s.name}</option>
                   ))}
@@ -491,8 +524,11 @@ const SchoolExaminations = ({ initialTab }) => {
                   4. Subject
                 </label>
                 <select
-                  value={selectedSubject}
-                  onChange={(e) => setSelectedSubject(e.target.value)}
+                  aria-label="Marks subject" value={selectedSubject}
+                  onChange={e => {
+                    setSelectedSubject(e.target.value);
+                    setTheoryMax(subjects.find(s => s._id === e.target.value)?.maxMarks || 0);
+                  }}
                   className="w-full px-3 py-2 border rounded-lg text-sm bg-gray-50"
                 >
                   <option value="">-- Select Subject --</option>
@@ -505,12 +541,16 @@ const SchoolExaminations = ({ initialTab }) => {
 
             <div className="flex justify-between items-center pt-2 border-t border-gray-100">
               <div className="flex items-center space-x-4 text-xs text-gray-500">
-                <span>Max Theory: <strong>{marksMax.theory}</strong></span>
-                <span>Max Practical/Viva: <strong>{marksMax.practical}</strong></span>
+                {subject && <>
+                  <label>Theory maximum <input className="w-20 rounded border p-2" type="number" min="0"
+                    max={subject.maxMarks} disabled={locked || !studentsMarks.length} value={theoryMax}
+                    onChange={e => setTheoryMax(Math.min(subject.maxMarks, Math.max(0, Number(e.target.value))))} /></label>
+                  <span>Practical maximum {marksMax.practical} · Pass mark {subject.passMarks}</span>
+                </>}
               </div>
               <Button
                 onClick={loadStudentsForMarks}
-                disabled={!selectedExam || !selectedClass}
+                disabled={loading || !selectedExam || !selectedClass || !selectedSubject || (!!filteredSections.length && !selectedSection)}
                 className="flex items-center space-x-1 text-sm"
               >
                 <FiSearch className="w-4 h-4" />
@@ -527,11 +567,11 @@ const SchoolExaminations = ({ initialTab }) => {
                 </span>
                 <Button
                   onClick={saveAllMarks}
-                  disabled={savingMarks}
+                  disabled={savingMarks || locked}
                   className="bg-emerald-600 hover:bg-emerald-700 text-white flex items-center space-x-2"
                 >
                   <FiSave className="w-4 h-4" />
-                  <span>{savingMarks ? 'Saving...' : 'Save & Compute CCE Grades'}</span>
+                  <span>{locked ? 'Published · locked' : savingMarks ? 'Saving...' : 'Save marks'}</span>
                 </Button>
               </div>
 
@@ -567,7 +607,7 @@ const SchoolExaminations = ({ initialTab }) => {
                           <TableCell>
                             <input
                               type="number"
-                              disabled={row.isAbsent}
+                              aria-label={'Theory for ' + row.name} disabled={locked || row.isAbsent || !marksMax.theory}
                               max={marksMax.theory}
                               min={0}
                               value={row.theoryMarks}
@@ -578,7 +618,7 @@ const SchoolExaminations = ({ initialTab }) => {
                           <TableCell>
                             <input
                               type="number"
-                              disabled={row.isAbsent}
+                              aria-label={'Practical for ' + row.name} disabled={locked || row.isAbsent || !marksMax.practical}
                               max={marksMax.practical}
                               min={0}
                               value={row.practicalMarks}
@@ -599,7 +639,7 @@ const SchoolExaminations = ({ initialTab }) => {
                           <TableCell>
                             <input
                               type="checkbox"
-                              checked={row.isAbsent}
+                              disabled={locked} aria-label={'Absent ' + row.name} checked={row.isAbsent}
                               onChange={(e) => handleMarksChange(idx, 'isAbsent', e.target.checked)}
                               className="rounded text-red-600 focus:ring-red-500"
                             />
@@ -607,7 +647,7 @@ const SchoolExaminations = ({ initialTab }) => {
                           <TableCell>
                             <input
                               type="text"
-                              value={row.remarks}
+                              disabled={locked} value={row.remarks}
                               placeholder="Optional remarks"
                               onChange={(e) => handleMarksChange(idx, 'remarks', e.target.value)}
                               className="w-full px-2 py-1 text-xs border rounded"
@@ -636,7 +676,7 @@ const SchoolExaminations = ({ initialTab }) => {
                 <FiSearch className="absolute left-3 top-3 text-gray-400 w-4 h-4" />
                 <input
                   type="text"
-                  placeholder="Search by student name or admission number..."
+                  disabled={loading} placeholder="Search by student name or admission number..."
                   value={reportStudentSearch}
                   onChange={(e) => searchStudentsForReport(e.target.value)}
                   className="w-full pl-9 pr-3 py-2 border rounded-lg text-sm bg-gray-50"
@@ -650,7 +690,7 @@ const SchoolExaminations = ({ initialTab }) => {
                 >
                   <option value="">-- Choose Exam --</option>
                   {exams.map(ex => (
-                    <option key={ex._id} value={ex._id}>{ex.title}</option>
+                    <option key={ex._id} value={ex._id}>{ex.name}</option>
                   ))}
                 </select>
               </div>
@@ -684,17 +724,18 @@ const SchoolExaminations = ({ initialTab }) => {
           )}
 
           {reportCardData && (
-            <div className="bg-white p-8 rounded-xl shadow-lg border border-gray-200 max-w-4xl mx-auto print:shadow-none print:border-none">
+            <div id="school-report" className="bg-white p-8 rounded-xl shadow-lg border border-gray-200 max-w-4xl mx-auto print:shadow-none print:border-none">
+              <style>{'@media print { body * { visibility: hidden; } #school-report, #school-report * { visibility: visible; } #school-report { position: absolute; inset: 0; max-width: none; } }'}</style>
               {/* Header */}
               <div className="text-center border-b pb-4 mb-6">
                 <h1 className="text-2xl font-bold tracking-tight text-gray-900">
-                  SES EDUCARE ACADEMY
+                  {reportCardData.student?.school || schoolName}
                 </h1>
                 <p className="text-xs text-gray-500 uppercase tracking-widest mt-1">
                   Continuous and Comprehensive Evaluation (CCE) Student Report Card
                 </p>
                 <div className="mt-2 text-sm font-semibold text-indigo-600">
-                  {reportCardData.exam?.title} ({reportCardData.exam?.academicSession?.sessionName || 'Academic Year'})
+                  {reportCardData.exam?.status !== 'published' && 'DRAFT · '}{reportCardData.exam?.name} ({reportCardData.exam?.academicSession?.sessionName || 'Academic Year'})
                 </div>
               </div>
 
@@ -703,7 +744,7 @@ const SchoolExaminations = ({ initialTab }) => {
                 <div>
                   <span className="text-xs text-gray-400 block">Student Name</span>
                   <span className="font-semibold text-gray-900">
-                    {reportCardData.student?.personalInfo?.firstName} {reportCardData.student?.personalInfo?.lastName}
+                    {reportCardData.student?.fullName}
                   </span>
                 </div>
                 <div>
@@ -712,7 +753,7 @@ const SchoolExaminations = ({ initialTab }) => {
                 </div>
                 <div>
                   <span className="text-xs text-gray-400 block">Class & Section</span>
-                  <span className="font-semibold">{reportCardData.student?.schoolClass?.name || 'Class'} - {reportCardData.student?.section?.name || 'A'}</span>
+                  <span className="font-semibold">{reportCardData.student?.schoolClass} {reportCardData.student?.section}</span>
                 </div>
                 <div>
                   <span className="text-xs text-gray-400 block">Attendance</span>
@@ -737,13 +778,13 @@ const SchoolExaminations = ({ initialTab }) => {
                     </tr>
                   </thead>
                   <tbody>
-                    {reportCardData.scholasticPerformance?.map(item => (
+                    {reportCardData.marks?.map(item => (
                       <tr key={item.subject?._id} className="border-b">
                         <td className="border p-2 font-medium">{item.subject?.name}</td>
-                        <td className="border p-2 text-center">{item.isAbsent ? 'ABS' : item.theoryMarks}</td>
-                        <td className="border p-2 text-center">{item.isAbsent ? 'ABS' : item.practicalMarks}</td>
-                        <td className="border p-2 text-center font-bold">{item.isAbsent ? '0' : item.totalMarks}</td>
-                        <td className="border p-2 text-center text-gray-500">{item.maxTotalMarks}</td>
+                        <td className="border p-2 text-center">{item.isAbsent ? 'ABS' : item.theoryMarks ?? item.marksObtained}</td>
+                        <td className="border p-2 text-center">{item.isAbsent ? 'ABS' : item.practicalMarks ?? '—'}</td>
+                        <td className="border p-2 text-center font-bold">{item.isAbsent ? '0' : item.marksObtained}</td>
+                        <td className="border p-2 text-center text-gray-500">{item.maxMarks}</td>
                         <td className="border p-2 text-center font-bold text-indigo-600">
                           {item.grade}
                         </td>
@@ -770,7 +811,7 @@ const SchoolExaminations = ({ initialTab }) => {
                   </span>
                 </div>
                 <div className="p-3 bg-purple-50 rounded border border-purple-200 text-center">
-                  <span className="text-xs text-gray-500 block">CBSE Scale Grade</span>
+                  <span className="text-xs text-gray-500 block">Overall grade</span>
                   <span className="text-xl font-bold text-purple-600">
                     {reportCardData.summary?.overallGrade}
                   </span>
@@ -786,7 +827,7 @@ const SchoolExaminations = ({ initialTab }) => {
               <div className="p-3 bg-gray-50 rounded border text-sm mb-8">
                 <span className="text-xs font-bold text-gray-400 block uppercase">Teacher Remarks</span>
                 <p className="italic text-gray-700 mt-1">
-                  "{reportCardData.summary?.teacherRemarks}"
+                  {reportCardData.summary?.teacherRemarks || '—'}
                 </p>
               </div>
 
@@ -829,7 +870,7 @@ const SchoolExaminations = ({ initialTab }) => {
                   >
                     <option value="">-- Choose Exam --</option>
                     {exams.map(ex => (
-                      <option key={ex._id} value={ex._id}>{ex.title}</option>
+                      <option key={ex._id} value={ex._id}>{ex.name}</option>
                     ))}
                   </select>
                 </div>
@@ -1032,9 +1073,9 @@ const SchoolExaminations = ({ initialTab }) => {
                     className="w-full px-3 py-2 border rounded-lg text-sm bg-gray-50"
                   >
                     <option value="unit_test">Unit Test</option>
-                    <option value="quarterly">Quarterly Exam</option>
+                    <option value="periodic_test">Periodic Test</option>
                     <option value="half_yearly">Half Yearly Exam</option>
-                    <option value="pre_board">Pre-Board Exam</option>
+                    <option value="mock_board">Pre-Board Exam</option>
                     <option value="annual">Annual Exam</option>
                   </select>
                 </div>
@@ -1043,13 +1084,12 @@ const SchoolExaminations = ({ initialTab }) => {
                     Grading System
                   </label>
                   <select
-                    value={examForm.gradingSystem}
-                    onChange={(e) => setExamForm({ ...examForm, gradingSystem: e.target.value })}
+                    value={examForm.gradingScale}
+                    onChange={(e) => setExamForm({ ...examForm, gradingScale: e.target.value })}
                     className="w-full px-3 py-2 border rounded-lg text-sm bg-gray-50"
                   >
-                    <option value="cbse_9point">CBSE 9-Point Scale (A1-E2)</option>
-                    <option value="icse_percentage">ICSE Percentage Scale</option>
-                    <option value="gpa">Standard GPA</option>
+                    <option value="cbse_9_point">CBSE 9-Point Scale (A1-E2)</option>
+                    <option value="percentage_standard">Percentage</option>
                   </select>
                 </div>
               </div>
@@ -1059,12 +1099,12 @@ const SchoolExaminations = ({ initialTab }) => {
                   Academic Session
                 </label>
                 <select
-                  value={examForm.academicSession}
+                  aria-label="Exam year" required value={examForm.academicSession}
                   onChange={(e) => setExamForm({ ...examForm, academicSession: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm bg-gray-50"
                 >
-                  <option value="">-- Active Session --</option>
-                  {sessions.map(s => (
+                  <option value="">-- Select year --</option>
+                  {sessions.filter(s => !['completed', 'archived'].includes(s.status)).map(s => (
                     <option key={s._id} value={s._id}>{s.sessionName}</option>
                   ))}
                 </select>
@@ -1077,7 +1117,7 @@ const SchoolExaminations = ({ initialTab }) => {
                   </label>
                   <input
                     type="date"
-                    value={examForm.startDate}
+                    aria-label="Exam start" value={examForm.startDate}
                     onChange={(e) => setExamForm({ ...examForm, startDate: e.target.value })}
                     className="w-full px-3 py-2 border rounded-lg text-sm bg-gray-50"
                   />
@@ -1088,7 +1128,7 @@ const SchoolExaminations = ({ initialTab }) => {
                   </label>
                   <input
                     type="date"
-                    value={examForm.endDate}
+                    aria-label="Exam end" value={examForm.endDate}
                     onChange={(e) => setExamForm({ ...examForm, endDate: e.target.value })}
                     className="w-full px-3 py-2 border rounded-lg text-sm bg-gray-50"
                   />
@@ -1104,7 +1144,7 @@ const SchoolExaminations = ({ initialTab }) => {
                   Cancel
                 </Button>
                 <Button type="submit">
-                  Publish Exam Schedule
+                  Save exam schedule
                 </Button>
               </div>
             </form>
@@ -1204,7 +1244,7 @@ const SchoolExaminations = ({ initialTab }) => {
                             <span className="font-sans font-semibold text-indigo-700 print:text-black">{className}</span>
                           </div>
                           <p className="text-[10px] text-slate-500 mt-1 truncate">
-                            {examObj?.title || 'Annual Academic Examination'}
+                            {examObj?.name || 'Annual Academic Examination'}
                           </p>
                         </div>
 
@@ -1238,7 +1278,7 @@ const SchoolExaminations = ({ initialTab }) => {
                     Print Official Examination Admit Cards / Hall Tickets
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Generate A4 printable student admit cards with verified datesheets, photo identification, and instructions.
+                    Print hall tickets for active students in the selected exam year.
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -1266,7 +1306,7 @@ const SchoolExaminations = ({ initialTab }) => {
                     className="w-full text-xs px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
                   >
                     {exams.map(e => (
-                      <option key={e._id} value={e._id}>{e.title}</option>
+                      <option key={e._id} value={e._id}>{e.name}</option>
                     ))}
                   </select>
                 </div>
@@ -1278,12 +1318,11 @@ const SchoolExaminations = ({ initialTab }) => {
                     onChange={(e) => {
                       const cid = e.target.value;
                       setAdmitCardFilter(prev => ({ ...prev, classId: cid }));
-                      fetchAdmitCardStudents(cid);
                     }}
                     className="w-full text-xs px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
                   >
                     {classes.map(c => (
-                      <option key={c._id} value={c._id}>{c.className}</option>
+                      <option key={c._id} value={c._id}>{c.name}</option>
                     ))}
                   </select>
                 </div>
@@ -1362,7 +1401,7 @@ const SchoolExaminations = ({ initialTab }) => {
                                 {schoolName}
                               </h3>
                               <p className="text-[11px] font-semibold text-slate-600">
-                                CENTRAL EXAMINATION BOARD • ACADEMIC SESSION {activeExamObj?.academicSession?.sessionName || '2026-2027'}
+                                ACADEMIC SESSION {activeExamObj?.academicSession?.sessionName}
                               </p>
                             </div>
                           </div>
@@ -1379,7 +1418,7 @@ const SchoolExaminations = ({ initialTab }) => {
                         {/* Exam Banner */}
                         <div className="bg-slate-100 py-1.5 px-3 rounded-md my-3 text-center border border-slate-200">
                           <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wide">
-                            {activeExamObj?.title || 'ANNUAL EXAMINATION'} — ADMIT CARD
+                            {activeExamObj?.name || 'ANNUAL EXAMINATION'} — ADMIT CARD
                           </h4>
                         </div>
 
@@ -1404,8 +1443,8 @@ const SchoolExaminations = ({ initialTab }) => {
                               <div>
                                 <span className="text-slate-500 text-[11px] block">Class &amp; Section:</span>
                                 <span className="font-semibold text-slate-800">
-                                  {activeClassObj?.className || stu.schoolClass?.className || 'Class'}
-                                  {stu.section?.sectionName ? ` - ${stu.section.sectionName}` : ''}
+                                  {activeClassObj?.name || stu.schoolClass?.name}
+                                  {stu.section?.name ? ` - ${stu.section.name}` : ''}
                                 </span>
                               </div>
                               <div>
@@ -1414,8 +1453,8 @@ const SchoolExaminations = ({ initialTab }) => {
                               </div>
                             </div>
                             <div>
-                              <span className="text-slate-500 text-[11px] block">Examination Center:</span>
-                              <span className="text-slate-800 font-medium">{schoolName} Examination Block</span>
+                              <span className="text-slate-500 text-[11px] block">Exam period</span>
+                              <span className="text-slate-800 font-medium">{new Date(activeExamObj.startDate).toLocaleDateString()} – {new Date(activeExamObj.endDate).toLocaleDateString()}</span>
                             </div>
                           </div>
 
@@ -1437,36 +1476,7 @@ const SchoolExaminations = ({ initialTab }) => {
                           </div>
                         </div>
 
-                        {/* Subject Schedule Table */}
-                        <div className="my-3">
-                          <p className="text-[11px] font-bold text-slate-700 uppercase mb-1">
-                            Paper Schedule &amp; Datesheet:
-                          </p>
-                          <table className="w-full text-left border border-slate-300 text-[11px]">
-                            <thead className="bg-slate-100 font-bold border-b border-slate-300 text-slate-700">
-                              <tr>
-                                <th className="p-1.5 border-r border-slate-300">Code</th>
-                                <th className="p-1.5 border-r border-slate-300">Subject Paper</th>
-                                <th className="p-1.5 border-r border-slate-300">Exam Date</th>
-                                <th className="p-1.5 border-r border-slate-300">Timing</th>
-                                <th className="p-1.5">Invigilator Sign</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {subjects.slice(0, 5).map((subj, subIdx) => (
-                                <tr key={subj._id || subIdx} className="border-b border-slate-200">
-                                  <td className="p-1.5 font-mono border-r border-slate-200">{subj.code || `SUB-0${subIdx + 1}`}</td>
-                                  <td className="p-1.5 font-semibold text-slate-900 border-r border-slate-200">{subj.name || subj.title}</td>
-                                  <td className="p-1.5 border-r border-slate-200">
-                                    {activeExamObj?.startDate ? new Date(new Date(activeExamObj.startDate).getTime() + subIdx * 86400000 * 2).toLocaleDateString() : 'As per datesheet'}
-                                  </td>
-                                  <td className="p-1.5 font-mono border-r border-slate-200">09:30 AM - 12:30 PM</td>
-                                  <td className="p-1.5 text-center text-slate-300">____________</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
+                        <p className="my-3 text-xs">Refer to the school datesheet for paper times and venues.</p>
 
                         {/* Instructions */}
                         <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-[10px] text-slate-600 mb-3">

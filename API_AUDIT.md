@@ -166,3 +166,7 @@ Owner GET /api/platform-admin/config returns editable values and revision, recen
 ## School progression v2.0.177
 
 Staff use GET and POST /api/admissions/enquiries, PUT and DELETE /api/admissions/enquiries/:id and POST /api/admissions/enquiries/:id/apply. The existing conversion endpoint closes the enquiry with the application. POST /api/students/import accepts one placement, rows and a required preview boolean. GET /api/students/:id/lifecycle returns history. Transfer and alumni posts revoke student access. GET /api/promotions/eligible-students reads the selected class and year. POST /api/promotions/process-batch accepts 1–100 unique decisions. GET /api/promotions/history returns paged snapshots. GET and POST /api/promotions/rollover check outstanding enrollments and advance the campus calendar respectively.
+
+## Exam results and progression v2.0.178
+
+POST /api/school-exams validates the school year and schedule. GET /api/school-exams/marks requires the exam, class and subject plus section when applicable. It returns the yearly roster, saved marks and revision. POST /api/school-exams/marks/bulk checks the school, subject and enrolled students and saves the full submitted sheet transactionally. POST /api/school-exams/:id/publish is restricted to school management and checks started sheets before locking results. GET /api/school-exams/report-card/:studentId/:examId uses the exam-year enrollment, attendance and marks. Families require verified student access and a published exam. Seating uses the exam school and year.
