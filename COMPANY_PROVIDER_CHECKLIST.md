@@ -52,3 +52,9 @@ Compare the inclusive calculation with [CBIC Rule 35](https://cbic-gst.gov.in/pd
 ## v2.0.169 • Employee email verification
 
 Set PLATFORM_ADMIN_URL to the approved console HTTPS origin. Configure SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and SMTP_FROM in the backend secret store. Set COMPANY_INVITE_EMAIL_ENABLED to true only for the intended environment. Use a consenting test mailbox. Confirm the server acceptance status, actual receipt, one-time activation and replacement of an older link. No inbox evidence exists in this workspace.
+
+## v2.0.171 • Support delivery and scanning
+
+Set COMPANY_SUPPORT_EMAIL_ENABLED only with the approved SMTP settings and HTTPS PLATFORM_ADMIN_URL. Configure the escalation rule with a consenting test agent and verify first response, a late case, a repeated check and actual inbox receipt.
+
+Use [ClamAV INSTREAM](https://docs.clamav.net/manual/Usage/ClamdProtocol.html) on the API host with current definitions. Bind the service to loopback and set COMPANY_CLAMD_PORT. Set COMPANY_SCAN_REQUIRED=true in staging. Production always requires the scanner. Verify approved clean and rejection cases on uploads and downloads using staging data. No positive result is claimed in this workspace. The backend command `node scripts/isolated-check.js --require-scan scripts/check-company-file-policy.js` checks missing-scanner behavior in an isolated database.

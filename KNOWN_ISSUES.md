@@ -75,3 +75,7 @@ The environment has no PLATFORM_ADMIN_URL and invitation email is disabled. No e
 ## v2.0.170 • Sales scope
 
 Finance approval of the real commission policy and payroll payout remain open. A later credit or refund triggers a review flag and cannot automatically reverse a settled payout. Previously undated conversions do not receive backdated targets or commissions. PDF envelope checks and private downloads do not constitute malware scanning. Production attachment acceptance still needs a scanner.
+
+## v2.0.171 • External support verification
+
+No local ClamAV daemon is configured and email alerts are off. Production attachment uploads and downloads are blocked without a clean verdict. No positive scan, detection or real email delivery is claimed. The scanner integration currently covers company help and sales attachments. Other school uploads require their own acceptance evidence.

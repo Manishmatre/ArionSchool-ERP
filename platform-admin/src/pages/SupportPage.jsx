@@ -1,3 +1,4 @@
+import EscalationRule, { TicketAlert } from '../components/EscalationRule';
 import { RenewalNotice } from '../components/Renewals';
 import { useSearchParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
@@ -11,7 +12,7 @@ const fail = err => toast.error(err.response?.data?.message || 'Could not comple
 const date = value => new Date(value).toLocaleString('en-IN');
 const attachment = <label className="label">Attachment · PDF, JPG or PNG up to 3 MiB
   <input type="file" name="attachment" accept=".pdf,.jpg,.jpeg,.png" className="block w-full mt-1" /></label>;
-const labels = { unresolved: 'Unresolved', all: 'All tickets', open: 'Open', progress: 'In progress', waiting: 'Waiting on school', resolved: 'Resolved', overdue: 'First reply overdue', mine: 'Assigned to me' };
+const labels = { unresolved: 'Unresolved', all: 'All tickets', open: 'Open', progress: 'In progress', waiting: 'Waiting on school', resolved: 'Resolved', overdue: 'First reply overdue', mine: 'Assigned to me', escalated: 'Escalated' };
 const fields = form => {
   const body = new FormData(form);
   if (!body.get('attachment')?.size) body.delete('attachment');
@@ -92,13 +93,14 @@ export default function SupportPage() {
           <input name={key} type="number" min={1} max={720} required className="input mt-1 max-w-32 block" defaultValue={options.sla[key]} /></label>)}
         <button className="btn-secondary">Save targets</button>
       </form></details>}
+    {user.role === 'super_admin' && options?.escalation && <EscalationRule key={options.escalation.__v} options={options} refresh={refresh} />}
     <div className="grid lg:grid-cols-3 gap-4 items-start">
       <section className="card p-4 space-y-3">
         <div className="flex justify-between flex-wrap gap-2 items-center"><strong>{result?.total ?? '…'} tickets</strong>
           {(manager || customer) && <button className="btn-primary" onClick={() => { setSelected(''); setTicket(null); setCreating(true); }}>New ticket</button>}</div>
         <input className="input" placeholder="Search subjects" aria-label="Search tickets" maxLength={100} value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
         <select className="input" aria-label="Filter tickets" value={filter} onChange={e => { setFilter(e.target.value); setPage(1); }}>
-          {Object.entries(labels).filter(([key]) => !customer || key !== 'mine').map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+          {Object.entries(labels).filter(([key]) => !customer || !['mine','escalated'].includes(key)).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
         </select>
         {result?.data.map(item => <button key={item._id} className={'w-full block text-left rounded-xl p-3 text-sm hover:bg-slate-100 ' + (item._id === selected ? 'bg-indigo-50' : 'bg-slate-50')}
           onClick={() => { setTicket(null); setCreating(false); setSelected(item._id); refresh(); }}>
@@ -130,6 +132,7 @@ export default function SupportPage() {
             <p className="text-sm text-slate-600">{ticket.school?.name} · {ticket.category} · {labels[ticket.status]} · {ticket.priority}</p>
             <p className="text-xs mt-2 text-slate-500">{ticket.firstReplyAt ? 'First response ' + date(ticket.firstReplyAt) : 'Response due ' + date(ticket.dueAt)}
               {!customer && ' · ' + (ticket.assignee?.name || 'Unassigned')}{ticket.escalatedAt && ' · Escalated'}</p>
+            {!customer && <TicketAlert ticket={ticket} owner={user.role === 'super_admin' && options?.mailEnabled} refresh={refresh} />}
           </div>
           {write && <div className="flex flex-wrap gap-3 items-end text-sm">
             {manager && <label>Assign to<select className="input" aria-label="Assign to" disabled={busy} value={ticket.assignee?._id || ''}

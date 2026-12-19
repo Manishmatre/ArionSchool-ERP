@@ -13,6 +13,7 @@ router.put('/goals', owner, performance.configure);
 router.post('/commissions/:school', owner, performance.review);
 
 const multer = require('multer');
+const scanner = require('../services/companyFileScan');
 const files = multer({ storage: multer.memoryStorage(), limits: { fileSize: 3 * 1024 * 1024, files: 1, fields: 4, fieldSize: 600 } }).single('document');
 const attachment = (req, res, next) => files(req, res, error => error ?
   res.status(400).json({ success: false, message: 'Attach one PDF up to 3 MiB.' }) : next());
@@ -25,6 +26,8 @@ router.post('/:id/documents', permit('sales.edit'), attachment, wrap(async (req,
       !bytes || bytes.subarray(0, 5).toString() !== '%PDF-' || !bytes.subarray(-1024).includes('%%EOF')) {
     reject(400, 'Choose a document type and a complete PDF.');
   }
+  if (!await Lead.exists({ _id: req.params.id, ...scope(req) })) reject(409, 'Lead unavailable.');
+  if (!await scanner.check(bytes, res)) return;
   const name = req.file.originalname.replace(/\.[^.]*$/, '').replace(/[^a-zA-Z0-9 _-]/g, '_').trim().slice(0, 80) || kind;
   await mongoose.connection.transaction(async tx => {
     const file = new Document({ lead: req.params.id, name: name + '.pdf', bytes });
@@ -41,6 +44,7 @@ router.get('/:id/documents/:file', wrap(async (req, res) => {
   if (!await Lead.exists({ _id: req.params.id, ...scope(req), 'interactions.document': req.params.file })) reject(404, 'Document unavailable.');
   const file = await Document.findOne({ lead: req.params.id, _id: req.params.file }).select('+bytes');
   if (!file) reject(404, 'Document unavailable.');
+  if (!await scanner.check(file.bytes, res)) return;
   res.set('X-Content-Type-Options','nosniff').attachment(file.name).type('application/octet-stream').send(file.bytes);
 }));
 

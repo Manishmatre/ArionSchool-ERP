@@ -1,6 +1,9 @@
 const router = require('express').Router();
 const mongoose = require('mongoose');
 const multer = require('multer');
+const scanner = require('../services/companyFileScan');
+const escalation = require('../services/companyEscalation');
+const owner = require('../middlewares/auth').authorize('super_admin');
 const Ticket = require('../models/CompanyTicket');
 const School = require('../models/SchoolCampus');
 const User = require('../models/User');
@@ -53,8 +56,16 @@ const { schoolNotice } = require('../services/companyRenewals');
 router.route('/renewal').get(schoolNotice).post(schoolNotice);
 router.post('/checkout/confirm', require('../services/companyGateway').confirm);
 router.get('/checkout', require('../services/companyGateway').checkout);
+router.put('/escalations/rule', owner, escalation.configure);
+router.post('/escalations/check', owner, escalation.refresh);
+router.post('/escalations/:id/resend', owner, escalation.resend);
 router.get('/options', wrap(async (req, res) => {
   const options = { sla: await targets() };
+  if (!req.customer && req.user.role === 'super_admin') {
+    options.escalation = await escalation.rule();
+    options.mailEnabled = escalation.origin();
+    options.scanner = scanner.mode();
+  }
   if (all(req) && write(req)) {
     options.agents = await User.find(agents).select('name').sort({ name: 1 }).lean();
     options.schools = await School.find().select('name code').sort({ name: 1 }).lean();
@@ -75,7 +86,8 @@ router.get('/', wrap(async (req, res) => {
   const page = Number(req.query.page || 1);
   if (!Number.isSafeInteger(page) || page < 1 || typeof search !== 'string' || search.length > 100) reject(400, 'Invalid search or page.');
   const match = scope(req);
-  if (filter === 'unresolved') match.status = { $ne: 'resolved' };
+  if (filter === 'escalated' && !req.customer) match.escalatedAt = { $ne: null };
+  else if (filter === 'unresolved') match.status = { $ne: 'resolved' };
   else if (filter === 'overdue') Object.assign(match, { status: { $ne: 'resolved' }, firstReplyAt: null, dueAt: { $lt: new Date() } });
   else if (filter === 'mine' && !req.customer) match.assignee = req.user._id;
   else if (filter && filter !== 'all') {
@@ -97,10 +109,12 @@ router.post('/', acceptFile, wrap(async (req, res) => {
   const priority = req.body.priority || 'normal';
   const hours = (await targets())[priority];
   if (!Number.isInteger(hours)) reject(400, 'Select a valid priority.');
+  if (req.file && !await scanner.check(req.file.buffer, res)) return;
   let id;
   await mongoose.connection.transaction(async tx => {
     const ticket = new Ticket({ school, priority, category: req.body.category,
       subject: text(req.body.subject, 150, 'subject'), dueAt: new Date(Date.now() + hours * 3600000) });
+    if (!req.customer) ticket.firstReplyAt = new Date();
     await message(req, ticket, req.customer ? 'customer' : 'reply', tx);
     await ticket.save({ session: tx });
     id = ticket._id;
@@ -110,6 +124,9 @@ router.post('/', acceptFile, wrap(async (req, res) => {
 router.get('/:id', wrap(async (req, res) => {
   const ticket = await Ticket.findOne({ _id: req.params.id, ...scope(req) }).populate('school', 'name code').populate('assignee', 'name').lean();
   if (!ticket) reject(404, 'Ticket unavailable.');
+  if (!req.customer && ticket.escalatedAt) {
+    ticket.alert = await escalation.Alert.findById(ticket._id).select('status attempts sentAt requested').lean();
+  }
   res.json({ success: true, data: visible(req, ticket) });
 }));
 router.get('/:id/files/:file', wrap(async (req, res) => {
@@ -117,12 +134,17 @@ router.get('/:id/files/:file', wrap(async (req, res) => {
   if (!ticket || !visible(req, ticket).events.some(e => String(e.attachment || '') === req.params.file)) reject(404, 'Attachment unavailable.');
   const file = await Attachment.findOne({ _id: req.params.file, ticket: ticket._id }).select('+bytes');
   if (!file) reject(404, 'Attachment unavailable.');
+  if (!await scanner.check(file.bytes, res)) return;
   res.set('X-Content-Type-Options', 'nosniff').attachment(file.name).type('application/octet-stream').send(file.bytes);
 }));
 router.patch('/:id', acceptFile, wrap(async (req, res) => {
   const { action } = req.body;
   if (req.customer ? !['reply','rating'].includes(action) : !write(req)) reject(403, 'Action not authorized.');
   if (req.file && !['note','reply'].includes(action)) reject(400, 'Attachments require a message.');
+  if (req.file) {
+    if (!await Ticket.exists({ _id: req.params.id, ...scope(req) })) reject(404, 'Ticket unavailable.');
+    if (!await scanner.check(req.file.buffer, res)) return;
+  }
   await mongoose.connection.transaction(async tx => {
     const ticket = await Ticket.findOne({ _id: req.params.id, ...scope(req) }).session(tx);
     if (!ticket) reject(404, 'Ticket unavailable.');

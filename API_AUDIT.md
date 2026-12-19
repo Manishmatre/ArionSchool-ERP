@@ -138,3 +138,7 @@ The existing super-admin team list now returns custom definitions, roleRevision 
 ## v2.0.170 • Sales performance
 
 Under /api/platform-admin/sales, GET /performance accepts month, employee, status and page. PUT /goals accepts month, optional employee, target, rateBps, reason and revision. New settings use revision -1. POST /commissions/:school requires the current amountPaise, decision status and reason. Settings and decisions require the owner. POST /:id/documents accepts one PDF, kind and current lead version. GET /:id/documents/:file checks current lead access and the file link. Unconverted lead deletion removes its files transactionally.
+
+## v2.0.171 • First response escalations
+
+The /api/platform-admin/support owner routes are PUT /escalations/rule with enabled, afterMinutes, agent, email and revision, POST /escalations/check and POST /escalations/:id/resend. GET /options exposes settings only to the owner. Support staff can filter escalated tickets in their own scope. Customer responses omit internal events, assignee, alert and rule. Required scanner errors return 503 and scanner rejection returns 422.

@@ -103,3 +103,7 @@ User.company stores the primary job, assigned roles, exceptions and effective gr
 ## v2.0.170 • Sales records
 
 PlatformLead stores the actual conversion timestamp and document references in activity. CompanySalesDocument stores the private PDF. CompanySalesGoal stores monthly target and commission policy revisions. CompanyCommission uses a school ID primary key with unique lead and invoice references. No historical commission is generated. Payment terms and owner decisions remain recorded separately from invoices.
+
+## v2.0.171 • Support rule and alert records
+
+CompanyEscalationRule stores revision history and CompanySupportAlert uses the ticket ID as a unique key. One MongoDB transaction claims an overdue ticket and persists the alert alongside the first internal system event. Mail dispatch is outside the transaction. CompanyTicket has a first reply, escalation and deadline index. Existing attachments pass the same download check as new uploads.

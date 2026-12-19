@@ -2,7 +2,8 @@ const mongoose = require('mongoose');
 const { ObjectId } = mongoose.Schema.Types;
 
 const event = new mongoose.Schema({
-  actor: { type: ObjectId, ref: 'User', required: true },
+  system: Boolean,
+  actor: { type: ObjectId, ref: 'User', required: function () { return !this.system; } },
   name: { type: String, required: true },
   kind: { type: String, enum: ['customer', 'reply', 'note', 'change', 'rating'], required: true },
   text: { type: String, required: true, maxlength: 4000 },
@@ -26,5 +27,6 @@ schema.index({ createdAt: -1 });
 schema.index({ school: 1, updatedAt: -1 });
 schema.index({ assignee: 1, status: 1, updatedAt: -1 });
 schema.index({ status: 1, dueAt: 1 });
+schema.index({ firstReplyAt: 1, escalatedAt: 1, dueAt: 1 });
 
 module.exports = mongoose.model('CompanyTicket', schema);

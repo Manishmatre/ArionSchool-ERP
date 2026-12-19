@@ -68,6 +68,9 @@ async function main() {
     }
     // Exercise signed company webhook handling with a fresh local secret and no provider keys.
     env.COMPANY_INVITE_EMAIL_ENABLED = 'false';
+    env.COMPANY_SUPPORT_EMAIL_ENABLED = 'false';
+    env.COMPANY_CLAMD_PORT = '';
+    env.COMPANY_SCAN_REQUIRED = process.argv[2] === '--require-scan' ? 'true' : 'false';
     env.COMPANY_RAZORPAY_WEBHOOK_SECRET = randomBytes(48).toString('hex');
     env.COMPANY_RAZORPAY_ACCOUNT_ID = 'acc_' + randomBytes(10).toString('hex');
     const api = launch(process.execPath, ['server.js'], env, ['ignore', 'pipe', 'inherit']);
@@ -75,6 +78,7 @@ async function main() {
     await until(async () => (await fetch('http://' + host + ':' + env.PORT + '/api/health')).ok, api);
     console.log('Local API and disposable replica set ready.');
     const files = process.argv.slice(2);
+    if (files[0] === '--require-scan') files.shift();
     const drill = files[0] === '--recovery';
     if (drill) files.shift();
     const drillPassword = randomBytes(24).toString('hex');

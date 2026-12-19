@@ -1,5 +1,9 @@
 # ARIONSCHOOL ERP — Master Development Tracker
 
+## 19 December 2026 • Support escalation and file scanning v2.0.171
+
+Company owners can set an escalation deadline, assignee and optional alert, run checks and review outcomes. The worker rechecks staff access. Production support and proposal files require a passing scan. Both web builds passed, 132/132 tests passed and recovery restored 124 collections. Live email and scanner verification remain blocked. Commercial acceptance stays at 2/18. Next, close unsigned WhatsApp callbacks and inaccurate dispatch counts. [Execution record](COMMERCIAL_EXECUTION.md) · [Company tracker](COMPANY_PORTAL_TRACKER.md)
+
 ## 19 December 2026 • Sales performance and documents v2.0.170
 
 Both web builds, 129/129 tests without skips and recovery of 122 collections passed. Team and individual sales settings, conversion metrics, scoped PDF exchange and first-invoice commissions were verified locally. Real compensation approval, payouts and file scanner acceptance remain open. Next implement automatic support escalation, agent alerts and scanning. Commercial acceptance remains 2/18. [Execution record](COMMERCIAL_EXECUTION.md) · [Company tracker](COMPANY_PORTAL_TRACKER.md)
@@ -100,7 +104,7 @@ See [the verification log](TESTING_STRATEGY.md#foundation-20149) and [release re
 
 **Company:** ArionexTech  
 **Product:** ArionSchool ERP / School Operating System / Multi-Tenant SaaS  
-**Last Updated:** 19 December 2026 | Version: v2.0.170
+**Last Updated:** 19 December 2026 | Version: v2.0.171
 **Integrity Rule:** No feature marked `VERIFIED` or `PRODUCTION_READY` without automated test + real UI/API/DB execution evidence.
 
 ---
@@ -188,4 +192,4 @@ See [the verification log](TESTING_STRATEGY.md#foundation-20149) and [release re
 - **Frontend Production Build:** Built cleanly with Vite (1590 modules, `dist/` generated with 0 errors)
 - **Mobile Multi-Role Suite:** 19 modules verified with balanced architecture, full parent/teacher/admin views
 - **Campus Operations Fixes:** Flattened RBAC middleware, fixed PageHeader button rendering and empty states, updated Hostel/Transport/Inventory/Clinic/Maintenance suites for `school_admin`, `principal`, and `school_owner`.
-- **Current Version:** Web Platform `v2.0.170` • Mobile Application `v1.0.53 (build 54)`
+- **Current Version:** Web Platform `v2.0.171` • Mobile Application `v1.0.53 (build 54)`

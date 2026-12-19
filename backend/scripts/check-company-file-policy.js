@@ -1,0 +1,61 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const mongoose = require('mongoose');
+const User = require('../models/User');
+const Lead = require('../models/PlatformLead');
+const Document = require('../models/CompanySalesDocument');
+const School = require('../models/SchoolCampus');
+const Ticket = require('../models/CompanyTicket');
+const { randomBytes } = require('node:crypto');
+
+test('required scanner without a daemon prevents HTTP upload, storage and download', async t => {
+  assert.equal(process.env.ARION_ISOLATED_TEST, '1');
+  assert.equal(process.env.COMPANY_SCAN_REQUIRED, 'true');
+  assert.equal(process.env.COMPANY_CLAMD_PORT, '');
+  const uri = new URL(process.env.MONGODB_URI);
+  assert.equal(uri.hostname, '127.0.0.1');
+  assert.match(uri.pathname, /^\/arion_staging_[a-f0-9]{16}$/);
+  await mongoose.connect(uri.href);
+  t.after(() => mongoose.disconnect());
+  const endpoint = 'http://127.0.0.1:' + process.env.PORT + '/api/';
+  const password = randomBytes(20).toString('hex');
+  const email = 'checkfiles@example.org';
+  await User.create({ email, password, name: 'Isolated file check', role: 'super_admin' });
+  const response = await fetch(endpoint + 'auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: email, password, portal: 'company' }) });
+  assert.equal(response.status, 200);
+  const headers = { authorization: 'Bearer ' + (await response.json()).token };
+  const link = endpoint + 'platform-admin/';
+  const school = await School.create({ name: 'File check', code: 'FILECHK',
+    owner: { name: 'Owner', email: 'checkowner@example.org', mobile: '9698111232' },
+    address: { street: 'Test', city: 'QA', state: 'Goa', pincode: '403001' } });
+  const lead = await Lead.create({ schoolName: school.name, contactName: 'School', phone: '9698111232', email });
+  const pdf = new (require('pdfkit'))();
+  const chunks = [];
+  const written = new Promise(resolve => pdf.once('end', resolve));
+  pdf.on('data', chunk => chunks.push(chunk));
+  pdf.text('Isolated check');
+  pdf.end();
+  await written;
+  const bytes = Buffer.concat(chunks);
+  const file = new Blob([bytes], { type: 'application/pdf' });
+  const request = new FormData();
+  request.set('school', school.id);
+  request.set('category', 'training');
+  request.set('message', 'Check file');
+  request.set('subject', 'Check file');
+  request.set('attachment', file, 'test.pdf');
+  assert.equal((await fetch(link + 'support', { method: 'POST', headers, body: request })).status, 503);
+  assert.equal(await Ticket.countDocuments({ school: school.id }), 0);
+  const proposal = new FormData();
+  proposal.set('version', '0');
+  proposal.set('kind', 'proposal');
+  proposal.set('document', file, 'test.pdf');
+  const url = link + 'sales/' + lead.id + '/documents';
+  assert.equal((await fetch(url, { method: 'POST', headers, body: proposal })).status, 503);
+  assert.equal(await Document.countDocuments({ lead: lead.id }), 0);
+  const existing = await Document.create({ name: 'earlier.pdf', bytes, lead: lead.id });
+  lead.interactions.push({ type: 'proposal file', document: existing._id });
+  await lead.save();
+  assert.equal((await fetch(url + '/' + existing.id, { headers })).status, 503);
+});

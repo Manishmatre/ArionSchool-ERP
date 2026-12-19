@@ -250,3 +250,13 @@ Windows, Node 22.19.0, MongoDB 7.0.24 and Chrome. Production builds passed for s
 | sessionBrowser.test.js | Set targets, assign the salesperson, compare PDF bytes, convert the lead and approve the correct amount | Passed. Individual 5% overrode team 2%. The discounted ₹1,080 posting produced one ₹54 commission. No browser errors |
 
 The first Chrome run exposed a JSON content type on the PDF request and a billing reload error while the console was rebuilding. Explicit multipart upload and a clean rerun passed all six focused checks. The full run also passed. Local logs include sales170.log, school170.log, salesUI170bbuild.log, salesUI170b.log and all170.log.
+
+## 19 December 2026 • Support escalation and file scanning v2.0.171
+
+Windows, Node 22.19.0, Chrome, MongoDB 7.0.24. Both production builds passed (company 13.94 s, school 63 s). Local evidence in backend/logs.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| companyEscalation.test.js and sessionBrowser.test.js | One escalation, revoked assignee excluded, no private details at school | Pass including owner edits, disabled email, reload and internal history. The initial browser run found a missing icon. Restored the existing brand icon and reran supportUI171b.log successfully. |
+| isolated-check.js --require-scan scripts/check-company-file-policy.js | Scanner offline, upload and download blocked | files171.log passed 1/1 including no stored records. No running ClamAV or mail provider exercised. |
+| ARION_BROWSER_TEST=1 node scripts/isolated-check.js --recovery | All tests and restored HTTP workflow | all171.log initially matched another inactive employee. Scoped the wait to the actual account, retained the DB assertion. all171b.log passed 132/132 in 212.04 s with no skips. Restored 124 collections, 1,230 documents and checked API login, campus, class, student and fee balance in 20.00 s including restore. |

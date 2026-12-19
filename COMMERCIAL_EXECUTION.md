@@ -237,3 +237,21 @@ Windows, Node 22.19.0, MongoDB 7.0.24 and Chrome. Production builds passed for s
 The first Chrome run exposed a JSON content type on the PDF request and a billing reload error while the console was rebuilding. Explicit multipart upload and a clean rerun passed all six focused checks. The full run also passed. Local logs include sales170.log, school170.log, salesUI170bbuild.log, salesUI170b.log and all170.log.
 
 Both web builds, 129/129 tests without skips and recovery of 122 collections passed. Team and individual sales settings, conversion metrics, scoped PDF exchange and first-invoice commissions were verified locally. Real compensation approval, payouts and file scanner acceptance remain open. Next implement automatic support escalation, agent alerts and scanning. Commercial acceptance remains 2/18.
+
+## Support escalation and file checks v2.0.171
+
+The support desk has a configurable first response escalation rule, a 60-second worker and an owner-triggered check. The worker rechecks the selected support agent before assigning an overdue ticket, adding an internal system event and a single alert record. It leaves replies, resolved cases and previously escalated cases alone. Owners can request email alerts. Disabled, unavailable, uncertain and accepted mail states remain distinct. An ambiguous send never retries automatically.
+
+Production support and sales uploads and downloads require a positive local scanner verdict. No provider was called and no external email was sent in these checks. A production-like run with the scanner deliberately unavailable returned 503 without changing the database. Local development remains explicitly unscanned without scanner configuration.
+
+### Verification of v2.0.171
+
+Windows, Node 22.19.0, Chrome, MongoDB 7.0.24. Both production builds passed (company 13.94 s, school 63 s). Local evidence in backend/logs.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| companyEscalation.test.js and sessionBrowser.test.js | One escalation, revoked assignee excluded, no private details at school | Pass including owner edits, disabled email, reload and internal history. The initial browser run found a missing icon. Restored the existing brand icon and reran supportUI171b.log successfully. |
+| isolated-check.js --require-scan scripts/check-company-file-policy.js | Scanner offline, upload and download blocked | files171.log passed 1/1 including no stored records. No running ClamAV or mail provider exercised. |
+| ARION_BROWSER_TEST=1 node scripts/isolated-check.js --recovery | All tests and restored HTTP workflow | all171.log initially matched another inactive employee. Scoped the wait to the actual account, retained the DB assertion. all171b.log passed 132/132 in 212.04 s with no skips. Restored 124 collections, 1,230 documents and checked API login, campus, class, student and fee balance in 20.00 s including restore. |
+
+Company owners can set an escalation deadline, assignee and optional alert, run checks and review outcomes. The worker rechecks staff access. Production support and proposal files require a passing scan. Both web builds passed, 132/132 tests passed and recovery restored 124 collections. Live email and scanner verification remain blocked. Commercial acceptance stays at 2/18. Next, close unsigned WhatsApp callbacks and inaccurate dispatch counts.

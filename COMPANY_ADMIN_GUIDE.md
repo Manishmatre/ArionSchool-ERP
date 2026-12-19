@@ -136,3 +136,7 @@ In **Invite employee** or **Edit**, select the primary template and optional add
 From **Sales pipeline**, open **Targets and commissions**. Select the IST month and either the whole team or an active salesperson. Supply a school conversion target, commission percentage and approval reference. Individual rates override the team rate. Enter zero to stop new accruals for the selected scope. A conversion during a trial counts toward the school target. Only the first qualifying paid invoice generates an incentive, based on gross INR after discount including tax.
 
 Use the status filter to review commissions. Decisions require the owner, confirmation and a reason. Check flagged credits or refunds separately. Approval does not initiate a payout. Return to the pipeline to assign leads and attach a proposal, quotation or agreement as a PDF up to 3 MiB. Open a document from the lead history.
+
+## Support automation
+
+In **Customer support**, set first response targets for new tickets. Under **Automatic escalation**, enable the rule, select an active agent, enter a delay from 0 to 1,440 minutes after the deadline and save. Email is optional. Use **Check overdue tickets** to run a check now. The worker processes up to 100 tickets each minute. Filter by **Escalated** to inspect the assignment, internal event and email status. If the destination has lost support access, choose a new agent. Confirm uncertain email attempts before retrying.

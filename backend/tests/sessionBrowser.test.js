@@ -793,10 +793,10 @@ test('platform console converts a lead into a school with a working principal lo
     assert.equal(await customer.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
     await page.goto(base + '/team');
     page.once('dialog', prompt => prompt.accept());
-    await page.locator('article').filter({ hasText: agentEmail }).getByRole('button', { name: 'Deactivate' }).click();
-    await page.getByText(/· inactive/).first().waitFor();
-    assert.equal((await User.findById(agent.id)).isActive, false);
     const worker = page.locator('article').filter({ hasText: agentEmail });
+    await worker.getByRole('button', { name: 'Deactivate' }).click();
+    await worker.getByText(/· inactive/).waitFor();
+    assert.equal((await User.findById(agent.id)).isActive, false);
     await click(page, 'Edit role');
     await roleEditor.getByLabel('Read and export company reports').check();
     page.once('dialog', d => d.accept());
@@ -1008,3 +1008,62 @@ test('platform console links a branch and activates, transfers and reassigns cam
     await page.getByText(/Fees and receipts · Paid from/).waitFor();
     assert.deepEqual(errors, []);
   });
+
+test('company console escalates a due ticket once and preserves the email status', { skip: !enabled, timeout: 90000 }, async t => {
+  const db = new URL(process.env.MONGODB_URI);
+  assert.equal(db.hostname, '127.0.0.1');
+  assert.match(db.pathname, /^\/arion_staging_[a-f0-9]{16}$/);
+  const root = path.resolve(__dirname, '../../platform-admin');
+  const target = 'http://127.0.0.1:' + process.env.PORT;
+  const { preview } = await import('../../frontend/node_modules/vite/dist/node/index.js');
+  const server = await preview({ root, configFile: false, logLevel: 'error',
+    preview: { port: 0, host: '127.0.0.1', proxy: { '/api': { target } } } });
+  t.after(() => server.httpServer.close());
+  const base = 'http://127.0.0.1:' + server.httpServer.address().port;
+  const browser = await chromium.launch({
+    ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }), headless: true });
+  t.after(() => browser.close());
+  await mongoose.connect(db.href);
+  t.after(() => mongoose.disconnect());
+  const password = require('node:crypto').randomBytes(16).toString('hex');
+  const operator = await User.create({ email: 'supportbrowser171@example.org', name: 'Escalation owner', password, role: 'super_admin' });
+  const school = await SchoolCampus.create({ name: 'Escalation browser school', code: 'SLACHROME',
+    owner: { name: 'QA', email: 'slachrome@example.org', mobile: '9181711711' },
+    address: { street: 'First', city: 'Test', state: 'Goa', pincode: '403001' } });
+  const Ticket = require('../models/CompanyTicket');
+  const item = await Ticket.create({ school: school.id, subject: 'Overdue Chrome check', category: 'training',
+    dueAt: new Date(Date.now() - 3600000) });
+  const page = await browser.newPage();
+  page.setDefaultTimeout(12000);
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', msg => { if (msg.type() === 'error') errors.push((msg.location().url || '').split('?')[0] + ' ' + msg.text().slice(0, 100)); });
+  page.on('response', resp => { if (resp.status() >= 400) errors.push(new URL(resp.url()).pathname + ' ' + resp.status()); });
+  await page.goto(base + '/login');
+  await page.getByPlaceholder('Platform administrator email').fill(operator.email);
+  await page.getByPlaceholder('Enter your platform password').fill(password);
+  await page.locator('form button[type=submit]').click();
+  await page.waitForURL(base + '/');
+  await page.goto(base + '/support?ticket=' + item.id);
+  const click = name => page.getByRole('button', { name, exact: true }).click();
+  await page.getByText('Automatic escalation · Off').click();
+  await page.getByLabel('Enable automatic escalation').check();
+  await page.getByLabel('Escalate to').selectOption(operator.id);
+  await page.getByLabel('Request agent email alert').check();
+  await click('Save escalation rule');
+  await page.getByText('Automatic escalation · On').waitFor();
+  await page.reload();
+  await page.getByText('Automatic escalation · On').click();
+  await click('Check overdue tickets');
+  await page.getByText('First response overdue. Escalated to Escalation owner', { exact: true }).waitFor();
+  await page.getByText(/Agent email · off · Attempts 1/).waitFor();
+  await click('Check overdue tickets');
+  await page.getByText('New escalations · 0').waitFor();
+  await page.getByLabel('Filter tickets').selectOption('escalated');
+  await page.getByRole('button', { name: /Overdue Chrome check/ }).waitFor();
+  assert.equal((await Ticket.findById(item.id)).events.filter(e => e.system).length, 1);
+  await page.getByLabel('Enable automatic escalation').uncheck();
+  await click('Save escalation rule');
+  await page.getByText('Automatic escalation · Off').waitFor();
+  assert.deepEqual(errors, []);
+});
