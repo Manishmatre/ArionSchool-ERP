@@ -1,3 +1,4 @@
+const { track } = require('./companyWorkerHistory');
 const crypto = require('node:crypto');
 const mongoose = require('mongoose');
 const Student = require('../models/Student');
@@ -306,7 +307,7 @@ function start() {
   const interval = setInterval(async () => {
     if (busy) return;
     busy = true;
-    try { await runQueue(); } catch { console.error('WhatsApp worker interrupted. Check delivery history.'); }
+    try { await track('whatsapp', runQueue); } catch { console.error('WhatsApp worker interrupted. Check delivery history.'); }
     finally { busy = false; }
   }, 5000);
   interval.unref();

@@ -154,3 +154,7 @@ Company /api/platform-admin/broadcast and /broadcasts routes are owner-only. PUT
 ## Integrations v2.0.174
 
 Owner-only GET /api/platform-admin/integrations returns server configuration issues, optional fixed callback paths, last recorded inbound event times and ten checks for each supported service. POST /api/platform-admin/integrations/:id/check accepts an empty body and a fixed provider ID. Status reflects a recorded attempt. Inspect data.state for passed, blocked, failed or interrupted. User-provided endpoints, credentials and custom payloads are refused. The response and persisted history exclude provider responses, keys and contact details.
+
+## Company operations v2.0.175
+
+GET /api/platform-admin/operations requires health access. It returns aggregate counts and at most ten sample times per worker. Owner-only GET and POST /api/platform-admin/operations/incidents list and open incidents. GET supports page and status filters. PATCH /api/platform-admin/operations/incidents/:id acknowledges an open record or resolves an acknowledged record. Duplicate or out-of-order attempts return 409.

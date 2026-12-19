@@ -71,6 +71,7 @@ router.get('/overview', permit('overview'), getPlatformOverview);
 router.use('/report-schedules', require('./companyReportSchedules'));
 router.get('/reports/:kind', permit('reports'), getPlatformOverview);
 router.use('/sales', permit('sales'), require('./companySales'));
+router.use('/operations', require('./companyOperations'));
 router.get('/health', permit('health'), require('../services/companyReports').health);
 router.use('/support', permit('support'), require('./companySupport'));
 const refunds = require('../services/companyRefunds');

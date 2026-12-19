@@ -1,3 +1,4 @@
+const { track } = require('./companyWorkerHistory');
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const Ticket = require('../models/CompanyTicket');
@@ -92,7 +93,7 @@ function scan() {
   return running;
 }
 function start() {
-  const refresh = () => scan().catch(error => console.error('Escalation check failed', error.name));
+  const refresh = () => track('support', scan).catch(error => console.error('Escalation check failed', error.name));
   const timer = setInterval(refresh, 60000);
   timer.unref();
   refresh();

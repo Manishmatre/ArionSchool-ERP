@@ -1,3 +1,4 @@
+const { track } = require('./companyWorkerHistory');
 const mongoose = require('mongoose');
 const { promisify } = require('node:util');
 const gzip = promisify(require('node:zlib').gzip);
@@ -100,7 +101,7 @@ let busy = false;
 async function wake() {
   if (busy) return;
   busy = true;
-  try { await tick(); }
+  try { await track('reports', tick); }
   catch (error) { console.error('Report worker unavailable', error.name); }
   finally { busy = false; }
 }

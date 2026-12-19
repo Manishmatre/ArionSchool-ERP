@@ -1,3 +1,4 @@
+const { track } = require('./companyWorkerHistory');
 const mongoose = require('mongoose');
 const Subscription = require('../models/SchoolSubscription');
 const { Order } = require('../models/CompanyOrder');
@@ -115,7 +116,7 @@ function scan() {
   return running;
 }
 function start() {
-  const refresh = () => scan().catch(error => console.error('Renewal worker unavailable', error.name));
+  const refresh = () => track('renewals', scan).catch(error => console.error('Renewal worker unavailable', error.name));
   const timer = setInterval(refresh, 15 * 60000);
   timer.unref();
   refresh();

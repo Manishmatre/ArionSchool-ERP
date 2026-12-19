@@ -307,3 +307,19 @@ Windows, Node 22.19.0, Chrome, MongoDB 7.0.24. Company build passed in 12.56 s a
 | Separate configured provider checks | Reachability with no message or file sent | Cloudinary Admin API ping passed. SMTP verify returned 525. No mail delivered. Merchant, WhatsApp and ClamAV tests blocked. |
 
 The owner can inspect configuration, run and retry fixed connection checks, review history and identify recorded webhook activity. Both production builds passed with 144/144 tests and restored API verification. A separate real Cloudinary ping succeeded. The SMTP server returned 525 on verification. No message or payment was sent. Commercial acceptance stays at 2/18. Next, monitor workers and incidents.
+
+## Operational monitoring and incident history v2.0.175
+
+System health includes periodic worker outcomes, recent run duration, waiting items and 24-hour problem counts for automatic reports, renewal checks, escalations, in-app publication and WhatsApp delivery. Lack of configuration is explicit. Health readers see operational totals without message bodies or incident notes. Owners can record, acknowledge and resolve an incident and review the retained timeline. Each state transition requires a note and records its author. Operators use the related workspace to recover work under its original authorization rules. No automatic retry of an uncertain payment or submission.
+
+### Verification of v2.0.175
+
+Windows, Node 22.19.0, Chrome, MongoDB 7.0.24. Company build passed in 11.73 s and school build in 50.06 s.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| companyIntegrationChecks.test.js | Current worker samples, no leak of owner notes, guarded transitions and retained timeline | opsHttp175.log passed 2/2 including duplicate transition rejection, inactive WhatsApp and active worker checks. |
+| companyNoticeBrowser.test.js | Read current report worker state, create, acknowledge, resolve, reload and filter | opsUI175.log passed 3/3 with no browser errors. |
+| Full isolated regression and recovery | All tests and restored API | all175.log passed 146/146 in 224.39 s with no skips and no reported browser errors. Restored 130 collections and 1,383 documents. Restored login, campus, class, student and fee balance passed through HTTP in 22.59 s including restore. |
+
+System health shows five workers, queue counts, 24-hour errors and recent history. Owners can log, acknowledge and resolve incidents. Health readers have aggregate access only. Both production builds and 146/146 tests passed. Recovery restored 130 collections. External monitoring and paging remain open. Commercial acceptance stays at 2/18. Next, connect company settings to their actual workflows.

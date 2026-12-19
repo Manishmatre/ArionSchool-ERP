@@ -290,3 +290,13 @@ Windows, Node 22.19.0, Chrome, MongoDB 7.0.24. Company build passed in 12.56 s a
 | companyNoticeBrowser.test.js | Access via sidebar, database retry, history after refresh and filter blocked services | Passed. A Vite socket disconnect appeared during full page navigation. Changed the test to use View all on the dashboard and retained the preference reload. checks174b.log passed 2/2 with clean browser and proxy output. |
 | Full isolated suite and recovery | Both production portals and restored HTTP data | all174.log passed 144/144 with zero skipped in 220.54 s. One Vite proxy disconnect during the earlier navigation, browser errors empty. Restored 128 collections and 1,357 documents. Login, school, class, student and fee balance passed through the restored API in 15.93 s including restore. |
 | Separate configured provider checks | Reachability with no message or file sent | Cloudinary Admin API ping passed. SMTP verify returned 525. No mail delivered. Merchant, WhatsApp and ClamAV tests blocked. |
+
+## 19 December 2026 • Worker monitoring and incident resolution v2.0.175
+
+Windows, Node 22.19.0, Chrome, MongoDB 7.0.24. Company build passed in 11.73 s and school build in 50.06 s.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| companyIntegrationChecks.test.js | Current worker samples, no leak of owner notes, guarded transitions and retained timeline | opsHttp175.log passed 2/2 including duplicate transition rejection, inactive WhatsApp and active worker checks. |
+| companyNoticeBrowser.test.js | Read current report worker state, create, acknowledge, resolve, reload and filter | opsUI175.log passed 3/3 with no browser errors. |
+| Full isolated regression and recovery | All tests and restored API | all175.log passed 146/146 in 224.39 s with no skips and no reported browser errors. Restored 130 collections and 1,383 documents. Restored login, campus, class, student and fee balance passed through HTTP in 22.59 s including restore. |

@@ -121,3 +121,7 @@ Notification adds origin, school, version, author, archivedAt, archivedBy and fa
 ## Integration check history v2.0.174
 
 CompanyIntegrationCheck stores provider, actor, start time, elapsed milliseconds and an enumerated outcome with a generic explanation. A sparse unique running key serializes attempts per provider. The next list or check closes attempts interrupted for over one minute. The history has a 90-day TTL and provider/time index. No credentials or raw provider messages are stored.
+
+## Worker history v2.0.175
+
+CompanyWorkerRun records the worker name, start and end, duration and outcome. A seven-day TTL bounds retention. Worker failures are sampled without persisting raw error strings. CompanyIncident stores the affected worker, title, severity and ordered notes with actor and timestamp. A status and update time index supports the owner-only paginated list. Closure retains history.

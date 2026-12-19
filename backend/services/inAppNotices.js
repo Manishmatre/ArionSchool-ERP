@@ -1,3 +1,4 @@
+const { track } = require('./companyWorkerHistory');
 const mongoose = require('mongoose');
 const Notification = require('../models/Notification');
 const User = require('../models/User');
@@ -124,7 +125,7 @@ function start() {
   const tick = async () => {
     if (running) return;
     running = true;
-    try { await publishDue(); } catch { console.error('Scheduled in-app notices could not be checked. Retrying next minute.'); }
+    try { await track('notices', publishDue); } catch { console.error('Scheduled in-app notices could not be checked. Retrying next minute.'); }
     finally { running = false; }
   };
   const interval = setInterval(tick, 60000);

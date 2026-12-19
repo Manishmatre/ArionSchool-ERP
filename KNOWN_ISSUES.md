@@ -91,3 +91,7 @@ The new in-app channel has independent publication and acknowledgement tracking.
 ## Provider checks v2.0.174
 
 The configured Cloudinary API answered a read-only ping. No storage workflow was exercised with remote assets. SMTP TLS/login verification returned 525 and PLATFORM_ADMIN_URL is absent. Resolve mail access and verify the company HTTPS origin before enabling invitation or support delivery. Dedicated company Razorpay sandbox, WhatsApp and ClamAV inputs remain unavailable. SMS and device push require a selected provider and controlled recipients.
+
+## Monitoring v2.0.175
+
+The operational view is local to the ERP and requires its API and database to be available. Independent uptime and outage alerts, external paging and load acceptance remain open. A successful worker check does not imply a delivered message or a settled invoice.
