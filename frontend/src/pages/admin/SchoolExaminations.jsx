@@ -376,11 +376,11 @@ const SchoolExaminations = ({ initialTab }) => {
       {/* TAB 1: EXAM SCHEDULES */}
       {activeTab === 'exams' && (
         <div>
-          <div className="flex justify-between items-center mb-4">
+          <div className="flex flex-wrap gap-3 justify-between items-center mb-4">
             <h3 className="text-lg font-semibold text-gray-800">
               Configured Examination Schedules
             </h3>
-            <div className="flex items-center space-x-2">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2 w-full xl:w-auto">
               <Button
                 variant="outline"
                 onClick={() => setShowTeacherAiModal(true)}
@@ -413,7 +413,7 @@ const SchoolExaminations = ({ initialTab }) => {
           </div>
 
           <TableWrapper>
-            <Table>
+            <Table stacked>
               <TableHead>
                 <TableRow>
                   <TableHeader>Exam Title</TableHeader>
@@ -434,24 +434,24 @@ const SchoolExaminations = ({ initialTab }) => {
                       <TableCell className="font-semibold text-gray-900">
                         {exam.name}
                       </TableCell>
-                      <TableCell className="capitalize">
+                      <TableCell label="Type" className="capitalize">
                         {exam.examType?.replace('_', ' ')}
                       </TableCell>
-                      <TableCell>
+                      <TableCell label="Session">
                         {exam.academicSession?.sessionName || 'Current Session'}
                       </TableCell>
-                      <TableCell>
+                      <TableCell label="Start date">
                         {exam.startDate ? new Date(exam.startDate).toLocaleDateString() : '-'}
                       </TableCell>
-                      <TableCell>
+                      <TableCell label="End date">
                         {exam.endDate ? new Date(exam.endDate).toLocaleDateString() : '-'}
                       </TableCell>
-                      <TableCell>
+                      <TableCell label="Grading">
                         <span className="px-2 py-0.5 text-xs rounded bg-purple-100 text-purple-800 font-mono">
                           {exam.gradingScale?.toUpperCase()}
                         </span>
                       </TableCell>
-                      <TableCell>
+                      <TableCell label="Status">
                         <span className="mr-2 text-xs font-semibold">{exam.status.toUpperCase()}</span>
                         {!teacher && ['ongoing', 'completed'].includes(exam.status) &&
                           <Button disabled={publishing} onClick={() => publish(exam)}>Approve &amp; publish</Button>}
@@ -469,7 +469,7 @@ const SchoolExaminations = ({ initialTab }) => {
       {activeTab === 'marks' && (
         <div>
           <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 mb-6">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">
                   1. Select Exam
@@ -539,8 +539,8 @@ const SchoolExaminations = ({ initialTab }) => {
               </div>
             </div>
 
-            <div className="flex justify-between items-center pt-2 border-t border-gray-100">
-              <div className="flex items-center space-x-4 text-xs text-gray-500">
+            <div className="flex flex-wrap gap-3 justify-between items-center pt-2 border-t border-gray-100">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
                 {subject && <>
                   <label>Theory maximum <input className="w-20 rounded border p-2" type="number" min="0"
                     max={subject.maxMarks} disabled={locked || !studentsMarks.length} value={theoryMax}
@@ -561,7 +561,7 @@ const SchoolExaminations = ({ initialTab }) => {
 
           {studentsMarks.length > 0 && (
             <div>
-              <div className="flex justify-between items-center mb-3">
+              <div className="flex flex-wrap gap-2 justify-between items-center mb-3">
                 <span className="text-sm font-semibold text-gray-700">
                   Students Roster ({studentsMarks.length} Students)
                 </span>
@@ -576,7 +576,7 @@ const SchoolExaminations = ({ initialTab }) => {
               </div>
 
               <TableWrapper>
-                <Table>
+                <Table stacked>
                   <TableHead>
                     <TableRow>
                       <TableHeader>Roll</TableHeader>
@@ -599,12 +599,12 @@ const SchoolExaminations = ({ initialTab }) => {
 
                       return (
                         <TableRow key={row.studentId}>
-                          <TableCell className="font-mono text-xs">{row.rollNumber}</TableCell>
-                          <TableCell className="font-medium text-gray-900">
+                          <TableCell label="Roll" className="font-mono text-xs">{row.rollNumber}</TableCell>
+                          <TableCell label="Student" className="font-medium text-gray-900">
                             {row.name}
                             <span className="block text-xs text-gray-400">{row.studentCode}</span>
                           </TableCell>
-                          <TableCell>
+                          <TableCell label={`Theory (${marksMax.theory})`}>
                             <input
                               type="number"
                               aria-label={'Theory for ' + row.name} disabled={locked || row.isAbsent || !marksMax.theory}
@@ -615,7 +615,7 @@ const SchoolExaminations = ({ initialTab }) => {
                               className="w-20 px-2 py-1 text-sm border rounded text-center"
                             />
                           </TableCell>
-                          <TableCell>
+                          <TableCell label={`Practical (${marksMax.practical})`}>
                             <input
                               type="number"
                               aria-label={'Practical for ' + row.name} disabled={locked || row.isAbsent || !marksMax.practical}
@@ -626,25 +626,25 @@ const SchoolExaminations = ({ initialTab }) => {
                               className="w-20 px-2 py-1 text-sm border rounded text-center"
                             />
                           </TableCell>
-                          <TableCell className="font-semibold text-gray-800">
+                          <TableCell label="Total" className="font-semibold text-gray-800">
                             {row.isAbsent ? <span className="text-red-500">ABS</span> : total}
                           </TableCell>
-                          <TableCell>
+                          <TableCell label="Score">
                             {row.isAbsent ? '-' : (
                               <span className={`font-mono text-xs font-bold ${Number(pct) >= 75 ? 'text-emerald-600' : Number(pct) >= 40 ? 'text-amber-600' : 'text-red-600'}`}>
                                 {pct}%
                               </span>
                             )}
                           </TableCell>
-                          <TableCell>
+                          <TableCell label="Absent">
                             <input
                               type="checkbox"
                               disabled={locked} aria-label={'Absent ' + row.name} checked={row.isAbsent}
                               onChange={(e) => handleMarksChange(idx, 'isAbsent', e.target.checked)}
-                              className="rounded text-red-600 focus:ring-red-500"
+                              className="w-5 h-5 rounded text-red-600 focus:ring-red-500"
                             />
                           </TableCell>
-                          <TableCell>
+                          <TableCell label="Remarks">
                             <input
                               type="text"
                               disabled={locked} value={row.remarks}
@@ -671,18 +671,18 @@ const SchoolExaminations = ({ initialTab }) => {
             <h3 className="text-sm font-semibold text-gray-700 mb-3">
               Search Student to Generate Official CBSE CCE Report Card
             </h3>
-            <div className="flex space-x-3 items-center">
+            <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
               <div className="relative flex-1">
                 <FiSearch className="absolute left-3 top-3 text-gray-400 w-4 h-4" />
                 <input
                   type="text"
-                  disabled={loading} placeholder="Search by student name or admission number..."
+                  disabled={loading} aria-label="Search by student name or admission number" placeholder="Name or admission no."
                   value={reportStudentSearch}
                   onChange={(e) => searchStudentsForReport(e.target.value)}
                   className="w-full pl-9 pr-3 py-2 border rounded-lg text-sm bg-gray-50"
                 />
               </div>
-              <div className="w-64">
+              <div className="w-full sm:w-64">
                 <select
                   value={selectedExam}
                   onChange={(e) => setSelectedExam(e.target.value)}
@@ -740,7 +740,7 @@ const SchoolExaminations = ({ initialTab }) => {
               </div>
 
               {/* Student Info Box */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-gray-50 rounded-lg text-sm mb-6 border">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-gray-50 rounded-lg text-sm mb-6 border">
                 <div>
                   <span className="text-xs text-gray-400 block">Student Name</span>
                   <span className="font-semibold text-gray-900">
@@ -766,6 +766,7 @@ const SchoolExaminations = ({ initialTab }) => {
                 <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">
                   Part 1: Scholastic Performance
                 </h4>
+                <div className="overflow-x-auto print:overflow-visible">
                 <table className="w-full text-sm border-collapse border border-gray-300">
                   <thead className="bg-gray-100 text-left text-xs uppercase">
                     <tr>
@@ -800,6 +801,7 @@ const SchoolExaminations = ({ initialTab }) => {
                     </tr>
                   </tfoot>
                 </table>
+                </div>
               </div>
 
               {/* Summary Badges & Remarks */}
@@ -983,7 +985,7 @@ const SchoolExaminations = ({ initialTab }) => {
 
           {generatedSeating && (
             <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-              <div className="flex justify-between items-center mb-4">
+              <div className="flex flex-wrap gap-3 justify-between items-center mb-4">
                 <div>
                   <h4 className="font-bold text-gray-900">
                     {generatedSeating.roomName} - {generatedSeating.session?.toUpperCase()} SESSION
@@ -1062,7 +1064,7 @@ const SchoolExaminations = ({ initialTab }) => {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">
                     Exam Type
@@ -1110,7 +1112,7 @@ const SchoolExaminations = ({ initialTab }) => {
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">
                     Start Date
@@ -1135,7 +1137,7 @@ const SchoolExaminations = ({ initialTab }) => {
                 </div>
               </div>
 
-              <div className="flex justify-end space-x-3 pt-4 border-t">
+              <div className="flex flex-wrap justify-end gap-3 pt-4 border-t">
                 <Button
                   type="button"
                   variant="outline"

@@ -70,8 +70,7 @@ exports.allocateFranchiseSeats = async (req, res, next) => {
 exports.getCoursesForFranchise = async (req, res, next) => {
   try {
     const franchiseId = req.user.franchise;
-    console.log('School Admin requesting courses for school:', franchiseId);
-    
+
     if (!franchiseId) {
       return res.status(400).json({ success: false, message: 'User is not associated with a school.' });
     }
@@ -82,35 +81,26 @@ exports.getCoursesForFranchise = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'School not found.' });
     }
 
-    console.log('School found:', school.name, 'Plan:', franchise.plan?.name);
-
     let accessibleCourseIds = [];
 
     // Add courses from the school's active plan
     if (franchise.plan && franchise.plan.isActive) {
-      accessibleCourseIds.push(...franchise.plan.courseAccess.map(id => id.toString()));
-      console.log('Plan course access:', school.plan.courseAccess.length);
+      accessibleCourseIds.push(...(franchise.plan.courseAccess || []).map(id => id.toString()));
     }
 
     // Add individually assigned additional courses
     if (franchise.additionalCourses && franchise.additionalCourses.length > 0) {
       accessibleCourseIds.push(...franchise.additionalCourses.map(id => id.toString()));
-      console.log('Additional courses:', school.additionalCourses.length);
     }
 
     // Remove duplicates
     const uniqueCourseIds = [...new Set(accessibleCourseIds)];
-    console.log('Total unique course IDs:', uniqueCourseIds.length);
 
     let courseQuery = { isActive: true, _id: { $in: uniqueCourseIds } };
-
-    console.log('Final course query:', courseQuery);
 
     const courses = await Course.find(courseQuery)
       .populate('primaryTrainer', 'personalInfo.firstName personalInfo.lastName')
       .lean();
-
-    console.log('Courses found:', courses.length);
 
     const franchiseStudentIds = await getFranchiseStudentUserIds(franchiseId);
 
@@ -131,13 +121,6 @@ exports.getCoursesForFranchise = async (req, res, next) => {
       course.totalEnrolled = totalEnrolled;
     }
 
-    console.log('Final courses data:', courses.map(c => ({
-      title: c.title,
-      allocatedSeats: c.allocatedSeats,
-      filledSeats: c.filledSeats,
-      available: c.allocatedSeats - c.filledSeats
-    })));
-
     res.status(200).json({ success: true, data: courses });
 
   } catch (error) {
@@ -151,8 +134,6 @@ exports.getCoursesForFranchise = async (req, res, next) => {
 exports.getCoursesForSpecificFranchise = async (req, res, next) => {
   try {
     const { franchiseId } = req.params;
-    
-    console.log('Super Admin requesting courses for school:', franchiseId);
 
     const franchise = await Franchise.findById(franchiseId).populate('plan');
 
@@ -160,25 +141,20 @@ exports.getCoursesForSpecificFranchise = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'School not found.' });
     }
 
-    console.log('School found:', school.name, 'Plan:', franchise.plan?.name);
-
     let accessibleCourseIds = [];
 
     // Add courses from the school's active plan
     if (franchise.plan && franchise.plan.isActive) {
-      accessibleCourseIds.push(...franchise.plan.courseAccess.map(id => id.toString()));
-      console.log('Plan course access:', school.plan.courseAccess.length);
+      accessibleCourseIds.push(...(franchise.plan.courseAccess || []).map(id => id.toString()));
     }
 
     // Add individually assigned additional courses
     if (franchise.additionalCourses && franchise.additionalCourses.length > 0) {
       accessibleCourseIds.push(...franchise.additionalCourses.map(id => id.toString()));
-      console.log('Additional courses:', school.additionalCourses.length);
     }
 
     // Remove duplicates
     const uniqueCourseIds = [...new Set(accessibleCourseIds)];
-    console.log('Total unique course IDs:', uniqueCourseIds.length);
 
     let courseQuery = { isActive: true, _id: { $in: uniqueCourseIds } };
 

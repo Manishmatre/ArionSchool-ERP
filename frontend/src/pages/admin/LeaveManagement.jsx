@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
+import Modal from '../../components/ui/Modal';
 import Layout from '../../components/Layout';
 import PageHeader from '../../components/PageHeader';
 import {
@@ -99,8 +100,8 @@ const LeaveManagement = () => {
       />
 
       {/* Control Bar */}
-      <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 mb-6 flex flex-wrap justify-between items-center gap-4">
-        <div className="flex items-center space-x-3">
+      <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 mb-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-between sm:items-center">
+        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -137,7 +138,7 @@ const LeaveManagement = () => {
 
       {/* Leaves Table */}
       <TableWrapper>
-        <Table>
+        <Table stacked>
           <TableHead>
             <TableRow>
               <TableHeader>Applicant</TableHeader>
@@ -167,24 +168,24 @@ const LeaveManagement = () => {
                         {l.applicantType === 'staff' ? l.staff?.staffId : l.student?.studentId}
                       </span>
                     </TableCell>
-                    <TableCell className="capitalize text-xs">
+                    <TableCell label="Type" className="capitalize text-xs">
                       {l.applicantType}
                     </TableCell>
-                    <TableCell>
+                    <TableCell label="Category">
                       <span className="px-2 py-0.5 text-xs rounded bg-purple-100 text-purple-800 capitalize font-medium">
                         {l.leaveType}
                       </span>
                     </TableCell>
-                    <TableCell className="text-xs">
+                    <TableCell label="Dates" className="text-xs">
                       {new Date(l.startDate).toLocaleDateString()} &rarr; {new Date(l.endDate).toLocaleDateString()}
                     </TableCell>
-                    <TableCell className="font-bold text-xs">
+                    <TableCell label="Days" className="font-bold text-xs">
                       {l.totalDays}d
                     </TableCell>
-                    <TableCell className="text-xs text-gray-600 max-w-xs truncate">
+                    <TableCell label="Reason" className="text-xs text-gray-600 max-w-xs truncate">
                       {l.reason}
                     </TableCell>
-                    <TableCell>
+                    <TableCell label="Status">
                       <StatusBadge
                         status={l.status === 'approved' ? 'success' : l.status === 'rejected' ? 'danger' : 'warning'}
                         text={l.status?.toUpperCase()}
@@ -222,13 +223,9 @@ const LeaveManagement = () => {
 
       {/* APPLY MODAL */}
       {showApplyModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-xl border border-gray-200">
-            <h3 className="text-lg font-bold text-gray-900 mb-4">
-              Submit Leave Application
-            </h3>
+        <Modal open onClose={() => setShowApplyModal(false)} title="Submit Leave Application" size="md">
             <form onSubmit={handleApply} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">
                     Applicant Type
@@ -300,7 +297,7 @@ const LeaveManagement = () => {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">
                     Start Date
@@ -341,7 +338,7 @@ const LeaveManagement = () => {
                 />
               </div>
 
-              <div className="flex justify-end space-x-3 pt-4 border-t">
+              <div className="flex flex-wrap justify-end gap-3 pt-4 border-t">
                 <Button
                   type="button"
                   variant="outline"
@@ -354,8 +351,7 @@ const LeaveManagement = () => {
                 </Button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
     </Layout>
   );

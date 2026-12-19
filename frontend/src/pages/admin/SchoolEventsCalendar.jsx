@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
+import Modal from '../../components/ui/Modal';
 import Layout from '../../components/Layout';
 import PageHeader from '../../components/PageHeader';
 import {
@@ -93,8 +94,8 @@ const SchoolEventsCalendar = () => {
       />
 
       {/* Control Bar */}
-      <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm mb-6 flex justify-between items-center">
-        <div className="flex items-center space-x-3">
+      <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm mb-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-between sm:items-center">
+        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
@@ -189,11 +190,7 @@ const SchoolEventsCalendar = () => {
 
       {/* ADD EVENT MODAL */}
       {showEventModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-xl border border-gray-200">
-            <h3 className="text-lg font-bold text-gray-900 mb-4">
-              Add Event to Academic Calendar
-            </h3>
+        <Modal open onClose={() => setShowEventModal(false)} title="Add Event to Academic Calendar" size="md">
             <form onSubmit={handleCreate} className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">
@@ -209,7 +206,7 @@ const SchoolEventsCalendar = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">
                     Event Category
@@ -243,7 +240,7 @@ const SchoolEventsCalendar = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">
                     Start Date
@@ -282,7 +279,7 @@ const SchoolEventsCalendar = () => {
                 />
               </div>
 
-              <div className="flex justify-end space-x-3 pt-4 border-t">
+              <div className="flex flex-wrap justify-end gap-3 pt-4 border-t">
                 <Button
                   type="button"
                   variant="outline"
@@ -295,8 +292,7 @@ const SchoolEventsCalendar = () => {
                 </Button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
     </Layout>
   );

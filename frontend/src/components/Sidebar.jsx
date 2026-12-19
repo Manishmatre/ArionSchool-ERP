@@ -15,7 +15,7 @@ import {
 
 let persistedScrollTop = 0;
 
-const Sidebar = ({ role, user, isOpen = true, toggleSidebar = () => { } }) => {
+const Sidebar = ({ role, user, openAssistant, isOpen = true, toggleSidebar = () => { } }) => {
   const location = useLocation();
   const scrollRef = useRef(null);
   const { schoolName, shortName, logoUrl, branding, isLightSidebar } = useBranding();
@@ -755,12 +755,12 @@ const Sidebar = ({ role, user, isOpen = true, toggleSidebar = () => { } }) => {
   };
 
   return (
-    <aside
+    <aside id="erp-sidebar" aria-label="Main menu"
       style={{
         backgroundColor: 'var(--brand-sidebar, #131b2e)',
         borderColor: 'var(--brand-sidebar-border, #1e2742)'
       }}
-      className={`fixed lg:static inset-y-0 left-0 z-40 border-r flex flex-col transition-all duration-300 ease-in-out shrink-0 select-none shadow-md ${isOpen ? 'w-64 translate-x-0' : 'w-0 -translate-x-full lg:w-20 lg:translate-x-0'
+      className={`fixed lg:static inset-y-0 left-0 z-[60] lg:z-auto max-w-[calc(100vw-42px)] border-r flex flex-col transition-all duration-300 ease-in-out shrink-0 select-none shadow-md ${isOpen ? 'w-64 translate-x-0' : 'invisible lg:visible w-64 -translate-x-full lg:w-20 lg:translate-x-0'
         }`}
     >
       {/* Top Header / Multi-Tenant School Branding with Collapse Icon */}
@@ -794,6 +794,7 @@ const Sidebar = ({ role, user, isOpen = true, toggleSidebar = () => { } }) => {
           type="button"
           onClick={toggleSidebar}
           className={`p-1.5 rounded-lg transition ${isLightSidebar ? 'text-slate-500 hover:text-slate-900 hover:bg-slate-200/70' : 'text-white/70 hover:text-white hover:bg-white/10'}`}
+          aria-label={isOpen ? 'Close sidebar' : 'Expand sidebar'}
           title={isOpen ? 'Collapse sidebar' : 'Expand sidebar'}
         >
           {isOpen ? <FiChevronLeft className="w-4 h-4" /> : <FiChevronRight className="w-4 h-4" />}
@@ -823,6 +824,8 @@ const Sidebar = ({ role, user, isOpen = true, toggleSidebar = () => { } }) => {
             <Link
               key={idx}
               to={item.path}
+              aria-current={active ? "page" : undefined}
+              onClick={() => { if (window.innerWidth < 1024 && isOpen) toggleSidebar(); }}
               title={!isOpen ? item.label : undefined}
               className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all group relative ${
                 isLightSidebar
@@ -859,6 +862,13 @@ const Sidebar = ({ role, user, isOpen = true, toggleSidebar = () => { } }) => {
           );
         })}
       </nav>
+
+      {openAssistant && (
+        <button type="button" onClick={openAssistant}
+          className="mx-3 my-2 shrink-0 rounded-lg bg-primary-600 text-white py-3 font-semibold lg:hidden">
+          Open Arion AI Copilot
+        </button>
+      )}
 
       {/* Footer Branding & Version */}
       {isOpen && (

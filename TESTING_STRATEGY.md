@@ -314,3 +314,16 @@ Windows, Node 22.19.0, Chrome and MongoDB 7.0.24. Production builds completed fo
 ## Admission to promotion v2.0.178
 
 Build the school and platform clients. From backend run `node scripts/isolated-check.js --recovery` with ARION_BROWSER_TEST=1 and the local MongoDB binary configured. The focused workflow uses `tests/schoolLifecycleBrowser.test.js`, `tests/schoolLifecycleHttp.test.js`, `tests/enrollmentHttp.test.js` and `tests/studentPromotion.test.js`. Browser checks cover real school login, enquiry follow-up, application review, enrollment, CSV preview and commit, transfer, exam creation, hall ticket preview, split marks, publication, report rendering, promotion, calendar close and historical reload. The API suite covers cross-school access, timetable scope, duplicate and stale submissions, role checks, roll and capacity conflicts, all batch outcomes, fee history, disabled accounts and rollback. See [the school workflow guide](SCHOOL_PROGRESSION.md).
+
+## Responsive web checks v2.0.179
+
+Build the school portal from `frontend` with `npm run build`. With Chrome installed and `MONGOD_BIN` pointing to a local MongoDB executable, run this from `backend` in PowerShell.
+
+```powershell
+$env:ARION_BROWSER_TEST = '1'
+node scripts/isolated-check.js tests/schoolLifecycleBrowser.test.js
+```
+
+The two school journeys run against separate schools on a disposable database. The phone journey starts at the public site, measures widths from 320 to 1440 CSS pixels, activates the five product previews and checks the demo submit button in portrait and landscape. It signs in at 360 pixels with touch enabled, uses the section controls and sidebar, and performs the same persisted lifecycle as desktop. Both runs check the page, dialog bodies and stacked records for horizontal overflow. The phone run also checks the calendar, discipline, leave and shift forms at 320 pixels and requests the school course list.
+
+A wide report is allowed to scroll inside its own panel. The page should retain its width. Check physical devices separately for the virtual keyboard, browser chrome, font scaling and safe areas. The isolated checks use Chromium and block third-party requests.

@@ -129,7 +129,7 @@ export default function ConsoleLayout({ title, subtitle, actions, children }) {
       {/* Main Content Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Bar */}
-        <header className="h-16 bg-white border-b border-slate-200/90 px-4 sm:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-30">
+        <header className="min-h-16 py-2 gap-2 flex-wrap bg-white border-b border-slate-200/90 px-4 sm:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               aria-label="Open navigation" onClick={() => setSidebarOpen(true)}
@@ -142,11 +142,11 @@ export default function ConsoleLayout({ title, subtitle, actions, children }) {
               {subtitle && <p className="text-xs text-slate-500 truncate hidden sm:block">{subtitle}</p>}
             </div>
           </div>
-          {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+          {actions && <div className="flex flex-wrap max-w-full items-center gap-2">{actions}</div>}
         </header>
 
         {/* Scrollable Body */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto">
+        <main className="flex-1 min-w-0 p-3 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto">
           {children}
         </main>
       </div>

@@ -355,7 +355,7 @@ const ManageAdmissions = () => {
             className="flex-1 max-w-md"
             value={searchTerm}
             onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-            placeholder="Search by student name, email, phone, application ID..."
+            aria-label="Search by student name, email, phone or application ID" placeholder="Name, email, phone or ID"
           />
           <FilterBarActions>
             <SelectField
@@ -373,7 +373,7 @@ const ManageAdmissions = () => {
 
         {/* Applications Data Table */}
         <TableWrapper>
-          <Table>
+          <Table stacked>
             <TableHead>
               <tr>
                 <TableHeader>Applicant & Contact</TableHeader>
@@ -402,17 +402,17 @@ const ManageAdmissions = () => {
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="!whitespace-normal">
+                      <TableCell label="Applied class" className="!whitespace-normal">
                         <span className="font-medium text-slate-800">{admission.course || 'General Admission'}</span>
                         {admission.academicSession?.sessionName && (
                           <div className="text-[11px] text-slate-500">Session: {admission.academicSession.sessionName}</div>
                         )}
                       </TableCell>
-                      <TableCell className="!whitespace-normal">
+                      <TableCell label="Campus" className="!whitespace-normal">
                         <div className="text-slate-800">{admission.city || 'Local'}{admission.state ? `, ${admission.state}` : ''}</div>
                         <div className="text-[11px] text-slate-500">{admission.center || 'Main Campus'}</div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell label="Status">
                         {isEnrolled ? (
                           <Badge variant="success" className="gap-1 font-bold">
                             <FiCheckCircle className="w-3 h-3" /> Enrolled
@@ -431,7 +431,7 @@ const ManageAdmissions = () => {
                           </select>
                         )}
                       </TableCell>
-                      <TableCell>
+                      <TableCell label="Priority">
                         <select
                           value={admission.priority || 'medium'}
                           onChange={(e) => handlePriorityChange(admission._id, e.target.value)}
@@ -442,7 +442,7 @@ const ManageAdmissions = () => {
                           <option value="high">High</option>
                         </select>
                       </TableCell>
-                      <TableCell className="text-slate-500 text-xs">
+                      <TableCell label="Applied on" className="text-slate-500 text-xs">
                         {new Date(admission.createdAt).toLocaleDateString()}
                       </TableCell>
                       <TableCell>

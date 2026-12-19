@@ -16,9 +16,14 @@ const SUGGESTED_PROMPTS = [
   'Draft an urgent notice for parents'
 ];
 
-export default function AiAssistantDrawer() {
+export default function AiAssistantDrawer({ isOpen, setIsOpen }) {
   const { branding, schoolName } = useBranding();
-  const [isOpen, setIsOpen] = useState(false);
+  useEffect(() => {
+    if (!isOpen) return;
+    const close = event => { if (event.key === 'Escape') setIsOpen(false); };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [isOpen, setIsOpen]);
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
@@ -110,14 +115,14 @@ export default function AiAssistantDrawer() {
         <button
           onClick={() => setIsOpen(true)}
           style={{ backgroundColor: 'rgb(var(--brand-600))' }}
-          className="fixed bottom-6 right-6 z-50 flex items-center space-x-2 px-4 py-3 hover:brightness-95 text-white rounded-full shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200 group ring-2 ring-white/25"
+          className="fixed bottom-6 right-6 z-30 hidden lg:flex items-center sm:space-x-2 p-3 sm:px-4 hover:brightness-95 text-white rounded-full shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200 group ring-2 ring-white/25"
           title="Open Arion AI Copilot"
         >
           <div className="relative">
             <HiSparkles className="w-5 h-5 animate-pulse text-amber-300" />
             <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 rounded-full border-2 border-primary-600" />
           </div>
-          <span className="font-semibold text-sm tracking-wide pr-1">Arion AI</span>
+          <span className="hidden sm:block font-semibold text-sm tracking-wide pr-1">Arion AI</span>
         </button>
       )}
 
@@ -133,7 +138,7 @@ export default function AiAssistantDrawer() {
           {/* Drawer Content */}
           <div className="relative w-full max-w-md bg-white shadow-2xl flex flex-col h-full border-l border-slate-200 z-10 animate-in slide-in-from-right duration-200">
             {/* Header */}
-            <div className="px-5 py-4 bg-white border-b border-slate-200 flex items-center justify-between shadow-xs">
+            <div className="px-3 sm:px-5 py-4 bg-white border-b border-slate-200 flex items-center justify-between shadow-xs">
               <div className="flex items-center space-x-3">
                 <div className="w-9 h-9 rounded-xl bg-primary-50 text-primary-600 border border-primary-100 flex items-center justify-center shadow-xs">
                   <HiSparkles className="w-5 h-5 text-primary-600" />
@@ -145,7 +150,7 @@ export default function AiAssistantDrawer() {
                       GPT-OSS
                     </span>
                   </h3>
-                  <p className="text-[11px] text-slate-500 truncate max-w-[220px]">
+                  <p className="text-[11px] text-slate-500 truncate max-w-[46vw] sm:max-w-[220px]">
                     {schoolName || 'Arion School Management ERP'}
                   </p>
                 </div>

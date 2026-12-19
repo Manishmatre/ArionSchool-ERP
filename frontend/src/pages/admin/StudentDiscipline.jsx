@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
+import Modal from '../../components/ui/Modal';
 import Layout from '../../components/Layout';
 import PageHeader from '../../components/PageHeader';
 import {
@@ -103,8 +104,8 @@ const StudentDiscipline = () => {
       />
 
       {/* Control Bar */}
-      <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm mb-6 flex justify-between items-center">
-        <div className="flex items-center space-x-3">
+      <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm mb-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-between sm:items-center">
+        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
@@ -128,7 +129,7 @@ const StudentDiscipline = () => {
 
       {/* Records Table */}
       <TableWrapper>
-        <Table>
+        <Table stacked>
           <TableHead>
             <TableRow>
               <TableHeader>Student Name</TableHeader>
@@ -152,7 +153,7 @@ const StudentDiscipline = () => {
                       {r.schoolClass?.name} | Roll: {r.student?.rollNumber || '-'}
                     </span>
                   </TableCell>
-                  <TableCell>
+                  <TableCell label="Type">
                     <span className={`px-2 py-0.5 text-xs font-bold rounded capitalize ${
                       r.recordType === 'merit'
                         ? 'bg-emerald-100 text-emerald-800'
@@ -161,7 +162,7 @@ const StudentDiscipline = () => {
                       {r.recordType}
                     </span>
                   </TableCell>
-                  <TableCell>
+                  <TableCell label="Title">
                     <span className="font-medium text-gray-900 block">
                       {r.title}
                     </span>
@@ -169,18 +170,18 @@ const StudentDiscipline = () => {
                       {r.category?.replace('_', ' ')}
                     </span>
                   </TableCell>
-                  <TableCell className="text-xs">
+                  <TableCell label="Date" className="text-xs">
                     {new Date(r.incidentDate).toLocaleDateString()}
                   </TableCell>
-                  <TableCell className="font-mono text-xs font-bold">
+                  <TableCell label="Points" className="font-mono text-xs font-bold">
                     <span className={r.points >= 0 ? 'text-emerald-600' : 'text-red-600'}>
                       {r.points > 0 ? `+${r.points}` : r.points} pts
                     </span>
                   </TableCell>
-                  <TableCell className="text-xs text-gray-600">
+                  <TableCell label="Action taken" className="text-xs text-gray-600">
                     {r.actionTaken || '-'}
                   </TableCell>
-                  <TableCell>
+                  <TableCell label="Parent aware">
                     {r.parentAcknowledged ? (
                       <span className="text-xs font-bold text-emerald-600 flex items-center space-x-1">
                         <FiCheck className="w-3.5 h-3.5" />
@@ -204,11 +205,7 @@ const StudentDiscipline = () => {
 
       {/* LOG MODAL */}
       {showLogModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-xl border border-gray-200">
-            <h3 className="text-lg font-bold text-gray-900 mb-4">
-              Log Merit or Disciplinary Incident
-            </h3>
+        <Modal open onClose={() => setShowLogModal(false)} title="Log Merit or Disciplinary Incident" size="md">
             <form onSubmit={handleCreate} className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">
@@ -229,7 +226,7 @@ const StudentDiscipline = () => {
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">
                     Record Type
@@ -292,7 +289,7 @@ const StudentDiscipline = () => {
                 />
               </div>
 
-              <div className="flex justify-end space-x-3 pt-4 border-t">
+              <div className="flex flex-wrap justify-end gap-3 pt-4 border-t">
                 <Button
                   type="button"
                   variant="outline"
@@ -305,8 +302,7 @@ const StudentDiscipline = () => {
                 </Button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
     </Layout>
   );

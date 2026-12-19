@@ -700,3 +700,120 @@ html[data-theme-mode="full-dark"] .badge-primary {
   color: rgb(var(--brand-200)) !important;
 }
 
+/* The public header is the only sticky element above anchor targets. */
+.school-home { overflow-wrap: anywhere; }
+.school-home section[id] { scroll-margin-top: 5.25rem; }
+.home-demo {
+  max-height: calc(100vh - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
+  overscroll-behavior: contain;
+  overflow-y: auto;
+}
+@media screen and (max-width: 639px) {
+  .school-home h2 { text-wrap: balance; line-height: 1.2; }
+  .home-benefits > div { flex-direction: column; align-items: start; gap: .5rem; }
+  .home-benefits p { font-size: .9rem; line-height: 1.4; }
+  .home-preview .justify-between { gap: .5rem; flex-wrap: wrap; }
+  .home-preview .p-5 { padding: .875rem; }
+  .home-preview .flex > svg { flex-shrink: 0; }
+  .school-home footer a { display: inline-flex; align-items: center; min-height: 2.3rem; }
+}
+
+/* Keep scrolling local to the data or tab strip. Printouts retain the table layout. */
+.home-preview table { min-width: 31rem; overflow-wrap: normal; }
+.home-preview th { white-space: nowrap; }
+.erp-shell { height: 100dvh; }
+.erp-table-scroll, .erp-tabs {
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+.erp-modal { max-height: calc(100dvh - 1.5rem); overflow-wrap: anywhere; }
+.erp-actions:has(> #header-extra-actions-portal:only-child:empty) { display: none; }
+.erp-actions > div, #header-extra-actions-portal > .flex { max-width: 100%; flex-wrap: wrap; }
+
+@media screen and (max-width: 1023px) {
+  :root { --compact-input-font: 16px; }
+  /* Avoid focus zoom on iPhones without disabling user-controlled zoom. */
+  #root :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="hidden"], [type="file"]), textarea, select) {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 42px;
+    font-size: 16px;
+  }
+  :where(.erp-content .grid > *) { min-width: 0; }
+  .erp-content { padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
+  .erp-tabs :is(a, button), .erp-actions :is(a, button), #erp-sidebar nav a,
+  .erp-shell :is(.btn, .btn-primary, .btn-secondary), .erp-modal button {
+    min-height: 40px;
+  }
+  .erp-navbar button, .erp-pagination button, .erp-table-scroll button[aria-label] {
+    min-height: 40px;
+    min-width: 40px;
+  }
+  .erp-tabs :is(a, button) { font-size: .875rem; }
+  #header-extra-actions-portal :is(button, a) {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .erp-stat { overflow-wrap: anywhere; }
+}
+@media screen and (max-width: 767px) {
+  .erp-filters > .flex > * { max-width: 100%; width: 100%; min-width: 0; }
+  .erp-filter-actions > * { flex: 1 1 9rem; min-width: 0; max-width: 100%; }
+  .erp-pagination, .erp-pagination > div { justify-content: center; text-align: center; }
+  .erp-modal-body { padding: .875rem; }
+  .erp-table-scroll:has(.erp-table-empty:only-child) thead { display: none; }
+  .erp-table-scroll:has(.erp-table-empty:only-child) table { min-width: 0; width: 100%; }
+  .erp-table-empty td { white-space: normal; overflow-wrap: anywhere; }
+  .erp-records, .erp-records tbody, .erp-records tr, .erp-records tbody td {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .erp-records thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .erp-records tbody tr { padding: .5rem 0; }
+  .erp-records tbody tr + tr { border-top: 3px solid #e2e8f0; }
+  .erp-records tbody td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding: .55rem .875rem;
+  }
+  .erp-records td[data-label] {
+    position: relative;
+    padding-left: 37%;
+    min-height: 3.25rem;
+    border-top: 1px solid rgb(148 163 184 / .18);
+  }
+  .erp-records td[data-label]::before {
+    content: attr(data-label);
+    position: absolute;
+    left: .875rem;
+    top: .65rem;
+    width: 30%;
+    font-size: .83rem;
+    line-height: 1.2;
+    font-weight: 600;
+    color: #64748b;
+  }
+  html[data-theme-mode="full-dark"] .erp-records td[data-label]::before { color: #cbd5e1; }
+  .erp-records td > .flex { flex-wrap: wrap; }
+  .erp-records td :is(.truncate, .whitespace-nowrap) { white-space: normal; }
+  .erp-records td > input:not([type="checkbox"]) { width: 100%; }
+}
+@media screen and (max-width: 479px) {
+  .erp-stat > div:first-child { flex-direction: column-reverse; gap: .375rem; }
+  .erp-stat > div:first-child > span { width: 2rem; height: 2rem; }
+  .school-home :is(button, a).text-sm { font-size: 14px; }
+}
+@media screen and (max-height: 480px) {
+  .erp-modal { display: block; overflow-y: auto; }
+  .erp-modal-body { overflow: visible; }
+  .erp-section-bar .erp-actions { max-height: 24dvh; overflow-y: auto; }
+}

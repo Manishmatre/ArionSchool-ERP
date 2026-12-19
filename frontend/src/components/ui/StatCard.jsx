@@ -38,13 +38,13 @@ const StatCard = ({
   return (
     <div
       onClick={onClick}
-      className={`card ${compact ? 'p-3.5 sm:p-4' : 'card-pad'} ${clickable ? 'card-hover cursor-pointer' : ''} ${className}`}
+      className={`erp-stat card min-w-0 ${compact ? 'p-3.5 sm:p-4' : 'card-pad'} ${clickable ? 'card-hover cursor-pointer' : ''} ${className}`}
       role={clickable ? 'button' : undefined}
       tabIndex={clickable ? 0 : undefined}
     >
       <div className="flex items-start justify-between gap-2.5">
         <div className="min-w-0">
-          <p className={`${compact ? 'text-[11px]' : 'text-[0.8rem]'} font-semibold text-slate-500 truncate`}>
+          <p className={`${compact ? 'text-[11px]' : 'text-[0.8rem]'} font-semibold text-slate-500 sm:truncate`}>
             {title}
           </p>
           <p className={`${compact ? 'text-lg sm:text-xl mt-1' : 'text-2xl mt-1.5'} font-bold text-slate-900 tracking-tight leading-tight`}>
@@ -70,7 +70,7 @@ const StatCard = ({
               {Math.abs(trend.value)}%
             </span>
           )}
-          {subtitle && <span className="text-slate-500 truncate">{subtitle}</span>}
+          {subtitle && <span className="text-slate-500 sm:truncate">{subtitle}</span>}
         </div>
       )}
     </div>

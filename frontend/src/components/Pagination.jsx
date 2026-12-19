@@ -52,7 +52,7 @@ const Pagination = ({
   if (totalPages <= 1) return null;
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 sm:px-5 py-3.5 bg-white border border-slate-200 rounded-xl shadow-card">
+    <div className="erp-pagination max-w-full flex flex-wrap items-center justify-between gap-3 px-3 sm:px-5 py-3.5 bg-white border border-slate-200 rounded-xl shadow-card">
       {/* Items info */}
       <div className="text-sm text-slate-500">
         Showing <span className="font-semibold text-slate-700">{startItem}</span> to{' '}
@@ -60,7 +60,7 @@ const Pagination = ({
         <span className="font-semibold text-slate-700">{totalItems}</span> results
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap max-w-full justify-center items-center gap-3">
         {/* Items per page selector */}
         {showItemsPerPage && onItemsPerPageChange && (
           <div className="flex items-center gap-2">
@@ -78,7 +78,7 @@ const Pagination = ({
         {/* Pagination controls */}
         <div className="flex items-center gap-1">
           <button
-            onClick={() => onPageChange(currentPage - 1)}
+            type="button" aria-label="Previous page" onClick={() => onPageChange(currentPage - 1)}
             disabled={currentPage === 1}
             className={`p-2 rounded-lg transition-colors ${
               currentPage === 1
@@ -89,14 +89,15 @@ const Pagination = ({
             <FiChevronLeft className="w-4 h-4" />
           </button>
 
-          <div className="flex items-center gap-1">
+          <span className="lg:hidden px-2 text-sm font-semibold text-slate-700">{currentPage} / {totalPages}</span>
+          <div className="hidden lg:flex items-center gap-1">
             {getVisiblePages().map((page, index) => (
               <React.Fragment key={index}>
                 {page === '...' ? (
                   <span className="px-3 py-1 text-slate-400">...</span>
                 ) : (
                   <button
-                    onClick={() => onPageChange(page)}
+                    type="button" onClick={() => onPageChange(page)}
                     className={`min-w-[2rem] px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
                       page === currentPage
                         ? 'bg-primary-600 text-white shadow-sm'
@@ -111,7 +112,7 @@ const Pagination = ({
           </div>
 
           <button
-            onClick={() => onPageChange(currentPage + 1)}
+            type="button" aria-label="Next page" onClick={() => onPageChange(currentPage + 1)}
             disabled={currentPage === totalPages}
             className={`p-2 rounded-lg transition-colors ${
               currentPage === totalPages

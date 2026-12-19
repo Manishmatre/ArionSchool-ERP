@@ -3,13 +3,13 @@ import EmptyState from './EmptyState';
 import { FiInbox } from 'react-icons/fi';
 
 export const TableWrapper = ({ children, className = '' }) => (
-  <div className={`card overflow-hidden ${className}`}>
-    <div className="overflow-x-auto">{children}</div>
+  <div className={`card min-w-0 max-w-full overflow-hidden ${className}`}>
+    <div className="erp-table-scroll overflow-x-auto" tabIndex={0}>{children}</div>
   </div>
 );
 
-export const Table = ({ children, className = '' }) => (
-  <table className={`data-table min-w-full ${className}`}>{children}</table>
+export const Table = ({ children, stacked = false, className = '' }) => (
+  <table className={`data-table min-w-full ${stacked ? 'erp-records' : ''} ${className}`}>{children}</table>
 );
 
 export const TableHead = ({ children }) => (
@@ -35,12 +35,12 @@ export const TableHeader = ({ children, className = '' }) => (
   </th>
 );
 
-export const TableCell = ({ children, className = '' }) => (
-  <td className={`px-4 py-3.5 text-sm text-slate-700 whitespace-nowrap ${className}`}>{children}</td>
+export const TableCell = ({ children, label, className = '' }) => (
+  <td data-label={label} className={`px-4 py-3.5 text-sm text-slate-700 whitespace-nowrap ${className}`}>{children}</td>
 );
 
 export const TableEmpty = ({ colSpan = 1, title, message, description, action }) => (
-  <tr>
+  <tr className="erp-table-empty">
     <td colSpan={colSpan} className="px-4 py-12">
       <EmptyState icon={FiInbox} title={title || message || 'No records found'} description={description} action={action} />
     </td>

@@ -1,6 +1,6 @@
 {
   "name": "edutest-pro-backend",
-  "version": "2.0.178",
+  "version": "2.0.179",
   "description": "Arion School School Management ERP backend",
   "main": "server.js",
   "scripts": {

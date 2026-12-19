@@ -179,7 +179,7 @@ const ManageStudents = () => {
             className="flex-1 max-w-md"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search student by name, roll no, admission no..."
+            aria-label="Find student by name, roll or admission number" placeholder="Name, roll or admission no."
           />
           <FilterBarActions>
             {/* Class Filter */}
@@ -226,7 +226,7 @@ const ManageStudents = () => {
 
         {/* Table */}
         <TableWrapper>
-          <Table>
+          <Table stacked>
             <TableHead>
               <tr>
                 <TableHeader>Student</TableHeader>
@@ -281,13 +281,13 @@ const ManageStudents = () => {
                       </TableCell>
 
                       {/* 2. Admission No & Roll No */}
-                      <TableCell>
+                      <TableCell label="Admission / roll">
                         <div className="font-mono text-xs font-semibold text-slate-800">{admNo}</div>
                         {rollNo && <div className="text-[11px] text-slate-500 font-medium">Roll {rollNo}</div>}
                       </TableCell>
 
                       {/* 3. Class & Section */}
-                      <TableCell>
+                      <TableCell label="Class & section">
                         <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
                           {sClass} {sSection}
                         </span>
@@ -297,18 +297,18 @@ const ManageStudents = () => {
                       </TableCell>
 
                       {/* 4. Parent / Contact */}
-                      <TableCell className="!whitespace-normal">
+                      <TableCell label="Contact" className="!whitespace-normal">
                         <div className="text-xs font-medium text-slate-800">{parentName}</div>
                         <div className="text-xs text-slate-500">{contactPhone}</div>
                       </TableCell>
 
                       {/* 5. Campus */}
-                      <TableCell>
+                      <TableCell label="Campus">
                         <span className="text-xs font-medium text-slate-700">{student.franchise?.name || 'Main Campus'}</span>
                       </TableCell>
 
                       {/* 6. Attendance */}
-                      <TableCell>
+                      <TableCell label="Attendance">
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-semibold">{student.attendance?.attendancePercentage?.toFixed(1) || 0}%</span>
                           <div className="w-12 bg-slate-200 rounded-full h-1.5">
@@ -324,7 +324,7 @@ const ManageStudents = () => {
                       </TableCell>
 
                       {/* 7. Status */}
-                      <TableCell>
+                      <TableCell label="Status">
                         <StatusBadge status={student.status} />
                       </TableCell>
 
@@ -362,10 +362,7 @@ const ManageStudents = () => {
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between border-t border-slate-200 pt-4">
-            <p className="text-xs text-slate-500">
-              Showing page {currentPage} of {totalPages} ({totalStudents} total students)
-            </p>
+          <div className="border-t border-slate-200 pt-4">
             <Pagination
               currentPage={currentPage}
               totalPages={totalPages}

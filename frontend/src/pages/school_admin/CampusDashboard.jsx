@@ -162,7 +162,7 @@ const FranchiseDashboard = () => {
     return (
       <Layout title="Dashboard" breadcrumbs="School Admin / Dashboard">
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => <div key={i} className="card p-5 h-24"><div className="skeleton mb-3 h-3.5 w-24" /><div className="skeleton h-6 w-32" /></div>)}
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -193,7 +193,7 @@ const FranchiseDashboard = () => {
           </div>
         </section>
 
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
           {kpis.map((k, i) => <StatCard key={i} {...k} />)}
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">

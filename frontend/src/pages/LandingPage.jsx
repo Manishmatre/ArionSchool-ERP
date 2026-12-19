@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  FiShield, FiCheckCircle, FiArrowRight, FiBookOpen, FiAward,
+  FiMenu, FiShield, FiCheckCircle, FiArrowRight, FiBookOpen, FiAward,
   FiCalendar, FiCreditCard, FiUsers, FiCpu, FiCompass, FiLock,
   FiPhone, FiMail, FiMapPin, FiLayers, FiActivity, FiClock,
   FiFileText, FiCheck, FiChevronRight, FiChevronDown, FiStar,
@@ -10,6 +10,7 @@ import {
 import { TbCurrencyRupee } from 'react-icons/tb';
 import { HiSparkles } from 'react-icons/hi';
 import { APP_VERSION } from '../config/version';
+import { getHomeRouteForRole } from '../utils/roles';
 import { useAuth } from '../context/AuthContext';
 import { useBranding } from '../context/BrandingContext';
 import api from '../api/axios';
@@ -37,6 +38,62 @@ export default function LandingPage() {
   const schoolName = branding?.identity?.schoolName || 'Arion School';
   const companyName = branding?.attribution?.developerCompany || 'STARTOLOGY EDUCARE SERVICES PRIVATE LIMITED';
 
+  const [menuOpen, setMenuOpen] = useState(false);
+  const header = useRef(null);
+  const menuButton = useRef(null);
+  const demo = useRef(null);
+  const [submittedPhone, setSubmittedPhone] = useState('');
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function dismiss(event) {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+        menuButton.current?.focus();
+      } else if (event.type !== 'keydown' && !header.current?.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener('keydown', dismiss);
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
+    return () => {
+      document.removeEventListener('keydown', dismiss);
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('focusin', dismiss);
+    };
+  }, [menuOpen]);
+
+  useEffect(() => {
+    if (!demoModalOpen) return;
+    const dialog = demo.current;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [demoModalOpen]);
+
+  function openDemo() {
+    setMenuOpen(false);
+    setDemoModalOpen(true);
+  }
+  function closeDemo() {
+    setDemoModalOpen(false);
+    setDemoSubmitted(false);
+    setDemoError('');
+  }
+
+  const links = [
+    ['features', 'Core Modules'], ['preview', 'Interactive Demo'], ['compliance', 'Board Compliance'],
+    ['pricing', 'Pricing'], ['faq', 'FAQ']
+  ].map(([id, label]) => (
+    <a key={id} href={'#' + id} className="flex items-center justify-between min-h-[46px] hover:text-primary-600"
+      onClick={() => setMenuOpen(false)}>{label}<FiChevronRight className="xl:hidden text-slate-400" /></a>
+  ));
+
   const handleDemoSubmit = async (e) => {
     e.preventDefault();
     setDemoSubmitting(true);
@@ -51,6 +108,7 @@ export default function LandingPage() {
         board: demoForm.board
       });
       if (!response.data?.success) throw new Error(response.data?.message || 'Could not submit your demo request.');
+      setSubmittedPhone(demoForm.phone);
       setDemoSubmitted(true);
       setDemoForm({
         schoolName: '',
@@ -67,113 +125,65 @@ export default function LandingPage() {
     }
   };
 
-  const getDashboardLink = () => {
-    if (!user) return '/login';
-    if (user.role === 'super_admin') return '/admin/dashboard';
-    if (user.role === 'school_owner' || user.role === 'franchise_admin' || user.role === 'school_admin' || user.role === 'principal' || user.role === 'vice_principal') return '/school/dashboard';
-    if (user.role === 'teacher' || user.role === 'class_teacher') return '/teacher/dashboard';
-    if (user.role === 'parent') return '/parent/dashboard';
-    if (user.role === 'accountant') return '/accountant/dashboard';
-    return '/student/dashboard';
-  };
+  const getDashboardLink = () => user ? getHomeRouteForRole(user.role) : '/login';
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans selection:bg-primary-500 selection:text-white">
-      {/* 1. SCHOOL ERP ANNOUNCEMENT */}
-      <div className="bg-gradient-to-r from-amber-600 via-primary-700 to-indigo-900 text-white text-xs sm:text-sm font-semibold py-2.5 px-4 shadow-md sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
-          <div className="flex items-center gap-2">
-            <span className="bg-white/20 backdrop-blur-md px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wide animate-pulse">
-              Arion School School ERP
-            </span>
-            <span>
-              One connected platform for everyday school operations
-            </span>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="text-amber-200 text-xs hidden md:inline">
-              Admissions, academics, fees, communication and reporting
-            </span>
-            <button
-              onClick={() => setDemoModalOpen(true)}
-              className="bg-white text-slate-900 hover:bg-amber-100 px-3 py-1 rounded-md text-xs font-bold transition shadow-xs flex items-center gap-1"
-            >
-              <span>Book a Demo</span>
-              <FiArrowRight className="w-3 h-3" />
-            </button>
-          </div>
+    <div className="school-home min-h-screen bg-slate-50 text-slate-900 font-sans selection:bg-primary-500 selection:text-white">
+      <div className="bg-gradient-to-r from-amber-600 via-primary-700 to-indigo-900 text-white">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2 min-h-[42px] text-xs font-semibold">
+          <span className="sm:hidden">School ERP for India</span>
+          <span className="hidden sm:inline">One connected platform for everyday school operations</span>
+          <button type="button" onClick={openDemo}
+            className="flex items-center gap-2 py-2 pl-2 min-h-[42px] font-bold whitespace-nowrap hover:underline">
+            <FiCalendar aria-hidden="true" /> Book a Demo <FiArrowRight aria-hidden="true" />
+          </button>
         </div>
       </div>
 
-      {/* 2. STICKY MAIN NAVBAR */}
-      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-2xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between">
-          {/* Logo & Brand */}
-          <Link to="/" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary-700 via-primary-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-primary-500/20 group-hover:scale-105 transition transform">
-              <FiBookOpen className="w-5 h-5" />
-            </div>
-            <div>
+      <header ref={header} className="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-2xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[62px] lg:min-h-[72px] py-2 flex gap-2 sm:gap-4 items-center justify-between">
+          <Link to="/" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <span className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-gradient-to-tr from-primary-700 via-primary-600 to-indigo-600 grid place-items-center text-white shadow-sm">
+              <FiBookOpen className="w-5 h-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="text-xl font-black tracking-tight text-slate-900">{schoolName}</span>
-                <span className="bg-primary-50 text-primary-700 font-bold text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded border border-primary-200">
-                  ERP
-                </span>
+                <span className="text-lg sm:text-xl font-black tracking-tight text-slate-900 leading-tight break-words min-w-0">{schoolName}</span>
+                <span className="hidden min-[410px]:inline-block bg-primary-50 text-primary-700 font-bold text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded border border-primary-200">ERP</span>
               </div>
-              <p className="text-[11px] text-slate-500 font-medium">By {companyName}</p>
+              <p className="hidden md:block text-[10px] text-slate-500 font-medium">By {companyName}</p>
             </div>
           </Link>
 
-          {/* Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center space-x-8 text-sm font-semibold text-slate-600">
-            <a href="#features" className="hover:text-primary-600 transition">Core Modules</a>
-            <a href="#preview" className="hover:text-primary-600 transition">Interactive Demo</a>
-            <a href="#ai-copilot" className="hover:text-primary-600 transition flex items-center gap-1">
-              <HiSparkles className="w-4 h-4 text-amber-500" /> AI Pedagogy
-            </a>
-            <a href="#compliance" className="hover:text-primary-600 transition">Board Compliance</a>
-            <a href="#faq" className="hover:text-primary-600 transition">FAQ</a>
+          <nav aria-label="Main navigation" className="hidden xl:flex items-center gap-5 text-sm font-semibold text-slate-600">
+            {links}
           </nav>
-
-          {/* Right Action Buttons */}
-          <div className="flex items-center space-x-3">
-            {user ? (
-              <button
-                onClick={() => navigate(getDashboardLink())}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-primary-600 text-white hover:bg-primary-700 shadow-sm transition transform hover:-translate-y-0.5"
-              >
-                <span>Open ERP Dashboard</span>
-                <FiArrowRight className="w-4 h-4" />
-              </button>
-            ) : (
-              <>
-                <Link
-                  to="/login"
-                  className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition"
-                >
-                  Sign In
-                </Link>
-                <button
-                  onClick={() => setDemoModalOpen(true)}
-                  className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white hover:bg-slate-800 shadow-sm transition transform hover:-translate-y-0.5"
-                >
-                  <span>Book School Demo</span>
-                </button>
-                <Link
-                  to="/login"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-primary-600 text-white hover:bg-primary-700 shadow-sm transition"
-                >
-                  <span>Portal Login</span>
-                  <FiChevronRight className="w-4 h-4" />
-                </Link>
-              </>
-            )}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Link to={getDashboardLink()}
+              className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 min-h-[42px] rounded-xl text-sm font-bold bg-primary-600 text-white hover:bg-primary-700 shadow-sm whitespace-nowrap">
+              {user ? 'Dashboard' : <><span className="hidden min-[370px]:inline">Portal</span>Login</>}
+              <FiChevronRight aria-hidden="true" className="hidden sm:block" />
+            </Link>
+            <button ref={menuButton} type="button" className="xl:hidden grid place-items-center w-[42px] h-[42px] rounded-xl text-slate-800 hover:bg-slate-100"
+              aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen}
+              aria-controls="site-menu" onClick={() => setMenuOpen(!menuOpen)}>
+              {menuOpen ? <FiX size={22} /> : <FiMenu size={22} />}
+            </button>
           </div>
         </div>
+        <nav id="site-menu" hidden={!menuOpen} aria-label="Site navigation"
+          className="xl:hidden absolute inset-x-0 top-full bg-white border-y border-slate-200 shadow-lg max-h-[calc(100dvh-108px)] overflow-y-auto overscroll-contain">
+          <div className="mx-auto flex flex-col px-4 py-2 divide-y divide-slate-100 text-base text-slate-800 font-semibold">
+            {links}
+            <button type="button" onClick={openDemo} className="flex items-center justify-between min-h-[46px] text-primary-700">
+              Book a Demo <FiCalendar />
+            </button>
+          </div>
+        </nav>
       </header>
 
       {/* 3. HERO SECTION */}
-      <section className="relative overflow-hidden pt-12 pb-20 lg:pt-20 lg:pb-28 bg-gradient-to-b from-white via-slate-50 to-slate-100 border-b border-slate-200">
+      <section className="relative overflow-hidden pt-8 pb-10 sm:pt-12 sm:pb-16 lg:pt-20 lg:pb-24 bg-gradient-to-b from-white via-slate-50 to-slate-100 border-b border-slate-200">
         {/* Ambient Glow & Grid Backdrop */}
         <div className="absolute inset-0 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:24px_24px] opacity-60 pointer-events-none" />
         <div className="absolute -top-40 right-1/4 w-96 h-96 bg-primary-200/40 rounded-full blur-3xl pointer-events-none" />
@@ -181,36 +191,36 @@ export default function LandingPage() {
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           {/* Aligned Badge */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary-50 border border-primary-200 text-primary-700 text-xs font-bold mb-6 shadow-2xs">
-            <span className="flex h-2 w-2 rounded-full bg-primary-600 animate-pulse" />
-            <span>Dedicated Multi-Campus School Management ERP for Indian Schools</span>
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary-50 border border-primary-200 text-primary-700 text-xs font-bold mb-5 shadow-2xs">
+            <span className="flex shrink-0 h-2 w-2 rounded-full bg-primary-600" />
+            <span>Multi-campus ERP for Indian schools</span>
           </div>
 
           {/* Master Heading */}
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-950 tracking-tight leading-[1.15] max-w-4xl mx-auto">
+          <h1 className="text-[clamp(2.1rem,8.5vw,3.2rem)] sm:text-5xl lg:text-6xl font-black text-slate-950 tracking-tight leading-[1.1] [text-wrap:balance] max-w-4xl mx-auto">
             The Complete Operating System for <span className="bg-gradient-to-r from-primary-600 to-indigo-600 bg-clip-text text-transparent">Visionary Schools.</span>
           </h1>
 
           {/* Subtitle */}
-          <p className="mt-6 text-base sm:text-lg lg:text-xl text-slate-600 max-w-3xl mx-auto font-normal leading-relaxed">
-            Eliminate operational chaos. Unify student admissions, automated Razorpay fee collection, anti-cheat exam seating, AI pedagogy, RFID attendance, and digital Transfer Certificates into one high-performance platform.
+          <p className="mt-4 sm:mt-6 text-base sm:text-lg lg:text-xl text-slate-600 max-w-3xl mx-auto font-normal leading-relaxed">
+            Manage admissions, attendance, fees, exams and certificates across your campuses in one place.
           </p>
 
           {/* Action Buttons */}
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3.5 sm:gap-4">
+          <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row sm:flex-wrap items-center justify-center gap-2.5 sm:gap-4">
             <Link
               to="/login"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl font-bold text-white bg-primary-600 hover:bg-primary-700 shadow-md shadow-primary-500/25 transition transform hover:-translate-y-0.5 text-sm"
             >
-              <span>Launch School ERP Portal</span>
+              <span>Open School Portal</span>
               <FiArrowRight className="w-4 h-4" />
             </Link>
             <button
-              onClick={() => setDemoModalOpen(true)}
+              onClick={openDemo}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl font-bold text-slate-800 bg-white hover:bg-slate-100 border border-slate-300 shadow-2xs transition text-sm"
             >
               <FiCalendar className="w-4 h-4 text-primary-600" />
-              <span>Request Campus Onboarding Demo</span>
+              <span>Request a Campus Demo</span>
             </button>
             <Link
               to="/verify-certificate-public"
@@ -222,7 +232,7 @@ export default function LandingPage() {
           </div>
 
           {/* Trust Badges Bar */}
-          <div className="mt-14 pt-8 border-t border-slate-200/80 grid grid-cols-2 sm:grid-cols-4 gap-6 max-w-4xl mx-auto text-left">
+          <div className="mt-6 sm:mt-12 pt-5 sm:pt-8 border-t border-slate-200/80 grid grid-cols-2 lg:grid-cols-4 gap-x-2 gap-y-5 sm:gap-6 home-benefits max-w-4xl mx-auto text-left">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-100">
                 <FiCheckCircle className="w-5 h-5" />
@@ -267,13 +277,13 @@ export default function LandingPage() {
       </section>
 
       {/* 4. INTERACTIVE PRODUCT PREVIEW SHOWCASE */}
-      <section id="preview" className="py-20 bg-white border-b border-slate-200">
+      <section id="preview" className="py-10 sm:py-16 lg:py-20 bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-12">
             <span className="text-xs font-bold uppercase tracking-wider text-primary-600 bg-primary-50 px-3 py-1 rounded-full border border-primary-200">
               Live Interactive Interface
             </span>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-950 mt-3">
+            <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-950 mt-3">
               Designed for How Schools Truly Operate
             </h2>
             <p className="text-slate-600 mt-3 text-sm sm:text-base">
@@ -282,7 +292,7 @@ export default function LandingPage() {
           </div>
 
           {/* Tab Selector Strip */}
-          <div className="flex items-center justify-start sm:justify-center overflow-x-auto gap-2 pb-4 mb-8 no-scrollbar">
+          <div className="flex flex-wrap items-center justify-center gap-2 mb-5 sm:mb-8">
             {[
               { id: 'fees', label: 'Smart Fee Desk & Razorpay', icon: TbCurrencyRupee },
               { id: 'reportCard', label: 'CBSE CCE Report Cards', icon: FiAward },
@@ -295,32 +305,32 @@ export default function LandingPage() {
               return (
                 <button
                   key={tab.id}
-                  onClick={() => setActivePreviewTab(tab.id)}
-                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
+                  aria-pressed={isActive} onClick={() => setActivePreviewTab(tab.id)}
+                  className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-4 min-h-[42px] rounded-xl text-xs sm:text-sm font-bold transition-all ${
                     isActive
                       ? 'bg-slate-950 text-white shadow-md'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
                   <Icon className={`w-4 h-4 ${isActive ? 'text-primary-400' : 'text-slate-500'}`} />
-                  <span>{tab.label}</span>
+                  <span className="lg:hidden">{{fees: 'Fees', reportCard: 'Report cards', seating: 'Seating', ai: 'Teacher AI', tc: 'Certificates'}[tab.id]}</span><span className="hidden lg:inline">{tab.label}</span>
                 </button>
               );
             })}
           </div>
 
           {/* Interactive Screen Container */}
-          <div className="bg-slate-900 rounded-2xl p-3 sm:p-6 shadow-2xl border border-slate-800 text-slate-100 max-w-5xl mx-auto">
+          <div className="home-preview bg-slate-900 rounded-2xl p-2.5 sm:p-6 shadow-2xl border border-slate-800 text-slate-100 max-w-5xl mx-auto">
             {/* Window Top Bar */}
             <div className="flex items-center justify-between pb-4 border-b border-slate-800 text-xs text-slate-400">
               <div className="flex items-center gap-2">
                 <span className="w-3 h-3 rounded-full bg-rose-500 inline-block" />
                 <span className="w-3 h-3 rounded-full bg-amber-500 inline-block" />
                 <span className="w-3 h-3 rounded-full bg-emerald-500 inline-block" />
-                <span className="ml-2 font-mono text-slate-500 text-[11px]">school-portal.example</span>
+                <span className="hidden md:block ml-2 font-mono text-slate-500 text-[11px]">school-portal.example</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="bg-slate-800 px-2.5 py-1 rounded-md text-[11px] font-mono text-slate-300">
+                <span className="hidden sm:block bg-slate-800 px-2.5 py-1 rounded-md text-[11px] font-mono text-slate-300">
                   Campus: Example School
                 </span>
                 <span className="bg-slate-700 text-slate-300 px-2 py-0.5 rounded text-[10px] font-semibold">
@@ -331,8 +341,8 @@ export default function LandingPage() {
 
             {/* TAB CONTENT: 1. FEES */}
             {activePreviewTab === 'fees' && (
-              <div className="pt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="md:col-span-2 bg-slate-800/80 rounded-xl p-5 border border-slate-700/60">
+              <div className="pt-4 grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div className="lg:col-span-2 bg-slate-800/80 rounded-xl p-5 border border-slate-700/60">
                   <div className="flex items-center justify-between mb-4">
                     <div>
                       <h4 className="text-base font-bold text-white">Student Fee Collection Desk</h4>
@@ -585,13 +595,13 @@ export default function LandingPage() {
       </section>
 
       {/* 5. COMPLETE SCHOOL ERP MODULES MATRIX */}
-      <section id="features" className="py-20 bg-slate-50 border-b border-slate-200">
+      <section id="features" className="py-10 sm:py-16 lg:py-20 bg-slate-50 border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16">
             <span className="text-xs font-bold uppercase tracking-wider text-primary-600 bg-primary-50 px-3 py-1 rounded-full border border-primary-200">
               Enterprise School Modules
             </span>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-950 mt-3">
+            <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-950 mt-3">
               Everything Your School Needs in One Single License
             </h2>
             <p className="text-slate-600 mt-3 text-sm sm:text-base">
@@ -676,7 +686,7 @@ export default function LandingPage() {
             ].map((module, i) => {
               const Icon = module.icon;
               return (
-                <div key={i} className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-2xs hover:shadow-md transition-all group flex flex-col justify-between">
+                <div key={i} className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-2xs hover:shadow-md transition-all group flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between mb-4">
                       <div className="w-12 h-12 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center group-hover:bg-primary-600 group-hover:text-white transition">
@@ -705,14 +715,14 @@ export default function LandingPage() {
       </section>
 
       {/* 6. BUILT FOR INDIAN BOARDS & COMPLIANCE */}
-      <section id="compliance" className="py-20 bg-white border-b border-slate-200">
+      <section id="compliance" className="py-10 sm:py-16 lg:py-20 bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div>
               <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
                 Statutory & Board Compliance
               </span>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-950 mt-4 leading-tight">
+              <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-950 mt-4 leading-tight">
                 Fully Aligned with CBSE, ICSE and NEP 2020 Guidelines
               </h2>
               <p className="mt-4 text-slate-600 text-sm sm:text-base leading-relaxed">
@@ -750,7 +760,7 @@ export default function LandingPage() {
 
               <div className="mt-8 flex items-center gap-4">
                 <button
-                  onClick={() => setDemoModalOpen(true)}
+                  onClick={openDemo}
                   className="px-5 py-3 rounded-xl font-bold text-white bg-slate-900 hover:bg-slate-800 text-xs sm:text-sm shadow-sm transition"
                 >
                   Schedule Compliance Walkthrough
@@ -759,7 +769,7 @@ export default function LandingPage() {
             </div>
 
             {/* Compliance Stats Box */}
-            <div className="bg-gradient-to-tr from-slate-900 via-primary-950 to-slate-900 text-white p-8 rounded-3xl border border-slate-800 shadow-xl relative overflow-hidden">
+            <div className="bg-gradient-to-tr from-slate-900 via-primary-950 to-slate-900 text-white p-5 sm:p-8 rounded-3xl border border-slate-800 shadow-xl relative overflow-hidden">
               <div className="absolute top-0 right-0 w-64 h-64 bg-primary-500/10 rounded-full blur-2xl pointer-events-none" />
               
               <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
@@ -791,13 +801,13 @@ export default function LandingPage() {
       </section>
 
       {/* 7. SCHOOL ERP PLANS & ONBOARDING */}
-      <section id="pricing" className="py-20 bg-white border-b border-slate-200">
+      <section id="pricing" className="py-10 sm:py-16 lg:py-20 bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-14">
             <span className="px-3.5 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-extrabold uppercase tracking-wider border border-amber-300">
               School ERP
             </span>
-            <h2 className="text-3xl sm:text-5xl font-black text-slate-950 mt-3">
+            <h2 className="text-2xl sm:text-5xl font-black text-slate-950 mt-3">
               One platform for <span className="text-primary-600">your school’s daily operations</span>
             </h2>
             <p className="text-slate-600 text-sm sm:text-base mt-3">
@@ -807,7 +817,7 @@ export default function LandingPage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 max-w-6xl mx-auto items-stretch">
             {/* Starter Plan */}
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-7 flex flex-col justify-between shadow-2xs">
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-7 flex flex-col justify-between shadow-2xs">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">Starter Campus</h3>
                 <p className="text-xs text-slate-500 mt-1">For primary schools and pre-schools.</p>
@@ -835,7 +845,7 @@ export default function LandingPage() {
                 </ul>
               </div>
               <button
-                onClick={() => setDemoModalOpen(true)}
+                onClick={openDemo}
                 className="mt-8 w-full py-2.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold transition"
               >
                 Request a demo
@@ -843,8 +853,8 @@ export default function LandingPage() {
             </div>
 
             {/* COMPLETE SCHOOL ERP */}
-            <div className="relative bg-gradient-to-b from-indigo-900 via-primary-900 to-indigo-950 text-white border-2 border-amber-400 rounded-2xl p-7 flex flex-col justify-between shadow-xl lg:-translate-y-2">
-              <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 text-indigo-950 text-[11px] font-black uppercase tracking-wider shadow">
+            <div className="relative bg-gradient-to-b from-indigo-900 via-primary-900 to-indigo-950 text-white border-2 border-amber-400 rounded-2xl p-5 sm:p-7 flex flex-col justify-between shadow-xl lg:-translate-y-2">
+              <div className="whitespace-nowrap absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 text-indigo-950 text-[11px] font-black uppercase tracking-wider shadow">
                 SES EDUCARE
               </div>
               <div>
@@ -886,7 +896,7 @@ export default function LandingPage() {
                 </ul>
               </div>
               <button
-                onClick={() => setDemoModalOpen(true)}
+                onClick={openDemo}
                 className="mt-8 w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 text-indigo-950 font-black text-sm transition shadow-lg shadow-amber-400/20 hover:scale-[1.02]"
               >
                 Request a school demo
@@ -894,7 +904,7 @@ export default function LandingPage() {
             </div>
 
             {/* Enterprise / Trust Plan */}
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-7 flex flex-col justify-between shadow-2xs">
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-7 flex flex-col justify-between shadow-2xs">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">Multi-Campus Trust</h3>
                 <p className="text-xs text-slate-500 mt-1">For educational groups managing 3+ branches.</p>
@@ -922,7 +932,7 @@ export default function LandingPage() {
                 </ul>
               </div>
               <button
-                onClick={() => setDemoModalOpen(true)}
+                onClick={openDemo}
                 className="mt-8 w-full py-2.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold transition"
               >
                 Contact Enterprise
@@ -933,7 +943,7 @@ export default function LandingPage() {
       </section>
 
       {/* 8. FREQUENTLY ASKED QUESTIONS */}
-      <section id="faq" className="py-20 bg-slate-50 border-b border-slate-200">
+      <section id="faq" className="py-10 sm:py-16 lg:py-20 bg-slate-50 border-b border-slate-200">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <span className="text-xs font-bold uppercase tracking-wider text-primary-600 bg-primary-50 px-3 py-1 rounded-full border border-primary-200">
@@ -992,7 +1002,7 @@ export default function LandingPage() {
       {/* 8. CALL TO ACTION BANNER */}
       <section className="py-16 bg-gradient-to-r from-primary-900 via-slate-900 to-primary-950 text-white text-center relative overflow-hidden">
         <div className="max-w-4xl mx-auto px-4 relative z-10">
-          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
+          <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
             Ready to Transform Your School Operations?
           </h2>
           <p className="mt-4 text-slate-300 text-sm sm:text-base max-w-2xl mx-auto">
@@ -1007,7 +1017,7 @@ export default function LandingPage() {
               Sign In to ERP Portal
             </Link>
             <button
-              onClick={() => setDemoModalOpen(true)}
+              onClick={openDemo}
               className="w-full sm:w-auto px-6 py-3.5 rounded-xl font-bold text-slate-900 bg-white hover:bg-slate-100 shadow-sm transition text-sm"
             >
               Book Personal Demo
@@ -1025,7 +1035,7 @@ export default function LandingPage() {
       {/* 9. ENTERPRISE FOOTER */}
       <footer className="bg-slate-950 text-slate-400 text-xs py-12 border-t border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 pb-10 border-b border-slate-800/80">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-slate-800/80">
             {/* Col 1: Brand Info */}
             <div className="md:col-span-1 space-y-3">
               <div className="flex items-center gap-2">
@@ -1099,11 +1109,11 @@ export default function LandingPage() {
 
       {/* 10. BOOK DEMO MODAL */}
       {demoModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 relative animate-in fade-in zoom-in-95 duration-150">
+        <dialog ref={demo} aria-label="Book a school demo" onCancel={closeDemo} className="home-demo m-auto w-[calc(100%-1.5rem)] max-w-lg rounded-2xl p-0 shadow-2xl backdrop:bg-slate-950/70">
+          <div className="bg-white relative w-full p-4 sm:p-6 text-slate-900">
             <button
-              onClick={() => { setDemoModalOpen(false); setDemoSubmitted(false); setDemoError(''); }}
-              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition"
+              type="button" aria-label="Close demo form" onClick={closeDemo}
+              className="absolute top-2 right-2 text-slate-500 hover:text-slate-600 p-3 rounded-lg hover:bg-slate-100 transition"
             >
               <FiX className="w-5 h-5" />
             </button>
@@ -1115,12 +1125,12 @@ export default function LandingPage() {
                 </div>
                 <h3 className="text-xl font-bold text-slate-900">Demo Request Submitted!</h3>
                 <p className="text-sm text-slate-600 mt-2">
-                  Thank you! Our school ERP onboarding specialist from {companyName} will contact you shortly on <strong>{demoForm.phone}</strong>.
+                  Thank you! Our school ERP onboarding specialist from {companyName} will contact you shortly on <strong>{submittedPhone}</strong>.
                 </p>
               </div>
             ) : (
               <>
-                <div className="mb-5">
+                <div className="mb-5 pr-8">
                   <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-50 text-primary-700 text-xs font-bold mb-2">
                     <HiSparkles className="w-3.5 h-3.5 text-primary-600" /> Free Campus Onboarding Demo
                   </div>
@@ -1143,7 +1153,7 @@ export default function LandingPage() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block font-semibold text-slate-700 mb-1">Contact Person *</label>
                       <input
@@ -1168,7 +1178,7 @@ export default function LandingPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block font-semibold text-slate-700 mb-1">Official Email *</label>
                       <input
@@ -1223,7 +1233,7 @@ export default function LandingPage() {
               </>
             )}
           </div>
-        </div>
+        </dialog>
       )}
     </div>
   );

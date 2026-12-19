@@ -1,4 +1,5 @@
 import React from 'react';
+import TabStrip from './ui/TabStrip';
 import { useBranding } from '../context/BrandingContext';
 
 /**
@@ -32,15 +33,15 @@ export default function SubNavTabs({
             : 'bg-white border-slate-200/90 shadow-sm'
       } ${className}`}
     >
-      <div className="flex items-center justify-between gap-2 min-h-[40px]">
-        <div className="flex items-center min-w-0 flex-1 overflow-x-auto no-scrollbar gap-0.5 -mb-px">
+      <div className="flex flex-wrap items-center justify-between gap-2 min-h-[40px]">
+        <TabStrip activeKey={activeTab} label="tabs" className="md:flex-1">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
-                type="button"
+                type="button" aria-pressed={active}
                 onClick={() => onChange(tab.id)}
                 style={
                   active
@@ -85,10 +86,10 @@ export default function SubNavTabs({
               </button>
             );
           })}
-        </div>
+        </TabStrip>
 
         {rightContent && (
-          <div className="flex items-center gap-2 py-1 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 py-1 min-w-0">
             {rightContent}
           </div>
         )}

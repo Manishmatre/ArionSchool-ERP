@@ -1,5 +1,13 @@
 # ArionSchool ERP Development Tracker
 
+## 20 December 2026 • Small-screen web layout v2.0.179
+
+- Simplified the home header and hero, kept the school identity and portal login together, and made the mobile menu, product previews, login and demo form accessible on narrow screens. A 320-pixel Chrome submission saved one demo lead and showed the submitted number.
+- Updated sidebar, search, scrollable tab controls, phone notifications, filters, pagination and modal sizing. Moved the phone AI launcher to the sidebar. Student, applicant, exam, marks, leave and discipline rows now show labels on phones. Wide reports scroll locally. Fixed an undefined variable in school course listing without changing the API contract or database schema.
+- Audited 70 school route entries at 320, 390, 768 and 1024 CSS pixels, including redirects. Five narrow layouts needed more work across calendar, discipline and leave views. The ten-route recheck passed with Hostel enabled, and the disabled school retained its 403. The initial school workflow caught the success toast blocking enrollment. After correction the 320-pixel touch check and the maintained 360-pixel and desktop school journeys passed against the isolated API and MongoDB.
+- School and console production builds passed. The clean regression run passed 150/150 with zero skips or cancellations. The recovery drill restored 131 collections and 1,606 documents. Login, school, class, student and fee balance checks passed against the restored API.
+- Next, check real-device keyboards, safe areas, Safari and increased system font sizes. External provider acceptance stays pending.
+
 ## 19 December 2026 • Published results and historical report cards v2.0.178
 
 The school workflow now connects intake, enrollment, transfers and promotion to marks entry, approval, published results and printable report cards. The browser check reopens the source report after rollover and verifies the original placement. API checks cover teacher assignments, year, subject, tenant and family access, invalid marks, incomplete sheets, concurrent writes, locked results, exit access and fees. The school and console production builds passed. The clean regression run passed 149/149 with no skips or cancellations. The isolated backup restored 131 collections and 1570 documents. The restored API verified login, school, class, student and fee balance. [School workflow guide](SCHOOL_PROGRESSION.md) · [Test strategy](TESTING_STRATEGY.md). Next, verify teacher allocation, timetable conflicts and daily attendance as one workflow. External acceptance and commercial release remain on hold.

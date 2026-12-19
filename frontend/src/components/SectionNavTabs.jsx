@@ -1,4 +1,5 @@
 import React from 'react';
+import TabStrip from './ui/TabStrip';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { FiArrowLeft } from 'react-icons/fi';
 import { useAuth } from '../context/AuthContext';
@@ -336,7 +337,7 @@ export default function SectionNavTabs({ extraActions = null, portalRef = null }
 
   const isDashboard = pathname.endsWith('/dashboard');
   const isSectionRoot = currentSection?.tabs?.some((t) => pathname === t.path.split('?')[0]);
-  const isSubPage = !isDashboard && !isSectionRoot;
+  const isSubPage = !isDashboard && !isSectionRoot && !pathname.endsWith('/students/add');
 
   const isTabActive = (tab) => {
     if (tab.matchCheck) return tab.matchCheck(pathname);
@@ -354,15 +355,15 @@ export default function SectionNavTabs({ extraActions = null, portalRef = null }
             : 'bg-white border-slate-200/90'
       }`}
     >
-      <div className="flex flex-wrap sm:flex-nowrap items-center justify-between min-h-[44px] gap-2 sm:gap-3 py-0.5 sm:py-0">
+      <div className="erp-section-bar flex flex-wrap items-center justify-between min-h-[44px] gap-x-3">
         {/* Left Side: Consistent Horizontal Top Section Tabs */}
-        <div className="flex items-center min-w-0 flex-1 overflow-x-auto no-scrollbar gap-0.5 -mb-px">
+        <TabStrip activeKey={pathname + search} label="sections" className="xl:flex-1">
           {currentSection?.tabs?.filter(tab => role !== 'admission_officer' || ['/school/admissions', '/school/students'].includes(tab.path)).map((tab, idx) => {
             const active = isTabActive(tab);
             return (
               <Link
                 key={idx}
-                to={tab.path}
+                to={tab.path} aria-current={active ? "page" : undefined}
                 style={active ? (
                   isDarkCanvas ? {
                     color: 'rgb(var(--brand-300))',
@@ -386,10 +387,10 @@ export default function SectionNavTabs({ extraActions = null, portalRef = null }
               </Link>
             );
           })}
-        </div>
+        </TabStrip>
 
         {/* Right Side: Back Button & Contextual Page Actions */}
-        <div className="flex items-center gap-2 py-1 shrink-0 ml-auto">
+        <div className="erp-actions flex flex-wrap max-w-full items-center gap-2 py-1 xl:ml-auto">
           {isSubPage && (
             <button
               type="button"
@@ -412,7 +413,7 @@ export default function SectionNavTabs({ extraActions = null, portalRef = null }
           <div
             ref={portalRef}
             id="header-extra-actions-portal"
-            className="flex items-center gap-2 empty:hidden [&_button]:text-xs [&_button]:py-1.5 [&_button]:px-3 [&_button]:whitespace-nowrap [&_a]:text-xs [&_a]:py-1.5 [&_a]:px-3 [&_a]:whitespace-nowrap"
+            className="flex min-w-0 flex-wrap items-center gap-2 empty:hidden [&_button]:text-xs [&_button]:py-1.5 [&_button]:px-3 [&_button]:whitespace-nowrap [&_a]:text-xs [&_a]:py-1.5 [&_a]:px-3 [&_a]:whitespace-nowrap"
           />
         </div>
       </div>

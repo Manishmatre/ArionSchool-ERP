@@ -1,6 +1,6 @@
 {
   "name": "edutest-pro-frontend",
-  "version": "2.0.178",
+  "version": "2.0.179",
   "type": "module",
   "private": true,
   "dependencies": {

@@ -75,7 +75,7 @@ const Login = () => {
               shape: 'rectangular',
               text: 'signin_with',
               logo_alignment: 'left',
-              width: 320,
+              width: Math.min(320, document.getElementById('googleSignInBtn')?.clientWidth || 320),
             });
           }
         } catch (err) {
@@ -133,14 +133,14 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-primary-950 to-slate-900 flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="min-h-screen supports-[height:100dvh]:min-h-[100dvh] bg-gradient-to-br from-slate-900 via-primary-950 to-slate-900 flex items-center justify-center p-3 sm:p-4 relative overflow-hidden">
       {/* Decorative blobs */}
       <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary-600/20 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-0 right-1/4 w-80 h-80 bg-primary-400/10 rounded-full blur-3xl pointer-events-none" />
 
-      <div className="relative max-w-md w-full">
-        <div className="bg-white/95 backdrop-blur rounded-2xl shadow-pop border border-white/20 p-8">
-          <div className="text-center mb-8">
+      <div className="relative min-w-0 max-w-md w-full break-words">
+        <div className="bg-white/95 backdrop-blur rounded-2xl shadow-pop border border-white/20 p-5 sm:p-8">
+          <div className="text-center mb-5 sm:mb-8">
             <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-700 shadow-lg shadow-primary-500/30 mb-4 p-2">
               {logoUrl ? (
                 <img src={logoUrl} alt={schoolName} className="max-h-full max-w-full object-contain" />
@@ -239,7 +239,7 @@ const Login = () => {
         <p className="text-center text-xs text-slate-500 mt-6">
           © {new Date().getFullYear()} {schoolName}
           {showPlatformAttribution ? (
-            <span> • Powered by <span className="font-semibold text-slate-700">Arion School</span> (STARTOLOGY EDUCARE SERVICES PRIVATE LIMITED)</span>
+            <span> • Powered by <span className="font-semibold text-slate-200">Arion School</span> (STARTOLOGY EDUCARE SERVICES PRIVATE LIMITED)</span>
           ) : (
             <span>. All rights reserved.</span>
           )}

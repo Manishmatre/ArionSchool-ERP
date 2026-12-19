@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import usePlatformSettings from '../hooks/usePlatformSettings';
 import Navbar from './Navbar';
 import Sidebar from './Sidebar';
@@ -10,7 +11,9 @@ import HeaderPortalContext from '../context/HeaderPortalContext';
 const Layout = ({ children, title, breadcrumbs, actions }) => {
   const { user } = useAuth();
   const settings = usePlatformSettings();
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [headerPortalEl, setHeaderPortalEl] = useState(null);
+  const { pathname } = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => {
     if (typeof window === 'undefined') return true;
     return window.innerWidth >= 1024;
@@ -41,17 +44,31 @@ const Layout = ({ children, title, breadcrumbs, actions }) => {
     };
   }, []);
 
-  const toggleSidebar = () => {
-    setIsSidebarOpen(!isSidebarOpen);
-  };
+  useEffect(() => {
+    if (window.matchMedia('(max-width: 1023px)').matches) setIsSidebarOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!isSidebarOpen || window.matchMedia('(min-width: 1024px)').matches) return;
+    const closeOnEscape = event => {
+      if (event.key === 'Escape') setIsSidebarOpen(false);
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [isSidebarOpen]);
+
+  const toggleSidebar = () => setIsSidebarOpen(open => !open);
 
   return (
     <div
       style={{ backgroundColor: 'var(--brand-bg, #f8fafc)' }}
-      className="h-screen flex overflow-hidden font-sans transition-colors duration-200"
+      className="erp-shell h-screen flex overflow-hidden font-sans transition-colors duration-200"
     >
       {/* 1. Left Theme-Responsive Sidebar */}
-      <Sidebar 
+      {isSidebarOpen && <button type="button" aria-label="Dismiss sidebar" tabIndex={-1}
+        onClick={() => setIsSidebarOpen(false)} className="fixed inset-0 z-50 bg-slate-950/50 lg:hidden" />}
+      <Sidebar
+        openAssistant={() => { setIsSidebarOpen(false); setAssistantOpen(true); }}
         role={user?.role} 
         user={user}
         isOpen={isSidebarOpen} 
@@ -80,9 +97,9 @@ const Layout = ({ children, title, breadcrumbs, actions }) => {
         <HeaderPortalContext.Provider value={headerPortalEl}>
           <main
             style={{ backgroundColor: 'var(--brand-bg, #f8fafc)' }}
-            className="flex-1 overflow-y-auto compact-ui transition-colors duration-200"
+            className="flex-1 min-h-0 min-w-0 overflow-y-auto compact-ui transition-colors duration-200"
           >
-            <div className="p-3 sm:p-4 lg:p-6 max-w-[1600px] mx-auto w-full">
+            <div className="erp-content p-3 sm:p-4 lg:p-6 max-w-[1600px] mx-auto w-full">
               {children}
             </div>
           </main>
@@ -90,7 +107,7 @@ const Layout = ({ children, title, breadcrumbs, actions }) => {
       </div>
 
       {/* Global SES AI Assistant Floating Drawer */}
-      <AiAssistantDrawer />
+      <AiAssistantDrawer isOpen={assistantOpen} setIsOpen={setAssistantOpen} />
     </div>
   );
 };

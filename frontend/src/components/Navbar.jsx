@@ -29,6 +29,7 @@ const Navbar = ({
   const [downloadPlatform, setDownloadPlatform] = useState('android');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
+  const [mobileSearch, setMobileSearch] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
 
@@ -441,6 +442,7 @@ const Navbar = ({
   const handleResultClick = (result) => {
     setIsSearchOpen(false);
     setSearchQuery('');
+    setMobileSearch(false);
     
     if (result.type === 'course') {
       navigate(`/${user?.role === 'student' ? 'student' : ['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role) ? 'franchise_admin' : 'admin'}/courses/${result._id}`);
@@ -463,8 +465,9 @@ const Navbar = ({
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setIsProfileOpen(false);
       }
-      if (searchRef.current && !searchRef.current.contains(event.target)) {
+      if (searchRef.current && !searchRef.current.contains(event.target) && !event.target.closest('[aria-controls="portal-search"]')) {
         setIsSearchOpen(false);
+        setMobileSearch(false);
       }
     };
 
@@ -472,11 +475,21 @@ const Navbar = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  useEffect(() => {
+    if (mobileSearch) searchInputRef.current?.focus();
+  }, [mobileSearch]);
+
   // Keyboard shortcut Ctrl+K to open search
   useEffect(() => {
     const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setMobileSearch(false);
+        setIsSearchOpen(false);
+        setIsProfileOpen(false);
+      }
       if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
         e.preventDefault();
+        if (window.innerWidth < 1024) setMobileSearch(true);
         searchInputRef.current?.focus();
       }
     };
@@ -500,13 +513,14 @@ const Navbar = ({
         backgroundColor: 'var(--brand-header, #131b2e)',
         borderColor: 'var(--brand-header-border, #1e2742)'
       }}
-      className="border-b z-40 h-14 flex-shrink-0 select-none shadow-xs transition-colors duration-200"
+      className="erp-navbar relative border-b z-40 h-14 flex-shrink-0 select-none shadow-xs transition-colors duration-200"
     >
       <div className="max-w-full mx-auto px-3 sm:px-4 lg:px-6 h-full flex lg:grid items-center gap-2 lg:gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(180px,28vw)_auto] xl:grid-cols-[minmax(0,1fr)_minmax(300px,38vw)_auto]">
         {/* Left: Mobile Toggle, Clickable Home Icon, Navigable Breadcrumbs & Page Title */}
-        <div className="flex items-center gap-2 lg:gap-3 min-w-0">
+        <div className="flex flex-1 items-center gap-1 sm:gap-2 lg:gap-3 min-w-0">
           <button
             type="button"
+            aria-label="Open sidebar" aria-expanded={isSidebarOpen} aria-controls="erp-sidebar"
             onClick={toggleSidebar}
             className={`lg:hidden p-2 rounded-lg transition shrink-0 ${isLightHeader ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' : 'text-white/80 hover:text-white hover:bg-white/10'}`}
           >
@@ -515,7 +529,7 @@ const Navbar = ({
 
           <div className="flex flex-col justify-center min-w-0">
             {/* Navigable Breadcrumb Bar with Home Icon */}
-            <div className={`flex items-center gap-1.5 text-xs font-medium leading-none ${isLightHeader ? 'text-slate-500' : 'text-white/75'}`}>
+            <div className={`hidden sm:flex items-center gap-1.5 text-xs font-medium leading-none ${isLightHeader ? 'text-slate-500' : 'text-white/75'}`}>
               <Link
                 to={getDashboardLink()}
                 className={`transition flex items-center p-0.5 rounded ${isLightHeader ? 'text-slate-500 hover:text-primary-600 hover:bg-slate-100' : 'text-white/70 hover:text-white hover:bg-white/10'}`}
@@ -544,20 +558,20 @@ const Navbar = ({
             </div>
 
             {/* Page Title */}
-            <h1 className={`text-sm font-bold tracking-tight leading-tight mt-1 truncate ${isLightHeader ? 'text-slate-900' : 'text-white'}`}>
+            <h1 className={`text-base sm:text-sm font-bold tracking-tight leading-tight sm:mt-1 line-clamp-2 lg:block lg:truncate ${isLightHeader ? 'text-slate-900' : 'text-white'}`}>
               {headerMeta.title}
             </h1>
           </div>
         </div>
 
         {/* Center: White Search Pill */}
-        <div className="hidden lg:flex w-full min-w-0 items-center" ref={searchRef}>
+        <div id="portal-search" className={mobileSearch ? 'max-lg:absolute max-lg:top-full max-lg:left-0 max-lg:p-3 max-lg:shadow-md max-lg:bg-white w-full min-w-0' : 'hidden lg:flex w-full min-w-0 items-center'} ref={searchRef}>
           <form onSubmit={handleSearchSubmit} className="w-full relative">
             <div className="relative">
               <input
-                ref={searchInputRef}
+                ref={searchInputRef} aria-label="Search portal"
                 type="text"
-                placeholder="Search students, classes, subjects, staff..."
+                placeholder={mobileSearch ? 'Search the school' : 'Search students, classes, subjects, staff...'}
                 value={searchQuery}
                 onChange={handleSearchInputChange}
                 onFocus={() => searchQuery.trim().length >= 2 && setIsSearchOpen(true)}
@@ -677,7 +691,12 @@ const Navbar = ({
         </div>
 
         {/* Right Side: Notifications & Profile */}
-        <div className="flex items-center justify-end gap-2 lg:gap-3 shrink-0 min-w-max lg:justify-self-end" ref={dropdownRef}>
+        <div className="flex items-center justify-end gap-0 sm:gap-2 lg:gap-3 shrink-0 min-w-max lg:justify-self-end" ref={dropdownRef}>
+          <button type="button" className={'lg:hidden grid place-items-center rounded-lg ' + (isLightHeader ? 'text-slate-600' : 'text-white')}
+            aria-expanded={mobileSearch} aria-controls="portal-search" aria-label={mobileSearch ? 'Close search' : 'Open search'}
+            onClick={() => { setMobileSearch(!mobileSearch); setIsProfileOpen(false); }}>
+            {mobileSearch ? <FiX size={18} /> : <FiSearch size={18} />}
+          </button>
           {/* Notifications Bell */}
           <button
             type="button"
@@ -700,6 +719,7 @@ const Navbar = ({
           <div className="relative">
             <button
               type="button"
+              aria-label="Account menu" aria-expanded={isProfileOpen}
               onClick={() => setIsProfileOpen(!isProfileOpen)}
               className={`flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-xl transition ${isLightHeader ? 'hover:bg-slate-100' : 'hover:bg-white/10'}`}
             >
@@ -723,12 +743,12 @@ const Navbar = ({
                 </p>
               </div>
 
-              <FiChevronDown className={`w-3.5 h-3.5 transition-transform ${isLightHeader ? 'text-slate-500' : 'text-white/70'} ${isProfileOpen ? 'rotate-180' : ''}`} />
+              <FiChevronDown className={`hidden sm:block w-3.5 h-3.5 transition-transform ${isLightHeader ? 'text-slate-500' : 'text-white/70'} ${isProfileOpen ? 'rotate-180' : ''}`} />
             </button>
 
             {/* Profile Dropdown Menu */}
             {isProfileOpen && (
-              <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 text-xs z-50 animate-fade-in">
+              <div className="absolute right-0 mt-2 w-56 max-h-[calc(100dvh-72px)] overflow-y-auto bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 text-xs z-50 animate-fade-in">
                 <div className="px-3.5 py-2 border-b border-slate-100">
                   <p className="font-bold text-slate-900">{user?.name}</p>
                   <p className="text-[11px] text-slate-500 truncate">{user?.email}</p>

@@ -79,11 +79,22 @@
   color: #cbd5e1;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 639px) {
   .Toastify__toast-container.ses-toast-container {
-    top: 12px;
+    top: auto;
+    bottom: calc(4px + env(safe-area-inset-bottom));
+    pointer-events: none;
     right: 12px;
     left: 12px;
     width: auto;
+  }
+
+  /* A success message can appear directly over the next form action. */
+  .ses-toast-container .Toastify__toast.ses-toast { pointer-events: none; }
+  .ses-toast-container :is(button, a) { pointer-events: auto; }
+
+  .ses-toast-container .Toastify__toast-body.ses-toast__body {
+    font-size: 14px;
+    overflow-wrap: anywhere;
   }
 }

@@ -1,5 +1,9 @@
 # ARIONSCHOOL ERP — Master Development Tracker
 
+## 20 December 2026 • Small-screen web layout v2.0.179
+
+The public homepage now uses one login action, a compact mobile menu and a scrollable booking dialog. School navigation, forms, key student and assessment tables, filters and alerts adapt to phones. The school and console production builds, 150/150 regression tests and isolated restore drill passed. The admission-to-promotion Chrome journey now runs on desktop and phone, including checks for overflow and mobile navigation. [Test notes](TESTING_STRATEGY.md). Real-device checks and external acceptance are pending.
+
 ## 19 December 2026 • Published results and historical report cards v2.0.178
 
 The school workflow now connects intake, enrollment, transfers and promotion to marks entry, approval, published results and printable report cards. The browser check reopens the source report after rollover and verifies the original placement. API checks cover teacher assignments, year, subject, tenant and family access, invalid marks, incomplete sheets, concurrent writes, locked results, exit access and fees. The school and console production builds passed. The clean regression run passed 149/149 with no skips or cancellations. The isolated backup restored 131 collections and 1570 documents. The restored API verified login, school, class, student and fee balance. [School workflow guide](SCHOOL_PROGRESSION.md) · [Test strategy](TESTING_STRATEGY.md). Next, verify teacher allocation, timetable conflicts and daily attendance as one workflow. External acceptance and commercial release remain on hold.
