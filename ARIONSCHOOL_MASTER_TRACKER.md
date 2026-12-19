@@ -1,5 +1,9 @@
 # ARIONSCHOOL ERP — Master Development Tracker
 
+## 19 December 2026 • Student enrollment v2.0.153
+
+86/86 tests passed locally. Chrome verified both direct admission and application conversion, persistence and access to the new profile. The API and database tests verified concurrent final-seat placement, rollback, guardian and student fee access and denial of unauthorized requests. See [test evidence](TESTING_STRATEGY.md#school-enrollment-20153) and [open P0 work](KNOWN_ISSUES.md). Next verify an encrypted database restore and then apply the enrollment guarantees to other placement and financial workflows.
+
 ## 19 December 2026 • Classes and sections v2.0.152
 
 85/85 local tests passed. Browser coverage includes year switching, class and section CRUD, reload, search, filtering and pagination. The API rejects full and foreign placements in the tested student routes. Enrollment concurrency and admission conversion remain open. Start with [known issues](KNOWN_ISSUES.md) and [the latest test record](TESTING_STRATEGY.md#classes-and-sections-20152), then the enrollment transaction. Do not repeat the baseline audit.
@@ -18,7 +22,7 @@ See [the verification log](TESTING_STRATEGY.md#foundation-20149) and [release re
 
 **Company:** ArionexTech  
 **Product:** ArionSchool ERP / School Operating System / Multi-Tenant SaaS  
-**Last Updated:** 19 December 2026 | Version: v2.0.152
+**Last Updated:** 19 December 2026 | Version: v2.0.153
 **Integrity Rule:** No feature marked `VERIFIED` or `PRODUCTION_READY` without automated test + real UI/API/DB execution evidence.
 
 ---

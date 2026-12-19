@@ -24,3 +24,7 @@ The owner calendar workflow is covered. Next make class and section lifecycles c
 ## v2.0.152 checkpoint
 
 Class and section maintenance now has browser and API evidence. Next prioritize the student creation and admission conversion transactions, concurrent final-seat allocations and enrollment history. The remaining P0 and P1 gates are unchanged.
+
+## v2.0.153 checkpoint
+
+Two new-student paths now have browser, transaction and contention evidence. Next run an isolated encrypted backup and restore drill. Apply the same placement and history constraints to student edits, imports, transfers, enquiry conversion and promotion. Reconcile existing fees before enabling payment workflows.

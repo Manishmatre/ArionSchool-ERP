@@ -518,7 +518,7 @@ const paymentToTransactionView = (payment) => ({
   isLegacyPayment: true
 });
 
-const createObligationsFromSchoolClass = async (studentId, schoolClassId, academicSessionId, franchiseId, createdBy) => {
+const createObligationsFromSchoolClass = async (studentId, schoolClassId, academicSessionId, franchiseId, createdBy, tx = null) => {
   const mongoose = require('mongoose');
   if (mongoose.connection.readyState !== 1) {
     // When disconnected or in mock testing without database connection, return empty safely
@@ -529,13 +529,10 @@ const createObligationsFromSchoolClass = async (studentId, schoolClassId, academ
   const FeeObligation = require('../models/FeeObligation');
 
   const policy = await FeePolicy.findOne({
-    franchise: franchiseId,
-    schoolClass: schoolClassId,
-    academicSession: academicSessionId
-  }) || await FeePolicy.findOne({
-    franchise: franchiseId,
-    schoolClass: schoolClassId
-  });
+    scope: 'school_class', franchise: franchiseId, schoolClass: schoolClassId, academicSession: academicSessionId, isActive: true
+  }).session(tx) || await FeePolicy.findOne({
+    scope: 'school_class', franchise: franchiseId, schoolClass: schoolClassId, academicSession: null, isActive: true
+  }).session(tx);
 
   if (!policy || !policy.components) return [];
 
@@ -558,14 +555,14 @@ const createObligationsFromSchoolClass = async (studentId, schoolClassId, academ
       academicSession: academicSessionId,
       component: item.component,
       status: { $nin: ['cancelled', 'waived'] }
-    });
+    }).session(tx);
 
     if (existing) {
       created.push(existing);
       continue;
     }
 
-    const obligation = await FeeObligation.create({
+    const obligation = await new FeeObligation({
       student: studentId,
       franchise: franchiseId,
       schoolClass: schoolClassId,
@@ -576,9 +573,9 @@ const createObligationsFromSchoolClass = async (studentId, schoolClassId, academ
       amountPaid: 0,
       amountPending: item.amount,
       status: 'open',
-      source: 'class_enrollment',
+      source: 'enrollment',
       description: `${item.component.toUpperCase()} fee for class enrollment`
-    });
+    }).save({ session: tx });
     created.push(obligation);
   }
 

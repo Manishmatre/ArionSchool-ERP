@@ -9,7 +9,7 @@ const User = require('../models/User');
 
 const enabled = process.env.ARION_ISOLATED_TEST === '1' && process.env.ARION_BROWSER_TEST === '1';
 
-test('production web app persists the owner session and requires sign-in after changing password',
+test('production school app verifies session recovery, academics, enrollment and password rotation',
   { skip: !enabled, timeout: 90000 }, async (t) => {
     const db = new URL(process.env.MONGODB_URI);
     assert.equal(db.hostname, '127.0.0.1');
@@ -171,6 +171,51 @@ test('production web app persists the owner session and requires sign-in after c
     await page.getByRole('heading', { name: 'Paging class 10', exact: true }).waitFor();
     await pager.getByRole('button', { name: 'Previous' }).click();
     await page.getByRole('heading', { name: 'Paging class 1', exact: true }).waitFor();
+
+    const Admission = require('../models/Admission');
+    const Student = require('../models/Student');
+    const Enrollment = require('../models/StudentEnrollment');
+    const enrollmentGrade = await SchoolClass.findOne({ franchise: campus._id, name: 'Paging class 1' });
+    const assigned = await Section.create({ name: 'A', franchise: campus._id, schoolClass: enrollmentGrade._id, capacity: 2 });
+    const application = await Admission.create({
+      fullName: 'QA Enrolled Child', email: 'qa-enrolled-browser@example.org', phone: '9468357723',
+      center: campus.name, city: 'Indore', state: 'MP', course: enrollmentGrade.name, franchise: campus._id
+    });
+    await page.goto(base + '/school/admissions');
+    const row = page.locator('tr').filter({ hasText: application.fullName });
+    await row.getByRole('button', { name: 'Enroll', exact: true }).click();
+    const select = name => page.locator('select[name="' + name + '"]');
+    await select('academicSessionId').selectOption(current.id);
+    await select('schoolClassId').selectOption(enrollmentGrade.id);
+    await select('sectionId').selectOption(assigned.id);
+    await button('Confirm & Enroll Student').click();
+    await page.getByText('Student Successfully Enrolled!', { exact: true }).waitFor();
+    await button('Done').click();
+    const enrolled = await Admission.findById(application.id);
+    assert.equal(enrolled.status, 'enrolled');
+    const history = await Enrollment.findOne({ student: enrolled.convertedToStudent, franchise: campus._id });
+    assert.equal(String(history.section), assigned.id);
+    assert.equal(String(history.academicSession), current.id);
+    await page.reload();
+    await row.getByRole('button', { name: 'Profile', exact: true }).waitFor();
+    await page.goto(base + '/school/students/add');
+    await select('academicSession').selectOption(current.id);
+    await select('schoolClass').selectOption(enrollmentGrade.id);
+    await select('section').selectOption(assigned.id);
+    await field('firstName').fill('Direct');
+    await field('lastName').fill('Enrollment');
+    await field('phone').fill('9468357725');
+    await field('email').fill('qa-direct-browser@example.org');
+    await button('Confirm & Complete Admission').click();
+    await page.getByText('Student login created', { exact: true }).waitFor();
+    const admitted = await Student.findOne({ franchise: campus._id, 'contactInfo.email': 'qa-direct-browser@example.org' });
+    assert.equal(String(admitted.section), assigned.id);
+    assert.equal(String(admitted.schoolClass), enrollmentGrade.id);
+    assert.match(admitted.admissionNumber, /^WEBQA-ADM-\d{4}-0002$/);
+    await button('Open student profile').click();
+    await page.waitForURL(base + '/school/students/' + admitted.id);
+    await page.waitForLoadState('networkidle');
+    await page.getByText('Direct Enrollment', { exact: true }).first().waitFor();
     await page.goto(base + '/school/profile');
     await page.getByRole('button', { name: 'Change password', exact: true }).click();
     await page.getByPlaceholder('Enter your current password').fill(password);

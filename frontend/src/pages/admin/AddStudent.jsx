@@ -21,13 +21,22 @@ import {
 import api from '../../api/axios';
 import academicApi from '../../api/academicApi';
 import { getAllCampuses } from '../../api/campusApi';
-import { Button } from '../../components/ui';
+import { Button, Modal } from '../../components/ui';
+import { useAuth } from '../../context/AuthContext';
 
 const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
 const CATEGORIES = ['General', 'OBC', 'SC', 'ST', 'EWS', 'Other'];
 
 const AddStudent = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const platform = user?.role === 'super_admin';
+  const directory = platform ? '/admin/students' : '/school/students';
+  const [receipt, setReceipt] = useState(null);
+  const closeReceipt = () => {
+    setReceipt(null);
+    navigate(directory + '/' + receipt.studentId, { replace: true });
+  };
   const [loading, setLoading] = useState(false);
   const [campuses, setCampuses] = useState([]);
   const [sessions, setSessions] = useState([]);
@@ -85,54 +94,34 @@ const AddStudent = () => {
     yearOfPassing: '',
     percentage: '',
 
-    // Credentials & Status
-    password: '',
-    status: 'active'
+    password: ''
   });
 
   useEffect(() => {
-    fetchInitialData();
-  }, []);
+    if (!platform) return;
+    let current = true;
+    getAllCampuses({ fields: 'directory' })
+      .then(result => { if (current) setCampuses(result.data || []); })
+      .catch(() => { if (current) toast.error('Could not load the school directory'); });
+    return () => { current = false; };
+  }, [platform]);
 
-  const fetchInitialData = async () => {
-    try {
-      const [campusRes, sessRes, classRes, houseRes] = await Promise.allSettled([
-        getAllCampuses(),
-        academicApi.getSessions(),
-        academicApi.getClasses(),
-        academicApi.getHouses()
-      ]);
-
-      const campusList = campusRes.status === 'fulfilled' ? (campusRes.value.data || campusRes.value || []) : [];
-      setCampuses(Array.isArray(campusList) ? campusList : []);
-
-      const sessionList = sessRes.status === 'fulfilled' ? (sessRes.value.data?.data || []) : [];
-      setSessions(sessionList);
-
-      const classList = classRes.status === 'fulfilled' ? (classRes.value.data?.data || []) : [];
-      setClasses(classList);
-
-      const houseList = houseRes.status === 'fulfilled' ? (houseRes.value.data?.data || []) : [];
-      setHouses(houseList);
-
-      // Auto-select defaults
-      const currentSession = sessionList.find(s => s.isCurrent) || sessionList[0];
-      const defaultCampus = campusList[0];
-      const defaultClass = classList[0];
-
-      setFormData(prev => ({
-        ...prev,
-        franchise: defaultCampus?._id || prev.franchise,
-        academicSession: currentSession?._id || prev.academicSession,
-        schoolClass: defaultClass?._id || prev.schoolClass,
-        section: defaultClass?.sections?.[0]?._id || prev.section,
-        admissionNumber: `VITS-ADM-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`
-      }));
-    } catch (err) {
-      console.error('Failed to load academic admission data:', err);
-      toast.error('Could not load academic classes or sessions');
-    }
-  };
+  useEffect(() => {
+    if (platform && !formData.franchise) return;
+    let current = true;
+    const scope = platform ? { franchise: formData.franchise } : {};
+    Promise.all([academicApi.getSessions(scope), academicApi.getClasses(scope), academicApi.getHouses(scope)])
+      .then(([years, grades, houses]) => {
+        if (!current) return;
+        const openYears = years.data.data.filter(year => !['completed', 'archived'].includes(year.status));
+        setSessions(openYears);
+        setClasses(grades.data.data.filter(grade => grade.isActive !== false));
+        setHouses(houses.data.data);
+        setFormData(prev => ({ ...prev, academicSession: openYears.find(year => year.isCurrent)?._id || '' }));
+      })
+      .catch(() => { if (current) toast.error('Could not load school classes or years'); });
+    return () => { current = false; };
+  }, [platform, formData.franchise]);
 
   const selectedClass = useMemo(() => {
     return classes.find(c => String(c._id) === String(formData.schoolClass));
@@ -142,7 +131,14 @@ const AddStudent = () => {
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    if (name === 'schoolClass') {
+    if (name === 'franchise') {
+      setSessions([]);
+      setClasses([]);
+      setHouses([]);
+      setFormData(prev => ({
+        ...prev, franchise: value, schoolClass: '', section: '', house: '', academicSession: '', admissionNumber: '', rollNumber: ''
+      }));
+    } else if (name === 'schoolClass') {
       const foundCls = classes.find(c => String(c._id) === String(value));
       setFormData(prev => ({
         ...prev,
@@ -256,8 +252,7 @@ const AddStudent = () => {
         yearOfPassing: formData.yearOfPassing ? Number(formData.yearOfPassing) : undefined,
         percentage: formData.percentage ? Number(formData.percentage) : undefined,
 
-        password: formData.password || `Student@${Math.floor(1000 + Math.random() * 9000)}`,
-        status: formData.status
+        password: formData.password || undefined
       };
 
       const res = await api.post('/students', studentPayload);
@@ -271,13 +266,17 @@ const AddStudent = () => {
             await api.post(`/students/${studentId}/photo`, photoData, {
               headers: { 'Content-Type': 'multipart/form-data' }
             });
-          } catch (photoErr) {
-            console.warn('Optional photo upload failed:', photoErr.message);
+          } catch {
+            toast.warning('Student saved. The photo upload failed. Retry from the student profile.');
           }
         }
 
         toast.success(`Student admitted successfully to ${selectedClass?.name || 'Class'}!`);
-        navigate(`/admin/students/${studentId}`);
+        if (res.data.studentCredentials) {
+          setReceipt({ studentId, ...res.data.studentCredentials });
+        } else {
+          navigate(directory + '/' + studentId, { replace: true });
+        }
       } else {
         toast.error(res.data?.message || 'Failed to register student');
       }
@@ -296,7 +295,7 @@ const AddStudent = () => {
           subtitle="Enroll student into an academic session, assign class, section, roll number, and parent profile"
           icon={FiUser}
           actions={(
-            <Button variant="secondary" icon={FiArrowLeft} onClick={() => navigate('/admin/students')}>
+            <Button variant="secondary" icon={FiArrowLeft} onClick={() => navigate(directory)}>
               Back to Student Roster
             </Button>
           )}
@@ -320,7 +319,7 @@ const AddStudent = () => {
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  <div>
+                  {platform && <div>
                     <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
                       School Campus <span className="text-rose-500">*</span>
                     </label>
@@ -336,7 +335,7 @@ const AddStudent = () => {
                         <option key={c._id} value={c._id}>{c.name} {c.code ? `(${c.code})` : ''}</option>
                       ))}
                     </select>
-                  </div>
+                  </div>}
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
@@ -389,16 +388,16 @@ const AddStudent = () => {
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                      Section <span className="text-rose-500">*</span>
+                      Section {availableSections.length > 0 && <span className="text-rose-500">*</span>}
                     </label>
                     <select
                       name="section"
-                      required
+                      required={availableSections.length > 0}
                       value={formData.section}
                       onChange={handleChange}
                       className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary-500/60 focus:border-transparent text-sm transition"
                     >
-                      <option value="">Select Section</option>
+                      <option value="">{availableSections.length ? 'Select Section' : 'No section assigned'}</option>
                       {availableSections.map(sec => (
                         <option key={sec._id} value={sec._id}>Section {sec.name}</option>
                       ))}
@@ -421,15 +420,14 @@ const AddStudent = () => {
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                      Admission Number <span className="text-rose-500">*</span>
+                      Admission Number
                     </label>
                     <input
                       type="text"
                       name="admissionNumber"
-                      required
                       value={formData.admissionNumber}
                       onChange={handleChange}
-                      placeholder="e.g. VITS-ADM-2026-001"
+                      placeholder="Assigned on enrollment"
                       className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary-500/60 focus:border-transparent text-sm font-mono transition"
                     />
                   </div>
@@ -882,7 +880,7 @@ const AddStudent = () => {
                       required
                       value={formData.email}
                       onChange={handleChange}
-                      placeholder="e.g. aarav.vits@gmail.com"
+                      placeholder="e.g. student@example.org"
                       className="w-full pl-10 pr-3.5 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary-500/60 focus:border-transparent text-sm transition"
                     />
                   </div>
@@ -897,6 +895,9 @@ const AddStudent = () => {
                     <input
                       type={showPassword ? 'text' : 'password'}
                       name="password"
+                      autoComplete="new-password"
+                      minLength={8}
+                      maxLength={72}
                       value={formData.password}
                       onChange={handleChange}
                       placeholder="Auto-generated if left blank"
@@ -912,20 +913,9 @@ const AddStudent = () => {
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Status
-                  </label>
-                  <select
-                    name="status"
-                    value={formData.status}
-                    onChange={handleChange}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary-500/60 focus:border-transparent text-sm transition"
-                  >
-                    <option value="active">Active (Enrolled)</option>
-                    <option value="pending">Pending Verification</option>
-                  </select>
-                </div>
+                <p className="text-xs leading-5 text-slate-600">
+                  Confirming creates an active student. Leave the password blank to generate a secure login shown once after enrollment.
+                </p>
               </div>
 
               {/* Submit Buttons */}
@@ -944,7 +934,7 @@ const AddStudent = () => {
                   type="button"
                   variant="secondary"
                   className="w-full justify-center py-2.5 text-xs text-slate-600"
-                  onClick={() => navigate('/admin/students')}
+                  onClick={() => navigate(directory)}
                 >
                   Cancel
                 </Button>
@@ -954,6 +944,18 @@ const AddStudent = () => {
           </div>
         </form>
       </div>
+      {receipt && (
+        <Modal open onClose={closeReceipt} title="Student login created" size="md"
+          footer={<Button onClick={closeReceipt}>Open student profile</Button>}>
+          <p className="text-sm text-slate-600">Share these details privately. The password is shown once. Ask the student to change it after signing in.</p>
+          <dl className="mt-4 rounded-xl bg-slate-50 p-4 text-sm">
+            <dt className="font-semibold">Email</dt>
+            <dd className="break-all">{receipt.username}</dd>
+            <dt className="mt-3 font-semibold">Initial password</dt>
+            <dd className="break-all font-mono">{receipt.temporaryPassword}</dd>
+          </dl>
+        </Modal>
+      )}
     </Layout>
   );
 };

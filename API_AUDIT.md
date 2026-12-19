@@ -32,3 +32,9 @@ GET, POST, PUT and DELETE under /api/academics/sessions use the existing school.
 ## v2.0.152 academic directory
 
 Class and section mutations under /api/academics and /api/academic validate school, teacher, year, class and section associations. Creation assigns the current year by default when available. Capacity must be positive and integral. A reduction below the active roster is rejected. An in-use class or section returns 409. Student creation and updates reject invalid school placements. The class listing groups sections by ID in one pass. Year filtering, text search and paging operate on the loaded school directory in the ERP.
+
+## v2.0.153 admission and student creation
+
+- POST /api/admissions/:id/convert checks school access and applicant state, class, open year and active section where applicable. Optional parentEmail requires a separate email and guardian phone. The response includes studentCredentials and, when created, parentCredentials. No automatic linking to an existing login based on contact details.
+- POST /api/students enrolls active students. The server creates identifiers and generates studentCredentials when the password is omitted. A user-supplied password is never echoed. Both creation responses use Cache-Control no-store. The direct creation response includes welcomeEmailSent. Mail contains no password.
+- PUT /api/admissions/:id cannot set enrolled or change status after conversion. DELETE preserves enrolled records. A conflicting login, exhausted plan, duplicate roll number or repeated conversion produces 409. Invalid placement including a full section produces 400. School boundaries are derived from the session for school users.

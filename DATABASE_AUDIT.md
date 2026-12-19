@@ -23,3 +23,7 @@ SchoolCampus.academicRevision is a private number incremented in the same transa
 ## v2.0.152 classes and sections
 
 SchoolClass and Section changes take the campus academicRevision lock. Class creation and creation of its default section commit together. Deletion checks existing references, including pupil history, worksheets, finance, timetable, examination and promotion data. An unused class and its sections are deleted in one transaction. The checks on student placement outside that transaction can race another admission. A unified enrollment transaction remains required.
+
+## v2.0.153 school enrollment
+
+The new optional SchoolCampus.studentSequence is excluded from ordinary projections. New school placements use the campus academicRevision lock and initialize the counter from existing student count, skipping collisions. The same MongoDB transaction reserves capacity, checks active student limits, creates login records, links the student to the campus, creates StudentEnrollment for the class and open year, and writes the applicable school-class FeeObligation rows with source enrollment. Admission conversion also links its application and optional parent in the transaction. Fee policies must be active and match the campus, class and year, with an undated policy as fallback. An absent policy creates no charges. A replica set or transaction-capable cluster is required. No production migration, historical repair or backfill ran. These guarantees exclude legacy post-enrollment course payments and alternate placement writers listed in KNOWN_ISSUES.md.

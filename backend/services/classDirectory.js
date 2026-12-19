@@ -127,7 +127,7 @@ async function changeDirectory({ type, method, franchise, id, body }) {
   return result;
 }
 
-async function placementError(franchise, data, existing = {}) {
+async function placementError(franchise, data, existing = {}, tx = null) {
   const get = field => {
     const value = data[field] === undefined ? existing[field] : data[field];
     return value?._id || value;
@@ -141,18 +141,18 @@ async function placementError(franchise, data, existing = {}) {
     return 'Invalid school placement details';
   }
   if (!franchise) return 'Select the school for this placement';
-  if (schoolClass && !await SchoolClass.exists({ _id: schoolClass, franchise, isActive: true })) {
+  if (schoolClass && !await SchoolClass.exists({ _id: schoolClass, franchise, isActive: true }).session(tx)) {
     return 'Choose an active class at this school';
   }
-  if (year && !await AcademicSession.exists({ _id: year, franchise })) return 'Choose a year at this school';
-  if (house && !await require('../models/House').exists({ _id: house, franchise })) return 'Choose a house at this school';
+  if (year && !await AcademicSession.exists({ _id: year, franchise }).session(tx)) return 'Choose a year at this school';
+  if (house && !await require('../models/House').exists({ _id: house, franchise }).session(tx)) return 'Choose a house at this school';
   if (section) {
     if (!schoolClass) return 'Choose the class before the section';
-    const selected = await Section.findOne({ _id: section, schoolClass, franchise, isActive: true }).select('capacity').lean();
+    const selected = await Section.findOne({ _id: section, schoolClass, franchise, isActive: true }).select('capacity').session(tx).lean();
     if (!selected) return 'Choose a section of the selected class';
     const enrolled = await Student.countDocuments({
       section, franchise, status: 'active', ...(existing._id ? { _id: { $ne: existing._id } } : {})
-    });
+    }).session(tx);
     if ((data.status || existing.status || 'active') === 'active' && enrolled >= selected.capacity) {
       return 'The selected section is full';
     }

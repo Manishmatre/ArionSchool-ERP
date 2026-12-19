@@ -1,3 +1,4 @@
+const { reservePlacement, saveEnrollment, enrollmentError } = require('../services/schoolEnrollment');
 const { placementError } = require('../services/classDirectory');
 const Student = require('../models/Student');
 const { isSchoolTenantUser } = require('../utils/tenantAccess');
@@ -21,7 +22,7 @@ const Progress = require('../models/Progress');
 const Chapter = require('../models/Chapter');
 const Topic = require('../models/Topic');
 const Attendance = require('../models/Attendance');
-const { sendAdmissionConfirmationEmail, sendStudentWelcomeCredentialsEmail } = require('../utils/emailService');
+const { sendEmail } = require('../utils/emailService');
 const { deleteFile } = require('../utils/localUploader');
 const { syncFromPayment, createObligationsFromEnrollment } = require('../utils/transactionService');
 const { getUploadedUrl, isStoredFile } = require('../utils/cloudinary');
@@ -343,198 +344,133 @@ exports.createStudent = async (req, res, next) => {
     } = req.body; 
 
     const normalizedEmail = String(email || '').trim().toLowerCase();
-
-    // Check if email already exists
-    const existingUser = await User.findOne({ email: normalizedEmail }).collation({ locale: 'en', strength: 2 });
-    if (existingUser) {
-      throw new Error('Email already exists');
-    }
-
-    // Check if phone number already exists
-    if (phone) {
-      const existingPhone = await User.findOne({ mobile: phone });
-      if (existingPhone) {
-        throw new Error('Phone number already exists');
-      }
-    }
-
-    // Resolve campus code and generate unique student ID and enrollment number
     const targetFranchiseId = isSchoolTenantUser(req.user) ? req.user.franchise : (franchise || req.user.franchise);
-    const issue = await placementError(targetFranchiseId, req.body);
-    if (issue) return res.status(400).json({ success: false, message: issue });
-    let campusCode = 'ARN';
-    if (targetFranchiseId) {
-      const campusObj = await Franchise.findById(targetFranchiseId).select('code');
-      if (campusObj && campusObj.code) {
-        campusCode = campusObj.code.toUpperCase().replace(/[^A-Z0-9]/g, '');
-      }
-    }
-
     const year = new Date().getFullYear();
-    const studentCount = await Student.countDocuments({ franchise: targetFranchiseId });
-    const nextNumber = studentCount + 1;
-    const seqStr = String(nextNumber).padStart(4, '0');
-
-    const studentId = `${campusCode}-STU-${year}-${seqStr}`;
-    const enrollmentNumber = `${campusCode}-ENR-${year}-${seqStr}`;
-    const finalAdmissionNumber = admissionNumber
-      ? String(admissionNumber).trim()
-      : `${campusCode}-ADM-${year}-${seqStr}`;
-
-    // Create user account for student
-    const plainPassword = password || `Student@${Math.random().toString(36).slice(-8)}`;
-    const user = new User({
-      name: `${firstName} ${lastName}`,
-      email: normalizedEmail,
-      mobile: phone || undefined,
-      password: plainPassword,
-      role: 'student',
-      franchise: targetFranchiseId
-    });
-    const createdUser = await user.save();
-
-    const student = new Student({
-      user: createdUser._id,
-      studentId,
-      enrollmentNumber,
-      admissionNumber: finalAdmissionNumber,
-      admissionDate: admissionDate || enrollmentDate || new Date(),
-      session: req.body.session || `${year} - ${year + 1}`,
-      schoolClass: schoolClass || undefined,
-      section: section || undefined,
-      academicSession: academicSession || undefined,
-      house: house || undefined,
-      rollNumber: rollNumber ? String(rollNumber).trim() : undefined,
-      category: category || 'General',
-      isRTE: !!isRTE,
-      rfidCardId: rfidCardId || undefined,
-      franchise: targetFranchiseId,
-      personalInfo: {
-        firstName,
-        lastName,
-        dateOfBirth,
-        gender,
-        fatherName,
-        motherName,
-        bloodGroup: bloodGroup || undefined,
-        aadhaarNumber
-      },
-      parents: req.body.parents || {
-        father: {
-          name: fatherName || '',
-          mobile: phone || ''
+    const plainPassword = password || require('node:crypto').randomBytes(18).toString('base64url');
+    if (password != null && password !== '' &&
+        (typeof password !== 'string' || password.trim().length < 8 || Buffer.byteLength(password) > 72)) {
+      return res.status(400).json({ success: false, message: 'Use at least 8 characters and at most 72 bytes for the initial password.' });
+    }
+    if (status && status !== 'active') {
+      return res.status(400).json({ success: false, message: 'Use an admission application until the student is ready to enroll.' });
+    }
+    if (typeof firstName !== 'string' || !firstName.trim() || !normalizedEmail) return res.status(400).json({ success: false, message: 'Student name and email are required.' });
+    if (course) {
+      if (!await Course.exists({ _id: course })) return res.status(400).json({ success: false, message: 'Course unavailable' });
+      const availability = await checkSeatAvailability(course, targetFranchiseId);
+      if (!availability.available) return res.status(409).json({ success: false, message: availability.message });
+    }
+    let createdUser, createdStudent;
+    await mongoose.connection.transaction(async tx => {
+      const placement = await reservePlacement(targetFranchiseId, req.body, tx);
+      const { studentId, enrollmentNumber, admissionNumber: finalAdmissionNumber } = placement;
+      createdUser = await new User({
+        name: [firstName, lastName].filter(Boolean).join(' '),
+        email: normalizedEmail,
+        mobile: phone || undefined,
+        password: plainPassword,
+        role: 'student',
+        franchise: targetFranchiseId
+      }).save({ session: tx });
+      const student = new Student({
+        user: createdUser._id,
+        studentId,
+        enrollmentNumber,
+        admissionNumber: finalAdmissionNumber,
+        admissionDate: admissionDate || enrollmentDate || new Date(),
+        session: placement.sessionName || req.body.session || `${year} - ${year + 1}`,
+        schoolClass: schoolClass || undefined,
+        section: section || undefined,
+        academicSession: placement.academicSession || undefined,
+        house: house || undefined,
+        rollNumber: rollNumber ? String(rollNumber).trim() : undefined,
+        category: category || 'General',
+        isRTE: !!isRTE,
+        rfidCardId: rfidCardId || undefined,
+        franchise: targetFranchiseId,
+        personalInfo: {
+          firstName,
+          lastName,
+          dateOfBirth,
+          gender,
+          fatherName,
+          motherName,
+          bloodGroup: bloodGroup || undefined,
+          aadhaarNumber
         },
-        mother: {
-          name: motherName || ''
+        parents: req.body.parents || {
+          father: {
+            name: fatherName || '',
+            mobile: phone || ''
+          },
+          mother: {
+            name: motherName || ''
+          },
+          primaryGuardian: {
+            name: guardianName || fatherName || '',
+            mobile: guardianPhone || phone || '',
+            email: guardianEmail || '',
+            relation: guardianRelation || 'Parent'
+          }
         },
-        primaryGuardian: {
+        emergencyContacts: req.body.emergencyContacts || (phone ? [{
+          name: guardianName || fatherName || `${firstName}'s Guardian`,
+          relation: guardianRelation || 'Parent',
+          phone: phone,
+          isAuthorizedPickup: true
+        }] : []),
+        medicalHistory: req.body.medicalHistory || {
+          bloodGroup: bloodGroup || undefined
+        },
+        previousSchool: req.body.previousSchool || (lastQualification || schoolOrCollege ? {
+          schoolName: schoolOrCollege || '',
+          board: boardOrUniversity || '',
+          lastClassPassed: lastQualification || '',
+          percentage: percentage ? Number(percentage) : undefined
+        } : undefined),
+        profileTimeline: [{
+          type: 'general',
+          title: 'Student Admitted',
+          note: `Enrolled into ${schoolClass ? 'Class' : 'System'} with Admission No: ${finalAdmissionNumber}.`,
+          createdBy: req.user._id,
+          createdAt: new Date()
+        }],
+        customFields: req.body.customFields || [],
+        academicInfo: {
+          lastQualification,
+          boardOrUniversity,
+          schoolOrCollege,
+          yearOfPassing,
+          percentage
+        },
+        fees: {
+          totalFees: totalFees ? Number(totalFees) : 0,
+          paidAmount: paidAmount ? Number(paidAmount) : 0
+        },
+        contactInfo: {
+          email: normalizedEmail,
+          mobile: phone || undefined,
+          address: {
+            street: address,
+            city,
+            state,
+            pincode,
+            country: 'India'
+          }
+        },
+        guardianInfo: {
           name: guardianName || fatherName || '',
           mobile: guardianPhone || phone || '',
           email: guardianEmail || '',
           relation: guardianRelation || 'Parent'
-        }
-      },
-      emergencyContacts: req.body.emergencyContacts || (phone ? [{
-        name: guardianName || fatherName || `${firstName}'s Guardian`,
-        relation: guardianRelation || 'Parent',
-        phone: phone,
-        isAuthorizedPickup: true
-      }] : []),
-      medicalHistory: req.body.medicalHistory || {
-        bloodGroup: bloodGroup || undefined
-      },
-      previousSchool: req.body.previousSchool || (lastQualification || schoolOrCollege ? {
-        schoolName: schoolOrCollege || '',
-        board: boardOrUniversity || '',
-        lastClassPassed: lastQualification || '',
-        percentage: percentage ? Number(percentage) : undefined
-      } : undefined),
-      profileTimeline: [{
-        type: 'general',
-        title: 'Student Admitted',
-        note: `Enrolled into ${schoolClass ? 'Class' : 'System'} with Admission No: ${finalAdmissionNumber}.`,
-        createdBy: req.user._id,
-        createdAt: new Date()
-      }],
-      customFields: req.body.customFields || [],
-      academicInfo: {
-        lastQualification,
-        boardOrUniversity,
-        schoolOrCollege,
-        yearOfPassing,
-        percentage
-      },
-      fees: {
-        totalFees: totalFees ? Number(totalFees) : 0,
-        paidAmount: paidAmount ? Number(paidAmount) : 0
-      },
-      contactInfo: {
-        email: normalizedEmail,
-        mobile: phone || undefined,
-        address: {
-          street: address,
-          city,
-          state,
-          pincode,
-          country: 'India'
-        }
-      },
-      guardianInfo: {
-        name: guardianName || fatherName || '',
-        mobile: guardianPhone || phone || '',
-        email: guardianEmail || '',
-        relation: guardianRelation || 'Parent'
-      },
-      status: status || 'active'
-    });
-    const createdStudent = await student.save();
-
-    // Automatically establish StudentEnrollment for the academic session
-    if (createdStudent.schoolClass && createdStudent.academicSession) {
-      const StudentEnrollment = require('../models/StudentEnrollment');
-      await StudentEnrollment.findOneAndUpdate(
-        { student: createdStudent._id, academicSession: createdStudent.academicSession },
-        {
-          student: createdStudent._id,
-          academicSession: createdStudent.academicSession,
-          schoolClass: createdStudent.schoolClass,
-          section: createdStudent.section,
-          rollNumber: createdStudent.rollNumber,
-          status: 'active',
-          franchise: createdStudent.franchise
         },
-        { upsert: true, new: true }
-      );
-
-      // Automatically establish class fee obligations if fee policy exists
-      try {
-        const { createObligationsFromSchoolClass } = require('../utils/transactionService');
-        if (typeof createObligationsFromSchoolClass === 'function') {
-          await createObligationsFromSchoolClass(
-            createdStudent._id,
-            createdStudent.schoolClass,
-            createdStudent.academicSession,
-            targetFranchiseId,
-            req.user._id
-          );
-        }
-      } catch (feeErr) {
-        console.warn('Class fee obligations setup skipped:', feeErr.message);
-      }
-    }
-
-    // Send Welcome Email with Credentials to Student
-    try {
-      const { sendStudentWelcomeCredentialsEmail } = require('../utils/emailService');
-      await sendStudentWelcomeCredentialsEmail({
-        name: createdUser.name,
-        email: createdUser.email,
-        password: plainPassword
+        status: status || 'active'
       });
-      console.log('Student welcome email sent to:', createdUser.email);
-    } catch (emailError) {
-      console.error('Welcome credentials email error:', emailError);
-    }
+      await saveEnrollment(student, req.user._id, tx);
+      createdStudent = student;
+    });
+    createdStudent.$session(null);
+    createdUser.$session(null);
 
     // Enroll in course if provided
     if (course) {
@@ -687,29 +623,29 @@ exports.createStudent = async (req, res, next) => {
       }
     }
 
-    // Add student to school's students array
-    const franchiseId = isSchoolTenantUser(req.user) ? req.user.franchise : franchise;
-    if (franchiseId) {
-      await Franchise.findByIdAndUpdate(
-        franchiseId,
-        { $addToSet: { students: createdStudent._id } },
-        { new: true }
-      );
+    // Never include passwords in mail. Delivery is optional and cannot undo enrollment.
+    let welcomeEmailSent = false;
+    if (process.env.SMTP_HOST || process.env.EMAIL_HOST) {
+      try {
+        await sendEmail({
+          email: createdUser.email,
+          subject: 'Your Arion School student account is ready',
+          message: 'Your school has created a student account. Sign in through your school portal using this email address. Use Forgot password to set a new password.'
+        });
+        welcomeEmailSent = true;
+      } catch {
+        // The authorized creator can still distribute the login securely.
+      }
     }
-
-    try {
-      // Email sending moved to student creation block above for cleaner flow
-    } catch (emailError) {
-      console.error('Welcome credentials email error:', emailError);
-    }
-
-    res.status(201).json({
+    res.set('Cache-Control', 'no-store').status(201).json({
       success: true,
       message: 'Student created successfully',
+      welcomeEmailSent,
+      ...(password ? {} : { studentCredentials: { username: normalizedEmail, temporaryPassword: plainPassword } }),
       data: createdStudent
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    return enrollmentError(error, res, next);
   }
 };
 // @access  Private (Super Admin / School Admin)

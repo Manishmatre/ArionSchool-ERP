@@ -43,3 +43,7 @@ The two tested browser journeys passed. Plan limits, self-service verification, 
 ## Classes and sections v2.0.152
 
 85/85 tests passed on a disposable replica set. Section capacity races, the wider admissions lifecycle and cross-role acceptance remain open. No additional launch gate met. Score 1/17 (5.9%).
+
+## Enrollment v2.0.153
+
+86/86 passed locally, including both school enrollment paths. The wider school, finance and recovery gates are still open. Score 1/17 (5.9%).

@@ -131,20 +131,20 @@ Calendar, class and section evidence comes from [academicYearHttp](backend/tests
 | 2 Admissions and Enquiry CRM | Approval and rejection | P0 | PARTIAL | ? | ? | Admission? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 2.9 |
 | 2 Admissions and Enquiry CRM | Waiting lists | P0 | PARTIAL | ? | ? | Admission? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 2.10 |
 | 2 Admissions and Enquiry CRM | Admission fee collection | P0 | PARTIAL | ? | ? | Admission? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 2.11 |
-| 2 Admissions and Enquiry CRM | Admission confirmation | P0 | PARTIAL | ? | ? | Admission? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 2.12 |
-| 2 Admissions and Enquiry CRM | Student record creation | P0 | PARTIAL | ? | ? | Admission? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 2.13 |
+| 2 Admissions and Enquiry CRM | Admission confirmation | P0 | PARTIAL | Manage Admissions | Admission conversion | Admission, Student | Transactional conversion | Admission staff | Student + fees | NR | Pass | Owner pass | Foreign and family denied | PARTIAL | 2.12 |
+| 2 Admissions and Enquiry CRM | Student record creation | P0 | PARTIAL | Both admission forms | School enrollment | Student, User | Atomic create | School staff | School + roster | NR | Pass | Owner pass | Duplicate rollback | PARTIAL | 2.13 |
 | 2 Admissions and Enquiry CRM | Admission cancellation | P0 | PARTIAL | ? | ? | Admission? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 2.14 |
 | 2 Admissions and Enquiry CRM | Duplicate enquiry detection | P0 | PARTIAL | ? | ? | Admission? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 2.15 |
 | 2 Admissions and Enquiry CRM | Admission funnel and conversion reports | P0 | PARTIAL | ? | ? | Admission? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 2.16 |
 | 3 Student Information System | Complete student profiles | P0 | PARTIAL | ? | ? | Student? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 3.1 |
-| 3 Student Information System | Admission numbers and unique identifiers | P0 | PARTIAL | ? | ? | Student? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 3.2 |
-| 3 Student Information System | Parent and guardian information | P0 | PARTIAL | ? | ? | Student? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 3.3 |
+| 3 Student Information System | Admission numbers and unique identifiers | P0 | PARTIAL | Add Student | School enrollment | SchoolCampus | Per-school sequence | School staff | Both create paths | NR | Pass | Owner pass | NR | PARTIAL | 3.2 |
+| 3 Student Information System | Parent and guardian information | P0 | PARTIAL | Manage Admissions | Admission conversion | User, Student | Optional new guardian | School staff | Parent fee access | NR | Pass | NR | Duplicate rollback | PARTIAL | 3.3 |
 | 3 Student Information System | Emergency contacts | P0 | PARTIAL | ? | ? | Student? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 3.4 |
 | 3 Student Information System | Medical and allergy information with restricted access | P0 | PARTIAL | ? | ? | Student? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 3.5 |
 | 3 Student Information System | Previous school records | P0 | PARTIAL | ? | ? | Student? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 3.6 |
 | 3 Student Information System | Student documents | P0 | PARTIAL | ? | ? | Student? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 3.7 |
-| 3 Student Information System | Class and section allocation | P0 | PARTIAL | ? | ? | Student? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 3.8 |
-| 3 Student Information System | Academic history | P0 | PARTIAL | ? | ? | Student? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 3.9 |
+| 3 Student Information System | Class and section allocation | P0 | PARTIAL | Both admission forms | School enrollment | StudentEnrollment | New placement lock | School staff | Classes + fees | NR | Race passed | Owner pass | Foreign section denied | PARTIAL | 3.8 |
+| 3 Student Information System | Academic history | P0 | PARTIAL | Enrollment forms | School enrollment | StudentEnrollment | First placement only | School staff | Academic year | NR | Pass | Owner pass | NR | PARTIAL | 3.9 |
 | 3 Student Information System | Attendance history | P0 | PARTIAL | ? | ? | Student? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 3.10 |
 | 3 Student Information System | Fee history | P0 | PARTIAL | ? | ? | Student? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 3.11 |
 | 3 Student Information System | Transfer and withdrawal | P0 | PARTIAL | ? | ? | Student? | ? | ? | ? | NR | NR | NR | NR | PARTIAL | 3.12 |

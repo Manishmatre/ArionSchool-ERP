@@ -40,6 +40,7 @@ const PRIORITY_VARIANT = { low: 'neutral', medium: 'warning', high: 'danger' };
 const ManageAdmissions = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const profileBase = user?.role === 'super_admin' ? '/admin/students' : '/school/students';
   const studentCreatePath = user?.role === 'super_admin' ? '/admin/students/add' : '/school/students/add';
 
   // Data state
@@ -102,7 +103,7 @@ const ManageAdmissions = () => {
 
       setAdmissions(admissionsRes.data || []);
       setStats(statsRes.data || null);
-      setClasses(classesRes.data?.data || []);
+      setClasses((classesRes.data?.data || []).filter(item => item.isActive !== false));
       setSessions(sessionsRes.data?.data || []);
     } catch (error) {
       toast.error('Failed to fetch admissions data');
@@ -200,6 +201,13 @@ const ManageAdmissions = () => {
     }
   };
 
+  const sameSchool = (record, admission) =>
+    (record.franchise?._id || record.franchise) === (admission?.franchise?._id || admission?.franchise);
+  const closeEnrollment = () => {
+    setShowResultModal(false);
+    setEnrolledResult(null);
+  };
+
   // Convert to Student Open Handler
   const handleOpenConvertModal = (admission) => {
     setConvertingAdmission(admission);
@@ -208,19 +216,15 @@ const ManageAdmissions = () => {
     const firstName = nameParts[0] || '';
     const lastName = nameParts.slice(1).join(' ') || '';
 
-    // Auto-select current active session
-    const currentSession = sessions.find((s) => s.isCurrent) || sessions[0];
-
-    // Attempt matching class by course name
-    const matchedClass = classes.find((c) =>
-      c.name?.toLowerCase() === admission.course?.toLowerCase() ||
-      admission.course?.toLowerCase().includes(c.name?.toLowerCase())
-    );
+    const currentSession = sessions.find(item => sameSchool(item, admission) && item.isCurrent);
+    const matchedClass = classes.find(item => sameSchool(item, admission) &&
+      (item._id === admission.schoolClass || item.name?.toLowerCase() === admission.course?.toLowerCase()));
 
     setConvertForm({
-      academicSessionId: currentSession?._id || '',
+      parentEmail: '',
+      academicSessionId: admission.academicSession || currentSession?._id || '',
       schoolClassId: matchedClass?._id || admission.schoolClass || '',
-      sectionId: matchedClass?.sections?.[0]?._id || admission.section || '',
+      sectionId: admission.section || '',
       rollNumber: '',
       firstName,
       lastName,
@@ -255,6 +259,7 @@ const ManageAdmissions = () => {
     try {
       setSubmittingConvert(true);
       const payload = {
+        parentEmail: convertForm.parentEmail?.trim() || undefined,
         academicSessionId: convertForm.academicSessionId || undefined,
         schoolClassId: convertForm.schoolClassId || undefined,
         sectionId: convertForm.sectionId || undefined,
@@ -472,7 +477,6 @@ const ManageAdmissions = () => {
                             <option value="verified">Verified</option>
                             <option value="approved">Approved</option>
                             <option value="rejected">Rejected</option>
-                            <option value="enrolled">Enrolled</option>
                           </select>
                         )}
                       </TableCell>
@@ -498,8 +502,8 @@ const ManageAdmissions = () => {
                               variant="secondary"
                               onClick={() => {
                                 const targetId = admission.convertedToStudent?._id || admission.convertedToStudent;
-                                if (targetId) navigate(`/admin/students/${targetId}`);
-                                else navigate('/admin/students');
+                                if (targetId) navigate(`${profileBase}/${targetId}`);
+                                else navigate(profileBase);
                               }}
                               className="text-[11px] font-semibold text-primary-700 bg-primary-50 border-primary-200"
                             >
@@ -521,12 +525,12 @@ const ManageAdmissions = () => {
                             title="View Full Application"
                             onClick={() => openDetailsModal(admission)}
                           />
-                          <IconButton
+                          {!isEnrolled && user?.role !== 'admission_officer' && <IconButton
                             icon={FiTrash2}
                             variant="danger"
                             title="Delete"
                             onClick={() => handleDelete(admission._id)}
-                          />
+                          />}
                         </div>
                       </TableCell>
                     </TableRow>
@@ -578,13 +582,13 @@ const ManageAdmissions = () => {
               <FormGrid columns={3}>
                 <FormField label="Academic Session" required>
                   <select
-                    value={convertForm.academicSessionId}
+                    name="academicSessionId" value={convertForm.academicSessionId}
                     onChange={(e) => setConvertForm({ ...convertForm, academicSessionId: e.target.value })}
                     className="w-full text-xs border border-slate-300 rounded-lg p-2 font-medium"
                     required
                   >
                     <option value="">Select Academic Session</option>
-                    {sessions.map((s) => (
+                    {sessions.filter(item => sameSchool(item, convertingAdmission) && !['archived', 'completed'].includes(item.status)).map((s) => (
                       <option key={s._id} value={s._id}>
                         {s.sessionName} {s.isCurrent ? '(Current Active)' : ''}
                       </option>
@@ -594,13 +598,13 @@ const ManageAdmissions = () => {
 
                 <FormField label="Assign Class" required>
                   <select
-                    value={convertForm.schoolClassId}
+                    name="schoolClassId" value={convertForm.schoolClassId}
                     onChange={(e) => setConvertForm({ ...convertForm, schoolClassId: e.target.value, sectionId: '' })}
                     className="w-full text-xs border border-slate-300 rounded-lg p-2 font-medium"
                     required
                   >
                     <option value="">Select School Class</option>
-                    {classes.map((c) => (
+                    {classes.filter(item => sameSchool(item, convertingAdmission)).map((c) => (
                       <option key={c._id} value={c._id}>
                         {c.name} {c.code ? `(${c.code})` : ''}
                       </option>
@@ -608,9 +612,9 @@ const ManageAdmissions = () => {
                   </select>
                 </FormField>
 
-                <FormField label="Assign Section">
+                <FormField label="Assign Section" required={availableSections.length > 0}>
                   <select
-                    value={convertForm.sectionId}
+                    name="sectionId" required={availableSections.length > 0} value={convertForm.sectionId}
                     onChange={(e) => setConvertForm({ ...convertForm, sectionId: e.target.value })}
                     className="w-full text-xs border border-slate-300 rounded-lg p-2 font-medium"
                   >
@@ -647,7 +651,7 @@ const ManageAdmissions = () => {
                 <FormField label="Roll Number">
                   <TextField
                     placeholder="e.g. 101"
-                    value={convertForm.rollNumber}
+                    name="rollNumber" value={convertForm.rollNumber}
                     onChange={(e) => setConvertForm({ ...convertForm, rollNumber: e.target.value })}
                   />
                 </FormField>
@@ -701,7 +705,7 @@ const ManageAdmissions = () => {
               <FormGrid columns={3}>
                 <FormField label="Father Name">
                   <TextField
-                    value={convertForm.fatherName}
+                    name="fatherName" value={convertForm.fatherName}
                     onChange={(e) => setConvertForm({ ...convertForm, fatherName: e.target.value })}
                   />
                 </FormField>
@@ -711,9 +715,15 @@ const ManageAdmissions = () => {
                     onChange={(e) => setConvertForm({ ...convertForm, motherName: e.target.value })}
                   />
                 </FormField>
-                <FormField label="Guardian Mobile (For Parent Portal)">
+                <FormField label="Parent portal email (optional)">
+                  <input type="email" name="parentEmail" value={convertForm.parentEmail || ''}
+                    autoComplete="off" placeholder="Verified parent email"
+                    className="w-full rounded-lg border border-slate-300 p-2 text-sm"
+                    onChange={event => setConvertForm({ ...convertForm, parentEmail: event.target.value })} />
+                </FormField>
+                <FormField label="Guardian mobile">
                   <TextField
-                    value={convertForm.guardianPhone}
+                    name="guardianPhone" value={convertForm.guardianPhone}
                     onChange={(e) => setConvertForm({ ...convertForm, guardianPhone: e.target.value })}
                     placeholder="10-digit mobile"
                   />
@@ -725,13 +735,12 @@ const ManageAdmissions = () => {
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-600 space-y-1">
               <div className="font-semibold text-slate-800 flex items-center gap-1.5">
                 <FiCheckCircle className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Automatic Enterprise Onboarding Actions:</span>
+                <span>What happens when you confirm</span>
               </div>
               <ul className="list-disc pl-5 space-y-0.5 text-[11px] text-slate-600">
-                <li>Issues official Campus-Branded Admission ID & Student Enrollment Record.</li>
-                <li>Generates student credentials under school domain (<span className="font-mono">@arionschool.com</span>).</li>
-                <li>Provisions Parent Portal account linked to guardian mobile.</li>
-                <li>Synchronizes class fee obligations according to active school fee policy.</li>
+                <li>The student signs in with the application email. Save new passwords before closing the confirmation.</li>
+                <li>To link a parent account, verify the name, email and mobile number. Leave the parent email blank to skip portal access.</li>
+                <li>The school fee policy for this class and year creates the fee obligations.</li>
               </ul>
             </div>
 
@@ -751,20 +760,20 @@ const ManageAdmissions = () => {
       {/* MODAL 2: SUCCESSFUL ENROLLMENT CREDENTIALS POPUP */}
       <Modal
         open={showResultModal && !!enrolledResult}
-        onClose={() => setShowResultModal(false)}
+        onClose={closeEnrollment}
         title="Student Successfully Enrolled!"
         size="md"
         footer={
           <div className="flex items-center justify-between w-full">
-            <Button variant="secondary" onClick={() => setShowResultModal(false)}>
+            <Button variant="secondary" onClick={closeEnrollment}>
               Done
             </Button>
             <Button
               variant="primary"
               onClick={() => {
-                setShowResultModal(false);
+                closeEnrollment();
                 const sId = enrolledResult?.student?._id;
-                if (sId) navigate(`/admin/students/${sId}`);
+                if (sId) navigate(`${profileBase}/${sId}`);
               }}
               className="flex items-center gap-1.5"
             >
@@ -814,6 +823,9 @@ const ManageAdmissions = () => {
                   <span className="font-mono font-bold text-slate-800">
                     {enrolledResult.parentCredentials.username}
                   </span>
+                  <p className="mt-1 break-all font-mono text-slate-800">
+                    {enrolledResult.parentCredentials.temporaryPassword || 'Use the existing parent password.'}
+                  </p>
                 </div>
               )}
             </div>
