@@ -4,7 +4,7 @@ module.exports = async function checkCampusStatus(req, res, next) {
   try {
     if (req.user.role === 'super_admin') return next();
     // Keep account recovery and billing information available during suspension.
-    if (['/api/auth', '/api/users'].includes(req.baseUrl) ||
+    if (['/api/auth', '/api/users', '/api/company-help'].includes(req.baseUrl) ||
         (req.baseUrl === '/api/subscriptions' && req.path === '/my-subscription')) return next();
 
     let id = req.user.franchise;

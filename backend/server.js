@@ -84,6 +84,7 @@ app.use(express.json({
 app.use(express.urlencoded({ extended: true, limit: bodyLimit }));
 app.use('/api/', apiLimiter);
 app.use('/api/auth/login', strictLimiter);
+app.use('/api/platform-admin/public/activate', strictLimiter);
 app.use('/api/auth/register', strictLimiter);
 app.use(['/api/auth/forgot-password', '/api/auth/reset-password', '/api/users/change-password'], strictLimiter);
 
@@ -374,6 +375,13 @@ app.use('/api/academic', require('./routes/academicMasterRoutes'));
 app.use('/api/campuses', require('./routes/campusRoutes'));
 app.use('/api/subscriptions', require('./routes/subscriptionRoutes'));
 app.use('/api/platform-admin', require('./routes/platformAdminRoutes'));
+app.use('/api/company-help', require('./middlewares/auth').protect, (req, res, next) => {
+  if (!req.user.franchise || !['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(req.user.role)) {
+    return res.status(403).json({ success: false, message: 'School administrator access required.' });
+  }
+  req.customer = true;
+  next();
+}, require('./routes/companySupport'));
 app.use('/api/branding', require('./routes/brandingRoutes'));
 app.use('/api/ai', require('./routes/aiRoutes'));
 app.use('/api/promotions', require('./routes/promotionRoutes'));

@@ -54,10 +54,19 @@ const userSchema = new mongoose.Schema({
       'school_admin',
       'school_owner',
       'franchise_admin',
-      'super_admin'
+      'super_admin',
+      'company_employee'
     ],
     default: 'student'
   },
+  company: {
+    type: new mongoose.Schema({
+      job: String, department: String, designation: String, permissions: [String]
+    }, { _id: false }),
+    default: undefined
+  },
+  inviteHash: { type: String, select: false },
+  inviteExpires: { type: Date, select: false },
   permissions: [{
     type: String,
     trim: true
@@ -116,7 +125,7 @@ const userSchema = new mongoose.Schema({
 
 // Never serialize credentials, including newly created or explicitly selected fields.
 userSchema.set('toJSON', { transform(_doc, value) {
-  for (const key of ['password', 'resetPasswordToken', 'resetPasswordExpire', 'tokenVersion', 'googleId']) delete value[key];
+  for (const key of ['password', 'inviteHash', 'inviteExpires', 'resetPasswordToken', 'resetPasswordExpire', 'tokenVersion', 'googleId']) delete value[key];
   return value;
 } });
 

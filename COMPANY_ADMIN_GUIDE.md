@@ -1,0 +1,34 @@
+# ArionexTech company portal
+
+## Sign in and assign access
+
+Use the separate platform-admin site. The school ERP and company operations have different routes. Existing company super administrators sign in on /login. School administrators can follow the school support link to /help. School users do not receive a company session.
+
+Open **Company team → Invite employee**. Enter the employee's name, email, department and designation. Choose a role template and check the individual permissions before creating the invitation. Use a secure private channel to deliver the link displayed once. The link expires in 48 hours. Automatic email delivery is not configured. The recipient sets a password on /activate and signs in through /login.
+
+- Use Edit for department, designation, role or permission changes. Each change ends the employee's existing sessions.
+- Use Deactivate to end access and invalidate pending invitations. Reinvite generates a new single-use link. The employee must activate it to regain access. Activity shows the most recent 50 recorded actions and logins.
+- The operations, sales, finance, technical, support and auditor templates set initial permissions. Company administration, including team management, is reserved to super administrators. The reports permission includes cross-school financial and aggregate usage exports. Grant it only to trusted staff.
+- Sales and support view permissions cover assigned records. All-records permission expands visibility to all records in that area. Editing or responding requires the corresponding write permission. Assigning work requires both edit and all-records permissions. An employee cannot use the company account to open school ERP records.
+
+## Business activity
+
+The company dashboard refreshes every 30 seconds while visible. Choose the starting and ending days in India time and apply the dates. The period covers up to 366 calendar days. Current campus counts, current plan prices and upcoming renewals remain snapshots. Click a metric with report access to inspect its underlying records. Search before exporting to limit the CSV to the intended records. Export includes all matching pages.
+
+Collected revenue uses positive paid INR invoices excluding waivers. It does not constitute an audited profit or net-refund statement. MRR divides active quarterly prices by three and annual prices by twelve. ARR uses the unrounded monthly sum multiplied by twelve. Trials, expired periods, suspended schools and lifetime plans contribute no recurring amount. Older paid invoices without an explicit classification are treated as initial for the first payment and renewals thereafter. Historical trial conversion cannot be inferred reliably. Storage on the dashboard measures MongoDB allocated collection and index bytes. It excludes external file storage.
+
+## Onboard and bill a school
+
+Use **School Onboarding Leads** to capture or convert an enquiry. Use **Sales pipeline** to assign work to an active salesperson. Open a lead to record calls, meetings, demonstrations, quoted amounts and follow-up dates. The due filter returns pending contacts. A sales stage cannot create a school. Use the onboarding form to confirm campus details, administrator, subscription and school year.
+
+In **Billing & Invoices**, verify settlement outside the portal before recording a payment. Choose the payment method, enter the bank or processor reference and confirm. A payment covers one period at the plan price. A paid trial starts its first paid period on the payment date. Current paid plans extend from the later of the current end or the payment date. Repeating an identical payment reference returns the original invoice. A conflicting reference requires reconciliation. Selecting a processor records the method only. It does not charge an account or verify a provider webhook.
+
+## Support
+
+School administrators sign in at /help to open a categorized ticket, follow up and rate a resolution. Company support managers use **Customer support** to open a case for a school or assign an existing ticket. Administrators configure first-response targets in hours, applied to new tickets. An escalation shortens the deadline if necessary. A school-visible reply is required before resolution. A new public reply reopens a resolved conversation.
+
+Use **Internal note** for staff-only discussions. The message and its attachment remain private to authorized support staff. The attachment limit is one PDF, PNG or JPEG up to 3 MiB per message. Do not upload secrets or unnecessary student information. The server checks supported signatures and access, but production malware scanning is still required. When another operator changes a ticket, refresh and review the conversation before resubmitting.
+
+## Health and recovery
+
+The health page shows the current API process, a measured database ping and MongoDB storage. A failed or unavailable check needs operator investigation. See [recovery procedures](DATABASE_RECOVERY.md) for the separate encrypted backup worker and restore checks. Production alerts, off-site replication and external-provider testing remain pending.

@@ -18,10 +18,10 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && window.location.pathname !== '/login') {
+    if (error.response?.status === 401 && error.config?.url !== '/auth/login' && window.location.pathname !== '/login') {
       localStorage.removeItem('arion_platform_token');
       localStorage.removeItem('arion_platform_user');
-      window.location.href = '/login';
+      window.location.href = window.location.pathname === '/help' ? '/help' : '/login';
     }
     return Promise.reject(error);
   }
@@ -33,7 +33,8 @@ export const platformApi = {
   getMe: () => api.get('/auth/me'),
 
   // Overview
-  getOverview: () => api.get('/platform-admin/overview'),
+  getOverview: (params) => api.get('/platform-admin/overview', { params }),
+  report: (kind, params) => api.get('/platform-admin/reports/' + kind, { params, responseType: params.format === 'csv' ? 'blob' : 'json' }),
 
   // Schools CRUD & Lifecycle
   getSchools: (params) => api.get('/platform-admin/schools', { params }),

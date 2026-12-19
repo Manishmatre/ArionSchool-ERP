@@ -58,12 +58,27 @@ router.get('/public/check-subdomain/:subdomain', checkSubdomainAvailability);
 router.get('/public/config', getPublicPlatformConfig);
 router.post('/public/leads', createPublicLead);
 
-// All Company Platform Control Plane routes strictly require super_admin authorization
+const team = require('../services/companyAccess');
+const { permit } = team;
+router.post('/public/activate', team.activate);
 router.use(protect);
-router.use(authorize('super_admin'));
+router.get('/session', team.session);
+router.get('/overview', permit('overview'), getPlatformOverview);
+router.get('/reports/:kind', permit('reports'), getPlatformOverview);
+router.use('/sales', permit('sales'), require('./companySales'));
+router.get('/health', permit('health'), require('../services/companyReports').health);
+router.use('/support', permit('support'), require('./companySupport'));
+router.get('/subscriptions', permit('finance'), getAllSubscriptions);
+router.get('/invoices', permit('finance'), getAllInvoices);
+router.post('/subscriptions/:schoolId/invoices', permit('finance.write'), recordSubscriptionInvoice);
+router.get('/plans', permit('finance'), getPlans);
 
-// 1. Overview & Analytics
-router.get('/overview', getPlatformOverview);
+// Everything below is restricted to existing company administrators.
+router.use(authorize('super_admin'));
+router.get('/team', team.list);
+router.post('/team', team.invite);
+router.patch('/team/:id', team.change);
+router.get('/team/:id/activity', team.history);
 
 // 2. Schools / Tenants Full CRUD & Lifecycle
 router.route('/schools')
@@ -81,19 +96,15 @@ router.post('/schools/:id/reset-password', resetSchoolAdminPassword);
 router.post('/schools/:id/impersonate', impersonateSchoolAdmin);
 
 // 3. Subscription Plans Full CRUD
-router.route('/plans')
-  .get(getPlans)
-  .post(createPlan);
+router.post('/plans', createPlan);
 
 router.route('/plans/:id')
   .put(updatePlan)
   .delete(deletePlan);
 
 // 4. Subscriptions & Invoices
-router.get('/subscriptions', getAllSubscriptions);
 router.put('/subscriptions/:schoolId', updateSchoolSubscription);
-router.post('/subscriptions/:schoolId/invoices', recordSubscriptionInvoice);
-router.get('/invoices', getAllInvoices);
+
 
 // 5. Subdomains & Custom Domains Registry
 router.get('/domains', getDomainsRegistry);

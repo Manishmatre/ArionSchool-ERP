@@ -70,7 +70,7 @@ const initSocket = (server) => {
     try {
       const claims = jwt.verify(socket.handshake.auth?.token, process.env.JWT_SECRET);
       const user = await User.findById(claims.id).select(sessionFields).lean();
-      if (!sameSession(user, claims)) return next(new Error('Sign in required'));
+      if (!sameSession(user, claims) || user.role === 'company_employee') return next(new Error('Sign in required'));
       if (user.role !== 'super_admin' && user.franchise && accountDenial(await schoolAccess(user.franchise), user.role)) {
         return next(new Error('School access unavailable'));
       }

@@ -56,3 +56,7 @@ The [isolated recovery drill](TESTING_STRATEGY.md#database-recovery-20154) verif
 ## Student lifecycle v2.0.155
 
 Local profile editing, withdrawal, reinstatement, login revocation and fee preservation passed. The dedicated transfer and alumni actions, all promotion paths and financial reconciliation remain open. Score 2/18 (11.1%).
+
+## Company operations v2.0.156
+
+89/89 tests and two web builds pass. Company onboarding, granular access, settlement and support coverage improved. Commercial launch stays on hold. Production gateways, retention, scalability, the complete role matrix and the other ecosystem phases still need verification. The prior 18-gate score remains 2/18.

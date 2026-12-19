@@ -44,3 +44,20 @@ Class and section mutations under /api/academics and /api/academic validate scho
 - PUT /api/students/:id now applies an explicit field mapping. It rejects a school switch, changing an existing academic year, a conflicting admission or roll number and invalid section placement. An assigned school login is required. A login email change requires a platform administrator. Admission officers cannot change enrollment status. Transferred and graduated records cannot be reopened here.
 - Course, payment and fee total inputs on this endpoint now return 400. Use the dedicated enrollment and finance workflows. This intentionally changes the legacy profile API, which could rewrite financial history. Existing ERP profile forms send no course or payment inputs.
 - DELETE /api/students/:id is a reversible deactivation. It keeps the student, school membership, placement and ledger. Enrollment status and student login state change in the same transaction. Reinstatement via PUT with active status checks capacity and subscription limits. Independent account suspensions are preserved.
+
+## Company portal v2.0.156
+
+All paths below start with /api. Company users sign in through POST /auth/login with portal set to company. Load the authorized role and grants from GET /platform-admin/session. School employees use school authentication. The exception for support is limited to authorized school administrators at /company-help.
+
+| Endpoints under /platform-admin | Access and contract |
+|---|---|
+| GET /overview and GET /reports/:kind | Separate overview and reports grants. Optional from and to inclusive India dates up to 366 days. Reports support literal search, page, limit 1–100 and format=csv. |
+| GET /health | Health grant. Database ping, allocated database bytes and current API process information. |
+| GET and POST /team, PATCH /team/:id, GET /team/:id/activity | Super administrator. Invite, edit, disable, reissue and view recent activity. POST /public/activate exchanges a one-time token for a password. |
+| GET /sales and PATCH /sales/:id | Sales grants. Assigned scope unless authorized for all. Submit version, activity type and details. Assignment requires edit and all-record grants. |
+| GET and POST /support, GET and PATCH /support/:id, GET /support/options, GET /support/:id/files/:file | Assigned support scope or all-ticket grant. Versioned replies, notes, assignments, escalation and resolution. Multipart accepts one attachment. Only super administrators may PUT /support/sla. The parallel /company-help routes use the school's authenticated tenant and hide notes and assignment events. |
+| GET /subscriptions, /plans, /invoices | Finance grant or super administrator. |
+| POST /subscriptions/:schoolId/invoices | Finance write and read grants or super administrator. Confirmed method, reference and exact plan amount required. Returns 201 on posting, 200 on identical replay and 409 on conflicting reference. Arbitrary duration overrides removed. |
+| PUT /subscriptions/:schoolId | Super administrator. Plan and account updates use a transaction and check existing active student and staff counts. |
+
+These are additive contracts on the existing /api base. Formal API versioning and compatibility testing with older external consumers remain open.

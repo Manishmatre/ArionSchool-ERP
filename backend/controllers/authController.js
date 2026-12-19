@@ -297,6 +297,10 @@ exports.login = async (req, res) => {
       });
     }
 
+    const company = ['company_employee', 'super_admin'].includes(user.role);
+    if ((req.body.portal === 'company' && !company) || (user.role === 'company_employee' && req.body.portal !== 'company')) {
+      return res.status(403).json({ success: false, message: 'Use the login for your authorized portal.' });
+    }
     await recordLoginActivity(req, user, 'password');
 
     const token = generateToken(user);

@@ -29,3 +29,7 @@ Estimates are engineering effort, excluding service approvals. S = up to two day
 - **BLOCKED / high / L — external systems.** No verified production payment, messaging, DNS, device or legal acceptance evidence. Use configured sandbox accounts, provider receipts, signed callbacks and a market-specific review.
 
 The inventory covers the named product areas. Per-control interaction, load, production configuration and external acceptance audits remain open.
+
+## Company portal baseline at 7956086
+
+The separate platform-admin build already contained a dashboard, tenant onboarding, plans, billing, leads, domains, user management, audit and settings screens. The previous browser run verified one super administrator converting a lead, editing the school and reversing deactivation. All protected company APIs depended on super_admin. Missing controls included assigned-record access, company support conversations, date-filtered business reports, live company employee invitations and transaction-safe manual renewal recording. Delivery status now lives in [the company tracker](COMPANY_PORTAL_TRACKER.md). Keep the school ERP and mobile phases behind company verification.

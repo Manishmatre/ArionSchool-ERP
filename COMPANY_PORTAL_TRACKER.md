@@ -4,17 +4,23 @@ The 19 December 2026 company-first directive supersedes the next-task ordering i
 
 | Feature | Platform | Role | Frontend | Backend | Database | Logic | Permissions | Tests | Build | Evidence |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Company dashboard and reports | Company web | Super administrator | Partial | Partial | Existing | Missing date bounds, renewals, support and storage | Super admin only | Pending | Prior | DashboardPage, platformAdminController |
+| Company dashboard and reports | Company web | Admin, overview and reports grants | Dashboard, 17 reports, export | Shared filters and calculations | Subscription, usage and activity | IST periods, current snapshots, 30-second polling | Separate report and dashboard grants | API, Chrome, CSV | Web passed | Same-date refresh fixed and tested. Scheduled reports and scale testing open |
 | Tenant management | Company web | Super administrator | Partial | Partial | Existing | Provisioning and deactivation | Partial | Onboarding passed | Prior | sessionBrowser, onboardingHttp |
 | Plans and subscriptions | Company web | Finance | Partial | Partial | Existing | Lifecycle and limits incomplete | Super admin only | Partial | Prior | SchoolSubscription |
-| Company finance | Company web | Finance | Partial | Partial | Embedded invoices | Payment replay and reversals pending | Super admin only | Pending | Prior | BillingPage |
-| Employee permissions | Company web | Company owner | Global account list | Partial | User | No separate employee scope | Missing | Pending | Prior | UsersPage |
-| CRM | Company web | Sales | Partial | Partial | PlatformLead | Conversion verified, assignment and follow-up incomplete | Super admin only | Partial | Prior | LeadsPage |
-| Support | Company web | Support | Missing | Missing | Missing | Missing | Missing | Pending | Pending | School maintenance is a separate workflow |
+| Company finance | Company web | Finance | Manual invoice posting | Reference deduplication | CompanyReceipt + invoices | Transactional extension and trial conversion | Read and write grants | API race and Chrome payment passed | Web passed | No verified webhooks, reversals, tax or expenses |
+| Employee permissions | Company web | Administrator | Invite, activate, edit, deactivate, history | Dedicated permissions | User and LoginActivity | Expiring invitation, revocation | Profile and action grants | API and Chrome passed | Web passed | Manual delivery. Custom roles and dual identities pending |
+| CRM | Company web | Sales | Assign and record activity | Versioned lead history | PlatformLead | Follow-ups, proposals, stages and conversion | Assigned or all | Scope, quote and stale update tests passed | Web passed | Sales metrics, documents, commissions pending |
+| Support | Company web and /help | Support, school administrator | Scoped inbox and replies | Versioned conversation, attachment, targets | CompanyTicket, CompanyAttachment, CompanyResponseTarget | Routing, deadlines, escalation, rating | School, assignment and internal notes | API and Chrome passed | Web passed | Scanning, email alerts and automatic escalation open |
 | Communication | Company web | Operations | Partial | Partial | Notification | Campaign scheduling and delivery pending | Super admin only | Pending | Prior | SettingsPage |
 | Integrations | Company web | Technical | Partial | Partial | PlatformConfig | Provider checks pending | Super admin only | Pending | Prior | DomainsPage |
-| Monitoring | Company web | Technical | Partial | Partial | LoginActivity | Alerts and job history pending | Super admin only | Partial | Prior | Local encrypted database restore verified |
+| Monitoring | Company web | Technical | Health page | Process and database probe | Database stats | Manual refresh | Health grant | API passed | Web passed | Alerting, worker and incident controls open |
 | Settings | Company web | Owner | Partial | Partial | PlatformConfig | Configuration validation pending | Super admin only | Pending | Prior | SettingsPage |
 | School ERP | School web | School roles | Partial | Partial | Existing | See development tracker | Partial | Prior evidence | Prior | Resume after company phase |
 | Parent, teacher, student and school administrator | Android and iOS | School roles | Partial | Partial | Existing | Role journeys pending | Partial | No device acceptance | Android JS only | Awaiting stable API |
 | Release | All | Operators | Pending | Pending | Pending | No production deployment | Review required | Pending | Pending | See RELEASE_READINESS.md |
+
+## 2.0.156 evidence
+
+[Company administration guide](COMPANY_ADMIN_GUIDE.md) · [Live test record](TESTING_STRATEGY.md#company-portal-20156) · [API contracts](API_AUDIT.md#company-portal-v20156)
+
+Both web builds pass. 89/89 tests passed locally, including school and company browser journeys. Tenant profiles and plan enforcement are next. Company release acceptance is open.

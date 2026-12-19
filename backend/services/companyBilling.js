@@ -1,0 +1,141 @@
+const mongoose = require('mongoose');
+const Subscription = require('../models/SchoolSubscription');
+const School = require('../models/SchoolCampus');
+const Plan = require('../models/SubscriptionPlan');
+const Student = require('../models/Student');
+const Staff = require('../models/Staff');
+const { billingEnd } = require('./provisionSchool');
+const { wrap, reject } = require('./companyAccess');
+
+// The primary key is a normalized payment reference. It is independent of the
+// school so the same transfer cannot be credited to a second subscription.
+const Receipt = mongoose.model('CompanyReceipt', new mongoose.Schema({
+  _id: String, school: { type: mongoose.Schema.Types.ObjectId, required: true },
+  invoice: { type: mongoose.Schema.Types.ObjectId, required: true },
+  actor: { type: mongoose.Schema.Types.ObjectId, required: true },
+  amountPaise: { type: Number, required: true }, method: String, recordedAt: Date
+}));
+const id = value => {
+  if (!mongoose.isObjectIdOrHexString(value)) reject(400, 'Choose an existing school or plan.');
+  return value;
+};
+
+const payment = wrap(async (req, res) => {
+  const schoolId = id(req.params.schoolId);
+  const { amount, paymentMethod, status = 'paid' } = req.body;
+  const ref = typeof req.body.paymentReference === 'string' ? req.body.paymentReference.trim().toUpperCase() : '';
+  if (!/^[A-Z0-9][A-Z0-9_./-]{2,99}$/.test(ref) || !['upi','cheque','manual','bank_transfer','razorpay'].includes(paymentMethod)) {
+    reject(400, 'Specify the payment method and a valid transaction reference.');
+  }
+  if (!['string','number'].includes(typeof amount) || !/^\d{1,10}(\.\d{1,2})?$/.test(String(amount)) || Number(amount) <= 0 ||
+    status !== 'paid' || req.body.extendDays !== undefined) reject(400, 'Only confirmed payments for the plan period are accepted.');
+  const amountPaise = Math.round(Number(amount) * 100);
+  let invoice;
+  let replay;
+  async function previous(receipt, session) {
+    if (String(receipt.school) !== schoolId || receipt.amountPaise !== amountPaise || receipt.method !== paymentMethod) {
+      reject(409, 'That payment reference is already in use.');
+    }
+    const subscription = await Subscription.findOne({ school: schoolId }).session(session);
+    invoice = subscription?.invoices.id(receipt.invoice);
+    if (!invoice) reject(409, 'Payment reference needs reconciliation.');
+    replay = true;
+  }
+  try {
+    await mongoose.connection.transaction(async tx => {
+      const receipt = await Receipt.findById(ref).session(tx);
+      if (receipt) return previous(receipt, tx);
+      const sub = await Subscription.findOne({ school: schoolId }).session(tx);
+      if (!sub) reject(404, 'Subscription not found.');
+      const plan = await Plan.findById(sub.plan).session(tx);
+      if (!plan || plan.currency !== 'INR' || Math.round(plan.price * 100) !== amountPaise) reject(400, 'Amount must match the current INR plan price.');
+      if (sub.status === 'suspended' || sub.cancelledAt) reject(409, 'Review the subscription status before posting payment.');
+      if (plan.billingCycle === 'lifetime' && sub.status === 'active' && !sub.currentPeriodEnd) reject(409, 'Lifetime access is already active.');
+      if (await Subscription.exists({ 'invoices.paymentReference': ref }).collation({ locale: 'en', strength: 2 }).session(tx)) {
+        reject(409, 'Reference exists on an earlier invoice. Reconcile it before proceeding.');
+      }
+      const now = new Date();
+      const start = sub.status === 'active' && sub.currentPeriodEnd > now ? sub.currentPeriodEnd : now;
+      const end = billingEnd(start, plan.billingCycle);
+      const record = sub.invoices.create({ amount: amountPaise / 100, currency: 'INR', paidAt: now, status,
+        billingPeriodStart: start, billingPeriodEnd: end, paymentMethod, paymentReference: ref,
+        kind: sub.status === 'trial' ? 'conversion' : sub.invoices.some(i => i.status === 'paid') ? 'renewal' : 'initial',
+        planName: plan.name, recordedBy: req.user._id });
+      record.invoiceNumber = 'INV-ARION-' + now.getUTCFullYear() + '-' + record._id.toString().toUpperCase();
+      await new Receipt({ _id: ref, amountPaise, actor: req.user._id, school: schoolId, invoice: record._id,
+        method: paymentMethod, recordedAt: now }).save({ session: tx });
+      const updated = await School.updateOne({ _id: schoolId }, { $set: { plan: plan._id, planExpiresAt: end } }, { session: tx });
+      if (!updated.matchedCount) reject(404, 'School unavailable.');
+      sub.invoices.push(record);
+      sub.status = 'active';
+      sub.currentPeriodStart = start;
+      sub.currentPeriodEnd = end;
+      sub.lastPaymentAt = now;
+      await sub.save({ session: tx });
+      invoice = record;
+      replay = false;
+    });
+  } catch (error) {
+    if (error.code !== 11000) throw error;
+    const receipt = await Receipt.findById(ref);
+    if (!receipt) throw error;
+    await previous(receipt, null);
+  }
+  res.status(replay ? 200 : 201).json({ success: true, replay, data: invoice });
+});
+
+const change = wrap(async (req, res) => {
+  const schoolId = id(req.params.schoolId);
+  const { planId, status, studentQuotaOverride, autoRenew, currentPeriodEnd, trialEndsAt } = req.body;
+  if (status !== undefined && !['trial','active','expired','past_due','suspended'].includes(status)) reject(400, 'Invalid status.');
+  if (autoRenew !== undefined && typeof autoRenew !== 'boolean') reject(400, 'Invalid automatic renewal setting.');
+  let result;
+  await mongoose.connection.transaction(async tx => {
+    const campus = await School.findOneAndUpdate({ _id: schoolId }, { $inc: { academicRevision: 1 } }, { session: tx });
+    if (!campus) reject(404, 'School unavailable.');
+    const existing = await Subscription.findOne({ school: schoolId }).session(tx);
+    const plan = await Plan.findById(id(planId || existing?.plan)).session(tx);
+    if (!plan || (!plan.isActive && String(existing?.plan) !== plan.id)) reject(400, 'Choose an available plan.');
+    const sub = existing || new Subscription({ school: schoolId, plan: plan._id });
+    const now = new Date();
+    const changedPlan = String(sub.plan) !== plan.id;
+    const next = status || sub.status;
+    if (studentQuotaOverride !== undefined) {
+      if (studentQuotaOverride === '' || studentQuotaOverride === null) sub.studentQuotaOverride = null;
+      else if (!['number','string'].includes(typeof studentQuotaOverride) || !/^\d{1,8}$/.test(String(studentQuotaOverride))) reject(400, 'Use a whole nonnegative student limit.');
+      else sub.studentQuotaOverride = Number(studentQuotaOverride);
+    }
+    if (next === 'active' || next === 'trial') {
+      const max = sub.studentQuotaOverride ?? plan.maxStudents;
+      if (max > 0 && await Student.countDocuments({ franchise: schoolId, status: 'active' }).session(tx) > max) reject(409, 'Current students exceed the proposed limit.');
+      if (plan.maxStaff > 0 && await Staff.countDocuments({ franchise: schoolId, status: 'active' }).session(tx) > plan.maxStaff) reject(409, 'Current staff exceed the proposed limit.');
+    }
+    const parse = raw => {
+      if (typeof raw !== 'string' || !/^\d{4}-\d\d-\d\d(?:T.*)?$/.test(raw) || !Number.isFinite(Date.parse(raw)) ||
+        new Date(raw.slice(0, 10)).toISOString().slice(0, 10) !== raw.slice(0, 10)) reject(400, 'Invalid end date.');
+      return new Date(raw);
+    };
+    if (next === 'trial') {
+      if (!plan.trialDays) reject(400, 'This plan does not have a trial.');
+      if (!existing || sub.status !== 'trial') sub.trialStartsAt = now;
+      if (trialEndsAt) sub.trialEndsAt = parse(trialEndsAt);
+      else if (!existing || sub.status !== 'trial' || changedPlan) sub.trialEndsAt = new Date(+now + plan.trialDays * 86400000);
+      sub.currentPeriodEnd = null;
+      if (!(sub.trialEndsAt > now)) reject(400, 'Select a future trial end date.');
+    } else if (next === 'active' || next === 'past_due') {
+      if (plan.billingCycle === 'lifetime') sub.currentPeriodEnd = null;
+      else if (currentPeriodEnd) sub.currentPeriodEnd = parse(currentPeriodEnd);
+      else if (!existing || changedPlan || !sub.currentPeriodEnd) sub.currentPeriodEnd = billingEnd(now, plan.billingCycle);
+      if (next === 'active' && plan.billingCycle !== 'lifetime' && !(sub.currentPeriodEnd > now)) reject(400, 'Select a future period end.');
+    }
+    if (autoRenew !== undefined) sub.autoRenew = autoRenew;
+    sub.plan = plan._id;
+    sub.status = next;
+    await sub.save({ session: tx });
+    await School.updateOne({ _id: schoolId }, { $set: { plan: plan._id,
+      planExpiresAt: next === 'trial' ? sub.trialEndsAt : sub.currentPeriodEnd } }, { session: tx });
+    result = sub;
+  });
+  res.json({ success: true, data: result });
+});
+module.exports = { payment, change };

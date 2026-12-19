@@ -77,6 +77,13 @@ const platformLeadSchema = new mongoose.Schema({
     ref: 'SchoolCampus',
     default: null
   },
+  nextFollowUp: Date,
+  pipeline: { type: String, enum: ['new','contacted','demo_scheduled','proposal_sent','negotiation','lost'] },
+  interactions: [{
+    actor: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    name: String, type: { type: String, required: true }, stage: String, note: String, quote: Number,
+    at: { type: Date, default: Date.now }
+  }],
   assignedTo: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',

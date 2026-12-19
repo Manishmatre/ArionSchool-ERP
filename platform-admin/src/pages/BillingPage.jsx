@@ -1,3 +1,4 @@
+import { can, useAuth } from '../context/AuthContext';
 import React, { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { FiCreditCard, FiFileText, FiPlus, FiEdit2, FiX, FiCheckCircle } from 'react-icons/fi';
@@ -5,6 +6,8 @@ import ConsoleLayout from '../components/ConsoleLayout';
 import { platformApi } from '../api/platformApi';
 
 export default function BillingPage() {
+  const { user } = useAuth();
+  const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState('subscriptions');
   const [subs, setSubs] = useState([]);
   const [invoices, setInvoices] = useState([]);
@@ -15,7 +18,7 @@ export default function BillingPage() {
   const [subForm, setSubForm] = useState({ planId: '', status: 'active', currentPeriodEnd: '', studentQuotaOverride: '' });
 
   const [invoiceModalSub, setInvoiceModalSub] = useState(null);
-  const [invForm, setInvForm] = useState({ amount: 12000, paymentMethod: 'razorpay', paymentReference: '', extendDays: 365 });
+  const [invForm, setInvForm] = useState({});
 
   const load = async () => {
     setLoading(true);
@@ -42,6 +45,8 @@ export default function BillingPage() {
     setSubForm({
       planId: s.plan?._id || '',
       status: s.status || 'active',
+      autoRenew: s.autoRenew,
+      trialEndsAt: s.trialEndsAt?.slice(0, 10) || '',
       currentPeriodEnd: s.currentPeriodEnd ? new Date(s.currentPeriodEnd).toISOString().split('T')[0] : '',
       studentQuotaOverride: s.studentQuotaOverride ?? ''
     });
@@ -50,7 +55,11 @@ export default function BillingPage() {
   const handleUpdateSub = async (e) => {
     e.preventDefault();
     try {
-      await platformApi.updateSubscription(editSub.school._id, subForm);
+      const updates = { ...subForm };
+      for (const key of ['currentPeriodEnd', 'trialEndsAt']) {
+        if (updates[key] === (editSub[key]?.slice(0, 10) || '')) delete updates[key];
+      }
+      await platformApi.updateSubscription(editSub.school._id, updates);
       toast.success('Subscription updated');
       setEditSub(null);
       load();
@@ -62,23 +71,25 @@ export default function BillingPage() {
   const openRecordInvoice = (s) => {
     setInvoiceModalSub(s);
     setInvForm({
-      amount: s.plan?.price || 12000,
-      paymentMethod: 'razorpay',
+      amount: s.plan?.price,
+      paymentMethod: 'bank_transfer',
       paymentReference: '',
-      extendDays: 365
+
     });
   };
 
   const handleRecordInvoice = async (e) => {
     e.preventDefault();
+    if (saving || !window.confirm('Record this confirmed payment and activate the plan period?')) return;
+    setSaving(true);
     try {
-      await platformApi.recordInvoice(invoiceModalSub.school._id, invForm);
-      toast.success('Invoice recorded & subscription extended');
+      const response = await platformApi.recordInvoice(invoiceModalSub.school._id, invForm);
+      toast.success(response.data.replay ? 'This payment was already recorded.' : 'Invoice recorded and subscription activated');
       setInvoiceModalSub(null);
       load();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to record invoice');
-    }
+    } finally { setSaving(false); }
   };
 
   const totalCollected = invoices.filter((i) => i.status === 'paid').reduce((sum, i) => sum + Number(i.amount || 0), 0);
@@ -136,7 +147,7 @@ export default function BillingPage() {
                   <tr><td colSpan={6} className="py-10 text-center text-slate-400">No subscriptions recorded.</td></tr>
                 ) : (
                   subs.map((s) => {
-                    const quota = s.studentQuotaOverride || s.plan?.maxStudents || 0;
+                    const quota = s.studentQuotaOverride ?? s.plan?.maxStudents ?? 0;
                     const pct = quota > 0 ? Math.min(100, Math.round(((s.currentStudents || 0) / quota) * 100)) : 0;
                     return (
                       <tr key={s._id} className="hover:bg-slate-50/70">
@@ -160,7 +171,7 @@ export default function BillingPage() {
                           )}
                         </td>
                         <td className="py-3.5 px-4 font-mono text-slate-700">
-                          {s.currentPeriodEnd ? new Date(s.currentPeriodEnd).toLocaleDateString('en-IN') : '-'}
+                          {(s.status === 'trial' ? s.trialEndsAt : s.currentPeriodEnd) ? new Date(s.status === 'trial' ? s.trialEndsAt : s.currentPeriodEnd).toLocaleDateString('en-IN') : '-'}
                         </td>
                         <td className="py-3.5 px-4">
                           <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
@@ -172,12 +183,12 @@ export default function BillingPage() {
                         </td>
                         <td className="py-3.5 px-4 text-right">
                           <div className="inline-flex items-center gap-1.5">
-                            <button onClick={() => openRecordInvoice(s)} className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[11px] inline-flex items-center gap-1">
+                            {can(user, 'finance.write') && s.school && s.plan?.price > 0 && s.status !== 'suspended' && !(s.plan.billingCycle === 'lifetime' && s.status === 'active') && <button onClick={() => openRecordInvoice(s)} className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[11px] inline-flex items-center gap-1">
                               <FiPlus className="w-3 h-3" /> Record Payment
-                            </button>
-                            <button onClick={() => openEditSub(s)} className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">
+                            </button>}
+                            {user.role === 'super_admin' && s.school && <button aria-label="Edit subscription" onClick={() => openEditSub(s)} className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">
                               <FiEdit2 className="w-3.5 h-3.5" />
-                            </button>
+                            </button>}
                           </div>
                         </td>
                       </tr>
@@ -249,7 +260,7 @@ export default function BillingPage() {
               <div>
                 <label className="label">Subscription Plan</label>
                 <select className="input" value={subForm.planId} onChange={(e) => setSubForm({ ...subForm, planId: e.target.value })}>
-                  {plans.map((p) => <option key={p._id} value={p._id}>{p.name} (₹{p.price})</option>)}
+                  {plans.filter(p => p.isActive || p._id === editSub.plan?._id).map((p) => <option key={p._id} value={p._id}>{p.name} (₹{p.price})</option>)}
                 </select>
               </div>
               <div>
@@ -263,8 +274,10 @@ export default function BillingPage() {
                 </select>
               </div>
               <div>
-                <label className="label">Renewal / Expiry Date</label>
-                <input type="date" className="input" value={subForm.currentPeriodEnd} onChange={(e) => setSubForm({ ...subForm, currentPeriodEnd: e.target.value })} />
+                {subForm.status === 'trial' ? <label className="label">Trial end date<input type="date" className="input" value={subForm.trialEndsAt} onChange={e => setSubForm({ ...subForm, trialEndsAt: e.target.value })} /></label>
+                  : ['active','past_due'].includes(subForm.status) && plans.find(p => p._id === subForm.planId)?.billingCycle !== 'lifetime' &&
+                  <label className="label">Period end date<input type="date" className="input" value={subForm.currentPeriodEnd} onChange={e => setSubForm({ ...subForm, currentPeriodEnd: e.target.value })} /></label>}
+                <label className="text-sm flex gap-2 mt-2"><input type="checkbox" checked={!!subForm.autoRenew} onChange={e => setSubForm({ ...subForm, autoRenew: e.target.checked })} />Auto-renew preference</label>
               </div>
               <div>
                 <label className="label">Custom Student Quota Override (blank = plan default)</label>
@@ -291,7 +304,7 @@ export default function BillingPage() {
             <form onSubmit={handleRecordInvoice} className="mt-4 space-y-4">
               <div>
                 <label className="label">Amount Received (INR) *</label>
-                <input required type="number" min={0} className="input" value={invForm.amount} onChange={(e) => setInvForm({ ...invForm, amount: e.target.value })} />
+                <input readOnly aria-label="Payment amount" type="number" className="input" value={invForm.amount} onChange={(e) => setInvForm({ ...invForm, amount: e.target.value })} />
               </div>
               <div>
                 <label className="label">Payment Method</label>
@@ -305,15 +318,14 @@ export default function BillingPage() {
               </div>
               <div>
                 <label className="label">Transaction / UTR Reference</label>
-                <input className="input font-mono" value={invForm.paymentReference} onChange={(e) => setInvForm({ ...invForm, paymentReference: e.target.value })} placeholder="pay_xxx / UTR12345" />
+                <input required aria-label="Payment reference" minLength={3} maxLength={100} className="input font-mono" value={invForm.paymentReference} onChange={(e) => setInvForm({ ...invForm, paymentReference: e.target.value })} placeholder="pay_xxx / UTR12345" />
               </div>
               <div>
-                <label className="label">Extend License By (Days)</label>
-                <input type="number" min={1} className="input" value={invForm.extendDays} onChange={(e) => setInvForm({ ...invForm, extendDays: e.target.value })} />
+                <p className="text-xs text-slate-600">Manually confirm one {invoiceModalSub.plan.billingCycle} plan period. Check settlement with the provider before posting.</p>
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setInvoiceModalSub(null)} className="btn-secondary">Cancel</button>
-                <button type="submit" className="btn-primary">Issue Invoice & Activate</button>
+                <button type="submit" disabled={saving} className="btn-primary">Issue Invoice & Activate</button>
               </div>
             </form>
           </div>

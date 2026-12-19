@@ -1,6 +1,5 @@
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
-const os = require('os');
 const { provisionSchool } = require('../services/provisionSchool');
 const SchoolCampus = require('../models/SchoolCampus');
 const SchoolSubscription = require('../models/SchoolSubscription');
@@ -17,7 +16,7 @@ const LoginActivity = require('../models/LoginActivity');
 const AiUsageLog = require('../models/AiUsageLog');
 const pkg = require('../package.json');
 
-const APP_VERSION = pkg.version || '2.0.102';
+const APP_VERSION = pkg.version;
 
 const RESERVED_SUBDOMAINS = new Set([
   'www', 'app', 'admin', 'api', 'console', 'platform', 'mail', 'smtp',
@@ -157,137 +156,7 @@ exports.createPublicLead = async (req, res, next) => {
 
 // @desc    Get Platform-level SaaS Overview (Super Admin)
 // @route   GET /api/platform-admin/overview
-exports.getPlatformOverview = async (req, res, next) => {
-  try {
-    const [
-      totalSchools,
-      activeSchools,
-      suspendedSchools,
-      pendingSchools,
-      totalStudents,
-      totalStaff,
-      totalUsers,
-      subscriptions,
-      plans,
-      totalLeads,
-      newLeads,
-      recentSchools,
-      recentLeads,
-      aiCallsCount
-    ] = await Promise.all([
-      SchoolCampus.countDocuments(),
-      SchoolCampus.countDocuments({ status: 'active' }),
-      SchoolCampus.countDocuments({ status: 'suspended' }),
-      SchoolCampus.countDocuments({ status: 'pending' }),
-      Student.countDocuments({ status: 'active' }),
-      Staff.countDocuments({ status: 'active' }),
-      User.countDocuments(),
-      SchoolSubscription.find().populate('plan', 'name code price billingCycle').populate('school', 'name code'),
-      SubscriptionPlan.find().sort({ price: 1 }),
-      PlatformLead.countDocuments(),
-      PlatformLead.countDocuments({ status: 'new' }),
-      SchoolCampus.find().sort({ createdAt: -1 }).limit(6).select('name code subdomain status board address.city createdAt'),
-      PlatformLead.find().sort({ createdAt: -1 }).limit(6),
-      AiUsageLog.countDocuments().catch(() => 0)
-    ]);
-
-    let trialCount = 0;
-    let expiredCount = 0;
-    let totalRevenue = 0;
-    let estimatedMrr = 0;
-    const planDistribution = {};
-    const monthlyRevenueMap = {};
-    const now = new Date();
-
-    // Initialize last 6 months buckets for chart
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const key = d.toLocaleString('en-IN', { month: 'short', year: '2-digit' });
-      monthlyRevenueMap[key] = { month: key, revenue: 0, schools: 0 };
-    }
-
-    subscriptions.forEach((sub) => {
-      if (sub.status === 'trial') trialCount++;
-      if (sub.status === 'expired' || (sub.currentPeriodEnd && now > sub.currentPeriodEnd)) expiredCount++;
-
-      const planName = sub.plan?.name || 'Unassigned';
-      planDistribution[planName] = (planDistribution[planName] || 0) + 1;
-
-      if (sub.status === 'active' && sub.plan?.price) {
-        if (sub.plan.billingCycle === 'monthly') estimatedMrr += sub.plan.price;
-        else if (sub.plan.billingCycle === 'quarterly') estimatedMrr += Math.round(sub.plan.price / 3);
-        else if (sub.plan.billingCycle === 'annual') estimatedMrr += Math.round(sub.plan.price / 12);
-      }
-
-      if (Array.isArray(sub.invoices)) {
-        sub.invoices.forEach((inv) => {
-          if (inv.status === 'paid' && inv.amount) {
-            totalRevenue += inv.amount;
-            const dt = new Date(inv.paidAt || inv.createdAt || now);
-            const key = dt.toLocaleString('en-IN', { month: 'short', year: '2-digit' });
-            if (monthlyRevenueMap[key]) {
-              monthlyRevenueMap[key].revenue += inv.amount;
-            }
-          }
-        });
-      }
-    });
-
-    // Add schools created per month to chart
-    const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1);
-    const schoolGrowth = await SchoolCampus.find({ createdAt: { $gte: sixMonthsAgo } }).select('createdAt');
-    schoolGrowth.forEach((sc) => {
-      const dt = new Date(sc.createdAt);
-      const key = dt.toLocaleString('en-IN', { month: 'short', year: '2-digit' });
-      if (monthlyRevenueMap[key]) {
-        monthlyRevenueMap[key].schools += 1;
-      }
-    });
-
-    const memUsage = process.memoryUsage();
-    const systemHealth = {
-      database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
-      dbName: mongoose.connection.name || 'primary',
-      uptimeSeconds: Math.floor(process.uptime()),
-      memoryUsedMb: Math.round(memUsage.rss / 1024 / 1024),
-      totalMemMb: Math.round(os.totalmem() / 1024 / 1024),
-      nodeVersion: process.version,
-      systemVersion: APP_VERSION
-    };
-
-    res.status(200).json({
-      success: true,
-      data: {
-        metrics: {
-          totalSchools,
-          activeSchools,
-          trialSchools: trialCount,
-          suspendedSchools,
-          pendingSchools,
-          expiredSchools: expiredCount,
-          totalStudents,
-          totalStaff,
-          totalUsers,
-          totalRevenue,
-          estimatedMrr,
-          estimatedArr: estimatedMrr * 12,
-          totalLeads,
-          newLeads,
-          aiCallsCount,
-          systemVersion: APP_VERSION
-        },
-        plansCount: plans.length,
-        planDistribution: Object.entries(planDistribution).map(([name, value]) => ({ name, value })),
-        monthlySeries: Object.values(monthlyRevenueMap),
-        recentSchools,
-        recentLeads,
-        systemHealth
-      }
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+exports.getPlatformOverview = require('../services/companyReports').report;
 
 // ============================================================
 // 2. SCHOOLS / TENANTS FULL CRUD & LIFECYCLE CONTROL
@@ -712,11 +581,12 @@ exports.deletePlan = async (req, res, next) => {
 exports.getAllSubscriptions = async (req, res, next) => {
   try {
     const subs = await SchoolSubscription.find()
-      .populate('school', 'name code subdomain status owner.email')
+      .populate('school', 'name code subdomain status')
       .populate('plan', 'name code price billingCycle maxStudents')
       .sort({ updatedAt: -1 });
 
     const studentCounts = await Student.aggregate([
+      { $match: { status: 'active' } },
       { $group: { _id: '$franchise', count: { $sum: 1 } } }
     ]);
     const countMap = {};
@@ -733,80 +603,8 @@ exports.getAllSubscriptions = async (req, res, next) => {
   }
 };
 
-exports.updateSchoolSubscription = async (req, res, next) => {
-  try {
-    const { schoolId } = req.params;
-    const { planId, status, currentPeriodEnd, trialEndsAt, studentQuotaOverride, autoRenew } = req.body;
-
-    let sub = await SchoolSubscription.findOne({ school: schoolId });
-    if (!sub) {
-      if (!planId) return res.status(400).json({ success: false, message: 'planId is required to create subscription' });
-      sub = new SchoolSubscription({ school: schoolId, plan: planId });
-    }
-
-    if (planId) sub.plan = planId;
-    if (status) sub.status = status;
-    if (currentPeriodEnd) sub.currentPeriodEnd = new Date(currentPeriodEnd);
-    if (trialEndsAt) sub.trialEndsAt = new Date(trialEndsAt);
-    if (studentQuotaOverride !== undefined) sub.studentQuotaOverride = studentQuotaOverride === '' ? null : Number(studentQuotaOverride);
-    if (typeof autoRenew === 'boolean') sub.autoRenew = autoRenew;
-
-    await sub.save();
-
-    await SchoolCampus.findByIdAndUpdate(schoolId, {
-      plan: sub.plan,
-      planExpiresAt: sub.status === 'trial' ? sub.trialEndsAt : sub.currentPeriodEnd
-    });
-
-    const populated = await SchoolSubscription.findById(sub._id).populate('school', 'name code').populate('plan');
-    res.status(200).json({ success: true, message: 'School subscription updated', data: populated });
-  } catch (error) {
-    next(error);
-  }
-};
-
-exports.recordSubscriptionInvoice = async (req, res, next) => {
-  try {
-    const { schoolId } = req.params;
-    const { amount, paymentMethod = 'razorpay', paymentReference = '', status = 'paid', extendDays = 365 } = req.body;
-
-    const sub = await SchoolSubscription.findOne({ school: schoolId });
-    if (!sub) return res.status(404).json({ success: false, message: 'Subscription not found for this school' });
-
-    const invoiceNumber = `INV-ARION-${new Date().getFullYear()}-${String(Math.floor(100000 + Math.random() * 900000))}`;
-    const now = new Date();
-    const newPeriodEnd = new Date(Math.max(now.getTime(), sub.currentPeriodEnd ? sub.currentPeriodEnd.getTime() : now.getTime()) + Number(extendDays) * 86400000);
-
-    sub.invoices.push({
-      invoiceNumber,
-      amount: Number(amount),
-      currency: 'INR',
-      billingPeriodStart: now,
-      billingPeriodEnd: newPeriodEnd,
-      paidAt: status === 'paid' ? now : undefined,
-      paymentMethod,
-      paymentReference,
-      status
-    });
-
-    if (status === 'paid') {
-      sub.status = 'active';
-      sub.lastPaymentAt = now;
-      sub.currentPeriodEnd = newPeriodEnd;
-      await SchoolCampus.findByIdAndUpdate(schoolId, { planExpiresAt: newPeriodEnd });
-    }
-
-    await sub.save();
-
-    res.status(201).json({
-      success: true,
-      message: `Invoice ${invoiceNumber} recorded successfully`,
-      data: sub
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+exports.updateSchoolSubscription = require('../services/companyBilling').change;
+exports.recordSubscriptionInvoice = require('../services/companyBilling').payment;
 
 exports.getAllInvoices = async (req, res, next) => {
   try {
@@ -822,7 +620,7 @@ exports.getAllInvoices = async (req, res, next) => {
           schoolId: sub.school?._id,
           schoolName: sub.school?.name || 'Deleted School',
           schoolCode: sub.school?.code || '-',
-          planName: sub.plan?.name || '-'
+          planName: inv.planName || sub.plan?.name || '-'
         });
       });
     });
@@ -906,7 +704,9 @@ exports.createLead = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Convert leads using school setup.' });
     }
     const lead = await PlatformLead.create({
-      ...req.body,
+      ...Object.fromEntries(Object.entries(req.body).filter(([key]) => [
+        'schoolName','contactName','designation','email','phone','city','state','studentCount','board','source','status','notes','offerCode'
+      ].includes(key))),
       requestedSubdomain: sanitizeSubdomain(req.body.requestedSubdomain || ''),
       source: req.body.source || 'manual'
     });
@@ -954,6 +754,8 @@ exports.getAllUsers = async (req, res, next) => {
     const { role, search, schoolId, franchise, limit = 100 } = req.query;
     const filter = {};
     if (role && role !== 'all') filter.role = role;
+    if (filter.role === 'company_employee') return res.status(403).json({ success: false, message: 'Use company team management.' });
+    if (!filter.role) filter.role = { $ne: 'company_employee' };
     const assignedSchoolId = schoolId || franchise;
     if (assignedSchoolId && assignedSchoolId !== 'all') filter.franchise = assignedSchoolId;
     if (search) {
@@ -1034,6 +836,7 @@ exports.updatePlatformUser = async (req, res, next) => {
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
 
+    if (user.role === 'company_employee') return res.status(403).json({ success: false, message: 'Use company team management.' });
     const { name, email, mobile, role, isActive, password } = req.body;
     const schoolId = req.body.schoolId ?? req.body.franchise;
     const managedRoles = ['super_admin', 'school_owner', 'school_admin', 'principal', 'vice_principal'];
@@ -1083,7 +886,7 @@ exports.deletePlatformUser = async (req, res, next) => {
     if (req.params.id === req.user._id.toString()) {
       return res.status(400).json({ success: false, message: 'You cannot delete your own active super admin account.' });
     }
-    const user = await User.findByIdAndDelete(req.params.id);
+    const user = await User.findOneAndDelete({ _id: req.params.id, role: { $ne: 'company_employee' } });
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
     res.status(200).json({ success: true, message: 'User deleted permanently' });
   } catch (error) {

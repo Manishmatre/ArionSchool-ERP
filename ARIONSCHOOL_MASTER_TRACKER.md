@@ -1,5 +1,9 @@
 # ARIONSCHOOL ERP — Master Development Tracker
 
+## 19 December 2026 • Company operations v2.0.156
+
+New order follows [the company portal tracker](COMPANY_PORTAL_TRACKER.md). Prior school tasks remain queued. Company dashboard, report exports, employee permissions and invitations, assigned sales activity, support with school replies, health and manual payment controls have local evidence. Both web builds passed. 89/89 tests and database recovery passed. [Operator guide](COMPANY_ADMIN_GUIDE.md) and [verification](TESTING_STRATEGY.md#company-portal-20156). Next implement tenant profiles, verification and plan enforcement. Keep the larger company phase open.
+
 ## 19 December 2026 • Student editing and withdrawal v2.0.155
 
 87/87 tests passed, zero skipped. A school owner edited a profile, changed section and roll number, reloaded the saved data, withdrew the student and reinstated the login. The APIs rejected competing over-capacity moves, profile-based payment changes and unauthorized edits. The isolated restore rechecked login, student and fees with 95 collections and 264 records. See [tests](TESTING_STRATEGY.md#student-profiles-20155), [API changes](API_AUDIT.md#v20155-student-profiles) and [launch blockers](KNOWN_ISSUES.md).
@@ -34,7 +38,7 @@ See [the verification log](TESTING_STRATEGY.md#foundation-20149) and [release re
 
 **Company:** ArionexTech  
 **Product:** ArionSchool ERP / School Operating System / Multi-Tenant SaaS  
-**Last Updated:** 19 December 2026 | Version: v2.0.155
+**Last Updated:** 19 December 2026 | Version: v2.0.156
 **Integrity Rule:** No feature marked `VERIFIED` or `PRODUCTION_READY` without automated test + real UI/API/DB execution evidence.
 
 ---

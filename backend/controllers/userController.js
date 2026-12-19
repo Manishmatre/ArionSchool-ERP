@@ -96,6 +96,9 @@ exports.updateUser = async (req, res) => {
       });
     }
 
+    if (user.role === 'company_employee' || role === 'company_employee') {
+      return res.status(403).json({ success: false, message: 'Use company team management.' });
+    }
     user.name = name || user.name;
     user.email = email || user.email;
     user.mobile = mobile || user.mobile;
@@ -131,6 +134,7 @@ exports.deleteUser = async (req, res) => {
       });
     }
 
+    if (user.role === 'company_employee') return res.status(403).json({ success: false, message: 'Deactivate employees through company team management.' });
     await user.deleteOne();
 
     res.status(200).json({

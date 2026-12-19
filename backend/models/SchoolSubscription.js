@@ -1,6 +1,9 @@
 const mongoose = require('mongoose');
 
 const invoiceSchema = new mongoose.Schema({
+  kind: { type: String, enum: ['initial', 'conversion', 'renewal'] },
+  planName: String,
+  recordedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   invoiceNumber: {
     type: String,
     required: true

@@ -73,6 +73,12 @@ exports.protect = async (req, res, next) => {
       });
     }
 
+    if (req.user.role === 'company_employee' && (req.user.franchise ||
+        !(req.baseUrl === '/api/platform-admin' ||
+          (req.baseUrl === '/api/auth' && ['/me', '/logout'].includes(req.path)) ||
+          (req.baseUrl === '/api/users' && req.path === '/change-password')))) {
+      return res.status(403).json({ success: false, message: 'Company accounts cannot access school workspaces.' });
+    }
     trackPlatformAction(req, res, req.user);
     if (require('../utils/tenantAccess').isSchoolTenantUser(req.user) && !req.user.franchise &&
         !['/api/auth', '/api/users'].includes(req.baseUrl)) {

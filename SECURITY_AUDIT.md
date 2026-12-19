@@ -23,3 +23,9 @@ The recovery CLI is separate from the HTTP app. It uses operator-supplied config
 ## Student profiles • v2.0.155
 
 Ordinary profile edits can no longer change schools, delete course payments, or create charges for an existing placement. The API validates the linked login, tenant, actor role and current academic record. Enrollment deactivation invalidates active student tokens and only enrollment-disabled accounts are eligible for automatic reactivation. A previously issued token was still denied after reinstatement. Review historical account state and manual suspension changes during withdrawal before rollout.
+
+## Company boundary v2.0.156
+
+Company employees are unassigned to schools. The protected API middleware limits them to the company router, identity, sign out and password change. Company resource handlers then check explicit grants and record ownership. School socket rooms are denied. Invitation links carry an expiring single-use token in a URL fragment. The database keeps only the hash. Membership edits revoke earlier tokens. The private invitation must be shared manually. Production access reviews, automated mail, MFA, scanning of support attachments and retention enforcement remain open.
+
+Customer support obtains the school ID from the authenticated account. Only school administrators can read their school's public replies. Agents need access to the assigned ticket to download attachments. Internal notes are excluded from customer replies and file access. Tickets can be accessed to resolve billing suspension while other school modules remain subject to the existing school access checks.

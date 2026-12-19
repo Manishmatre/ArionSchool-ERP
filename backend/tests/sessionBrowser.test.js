@@ -290,7 +290,7 @@ test('platform console converts a lead into a school with a working principal lo
     await User.create({ ...operator, name: 'Console QA', role: 'super_admin' });
     const Lead = require('../models/PlatformLead');
     const Plan = require('../models/SubscriptionPlan');
-    const plan = await Plan.create({ code: 'QA_CONSOLE', name: 'Console plan', trialDays: 9 });
+    const plan = await Plan.create({ code: 'QA_CONSOLE', name: 'Console plan', trialDays: 9, price: 1200 });
     const lead = await Lead.create({
       schoolName: 'Browser Lead School', contactName: 'Principal Browser', email: 'browser-lead@example.com',
       phone: '9444477777', city: 'Indore', state: 'Madhya Pradesh', board: 'ICSE'
@@ -309,6 +309,13 @@ test('platform console converts a lead into a school with a working principal lo
     await page.getByPlaceholder('Enter your platform password').fill(operator.password);
     await page.locator('form button[type=submit]').click();
     await page.waitForURL(base + '/');
+    await page.getByRole('heading', { name: 'Company dashboard' }).waitFor();
+    await page.getByRole('link', { name: /Revenue collected/ }).waitFor();
+    const refresh = page.waitForResponse(r => r.url().includes('/platform-admin/overview?'));
+    await page.getByRole('button', { name: 'Apply dates' }).click();
+    assert.equal((await refresh).status(), 200);
+    await page.getByRole('link', { name: /Revenue collected/ }).click();
+    await page.getByRole('heading', { name: 'Company reports' }).waitFor();
     await page.goto(base + '/leads');
     await page.locator('tr').filter({ hasText: lead.schoolName }).getByText('Convert to School').click();
     await page.getByText('Convert lead to school', { exact: true }).waitFor();
@@ -356,5 +363,103 @@ test('platform console converts a lead into a school with a working principal lo
     await row.getByTitle('Activate School', { exact: true }).click();
     await row.getByTitle('Suspend School').waitFor();
     assert.equal((await SchoolCampus.findById(campus._id)).status, 'active');
+    const click = (view, name) => view.getByRole('button', { name, exact: true }).click();
+    await page.goto(base + '/billing');
+    await row.getByText('Record Payment').click();
+    await page.getByLabel('Payment reference').fill('QA-BROWSER-INVOICE');
+    page.once('dialog', prompt => prompt.accept());
+    await click(page, 'Issue Invoice & Activate');
+    await page.getByText('Record SaaS Payment').waitFor({ state: 'hidden' });
+    const billing = await require('../models/SchoolSubscription').findOne({ school: campus._id });
+    assert.equal(billing.invoices.length, 1);
+    assert.equal(billing.invoices[0].kind, 'conversion');
+    await page.goto(base + '/reports?kind=revenue');
+    await page.getByLabel('Search report').fill(campus.code);
+    await page.getByText(billing.invoices[0].invoiceNumber).waitFor();
+    await page.getByText('1 records · Page 1 of 1').waitFor();
+    const download = page.waitForEvent('download');
+    await click(page, 'Export CSV');
+    assert.match(fs.readFileSync(await (await download).path(), 'utf8'), /QA-CONSOLE/);
+    await page.goto(base + '/team');
+    await click(page, 'Invite employee');
+    const agentEmail = 'browser-support@example.org';
+    await field('name').fill('Browser Support');
+    await field('email').fill(agentEmail);
+    await field('department').fill('Customer care');
+    await field('designation').fill('Case owner');
+    await field('job').selectOption('Support executive');
+    await click(page, 'Create invitation');
+    const invite = await page.getByLabel('Activation link').inputValue();
+    await click(page, 'Close invitation');
+
+    async function client(url) {
+      const view = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      view.setDefaultTimeout(12000);
+      view.on('pageerror', err => errors.push(err.message));
+      view.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text().slice(0, 130)); });
+      view.on('response', res => { if (res.status() >= 400) errors.push(new URL(res.url()).pathname + ' ' + res.status()); });
+      await view.route('**/*', route => new URL(route.request().url()).origin === base ?
+        route.continue() : route.fulfill({ status: 204 }));
+      await view.goto(url);
+      return view;
+    }
+    const signIn = async (view, email, secret) => {
+      await view.locator('input[type=email]').fill(email);
+      await view.locator('input[type=password]').fill(secret);
+      await view.locator('form button[type=submit]').click();
+    };
+    const support = await client(invite);
+    const secret = require('node:crypto').randomBytes(16).toString('hex');
+    await support.locator('input[name=password]').fill(secret);
+    await support.locator('input[name=repeat]').fill(secret);
+    await click(support, 'Activate account');
+    await support.getByText('Account activated').waitFor();
+    await support.getByRole('link', { name: 'Sign in' }).click();
+    await signIn(support, agentEmail, secret);
+    await support.waitForURL(base + '/support');
+    assert.equal(await support.locator('a[href="/schools"]').count(), 0);
+    await support.goto(base + '/schools');
+    await support.waitForURL(base + '/support');
+
+    const customer = await client(base + '/help');
+    await signIn(customer, lead.email, password);
+    await click(customer, 'New ticket');
+    const subject = 'Verify browser invoice';
+    await customer.locator('input[name=subject]').fill(subject);
+    await customer.locator('textarea[name=message]').fill('Please check our invoice.');
+    await click(customer, 'Create ticket');
+    await customer.getByRole('heading', { name: subject }).waitFor();
+    const Case = require('../models/CompanyTicket');
+    const item = await Case.findOne({ subject, school: campus._id });
+    assert.ok(item);
+    await page.goto(base + '/support');
+    const pick = view => view.getByRole('button', { name: new RegExp(subject) }).click();
+    await pick(page);
+    const agent = await User.findOne({ email: agentEmail });
+    await page.getByLabel('Assign to').selectOption(agent.id);
+    await page.getByText('Assigned to Browser Support', { exact: true }).waitFor();
+    await click(support, 'Refresh');
+    await pick(support);
+    await support.locator('textarea[name=message]').fill('Private verification note');
+    await support.getByLabel('Message visibility').selectOption('note');
+    await click(support, 'Send message');
+    await support.getByText('Private verification note', { exact: true }).waitFor();
+    await support.locator('textarea[name=message]').fill('Invoice payment confirmed');
+    await click(support, 'Send message');
+    await support.getByText('Invoice payment confirmed', { exact: true }).waitFor();
+    await support.getByLabel('Ticket status').selectOption('resolved');
+    await support.getByText('Status changed to resolved').waitFor();
+    await click(customer, 'Refresh');
+    await customer.getByText('Invoice payment confirmed').waitFor();
+    assert.equal(await customer.getByText('Private verification note').count(), 0);
+    await click(customer, '5 ★');
+    await customer.getByText('Rated 5 out of 5').waitFor();
+    assert.equal((await Case.findById(item._id)).rating, 5);
+    assert.equal(await customer.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
+    await page.goto(base + '/team');
+    page.once('dialog', prompt => prompt.accept());
+    await page.locator('article').filter({ hasText: agentEmail }).getByRole('button', { name: 'Deactivate' }).click();
+    await page.getByText(/· inactive/).first().waitFor();
+    assert.equal((await User.findById(agent.id)).isActive, false);
     assert.deepEqual(errors, []);
   });

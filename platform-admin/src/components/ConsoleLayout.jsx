@@ -1,19 +1,25 @@
 import React, { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
-  FiGrid, FiLayers, FiPackage, FiCreditCard, FiInbox, FiGlobe,
+  FiGrid, FiActivity, FiLifeBuoy, FiBriefcase, FiBarChart2, FiLayers, FiPackage, FiCreditCard, FiInbox, FiGlobe,
   FiUsers, FiSettings, FiShield, FiLogOut, FiMenu, FiX, FiExternalLink
 } from 'react-icons/fi';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, accessible } from '../context/AuthContext';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Executive Dashboard', icon: FiGrid, exact: true },
+  { to: '/reports', label: 'Company Reports', icon: FiBarChart2 },
   { to: '/schools', label: 'Schools & Tenants', icon: FiLayers },
   { to: '/plans', label: 'Subscription Plans', icon: FiPackage },
   { to: '/billing', label: 'Billing & Invoices', icon: FiCreditCard },
   { to: '/leads', label: 'School Onboarding Leads', icon: FiInbox },
   { to: '/domains', label: 'Subdomains & DNS', icon: FiGlobe },
-  { to: '/users', label: 'Global Users & Team', icon: FiUsers },
+  { to: '/sales', label: 'Sales pipeline', icon: FiBriefcase },
+  { to: '/support', label: 'Customer support', icon: FiLifeBuoy },
+  { to: '/help', label: 'My school tickets', icon: FiLifeBuoy },
+  { to: '/team', label: 'Company team', icon: FiUsers },
+  { to: '/health', label: 'System health', icon: FiActivity },
+  { to: '/users', label: 'Platform accounts', icon: FiUsers },
   { to: '/audit', label: 'Audit & AI Usage', icon: FiShield },
   { to: '/settings', label: 'System & Broadcasts', icon: FiSettings }
 ];
@@ -25,9 +31,9 @@ export default function ConsoleLayout({ title, subtitle, actions, children }) {
 
   const erpUrl = import.meta.env.VITE_ERP_APP_URL || 'http://localhost:3000';
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
+  const handleLogout = async () => {
+    await logout();
+    navigate(user.customer ? '/help' : '/login');
   };
 
   return (
@@ -42,7 +48,7 @@ export default function ConsoleLayout({ title, subtitle, actions, children }) {
 
       {/* Left Enterprise Control Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-[#0D1321] text-slate-300 flex flex-col border-r border-slate-800/80 transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-64 shrink-0 bg-[#0D1321] text-slate-300 flex flex-col border-r border-slate-800/80 transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -54,7 +60,7 @@ export default function ConsoleLayout({ title, subtitle, actions, children }) {
             <div className="leading-tight">
               <p className="font-extrabold text-white text-sm tracking-tight">SES Educare</p>
               <p className="text-[10px] font-bold uppercase tracking-wider text-brand-400">
-                SaaS Control Plane
+                {user.customer ? 'School support' : 'ArionexTech Company Portal'}
               </p>
             </div>
           </div>
@@ -67,7 +73,7 @@ export default function ConsoleLayout({ title, subtitle, actions, children }) {
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-          {NAV_ITEMS.map((item) => {
+          {NAV_ITEMS.filter(item => accessible(user, item.to)).map((item) => {
             const Icon = item.icon;
             return (
               <NavLink
@@ -92,10 +98,11 @@ export default function ConsoleLayout({ title, subtitle, actions, children }) {
 
         <div className="p-4 border-t border-slate-800/80 space-y-3">
           <a
+            hidden={user.role !== 'super_admin'}
             href={erpUrl}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-800/60 hover:bg-slate-800 text-xs font-semibold text-slate-300 hover:text-white transition"
+            className="items-center justify-between px-3 py-2 rounded-xl bg-slate-800/60 hover:bg-slate-800 text-xs font-semibold text-slate-300 hover:text-white transition"
           >
             <span>Open School ERP App</span>
             <FiExternalLink className="w-3.5 h-3.5 text-brand-400" />
@@ -123,7 +130,7 @@ export default function ConsoleLayout({ title, subtitle, actions, children }) {
         <header className="h-16 bg-white border-b border-slate-200/90 px-4 sm:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
-              onClick={() => setSidebarOpen(true)}
+              aria-label="Open navigation" onClick={() => setSidebarOpen(true)}
               className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
             >
               <FiMenu className="w-5 h-5" />

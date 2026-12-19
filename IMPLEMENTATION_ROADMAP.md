@@ -36,3 +36,7 @@ The encrypted database and scheduling drill passed locally. Next make student pr
 ## v2.0.155 checkpoint
 
 Profile and section changes, soft deletion, withdrawal and reinstatement have local workflow coverage. The next step is the separate transfer and alumni actions. Preserve historical marks, enrollment, guardians and receipts, handle existing manual login restrictions, and exercise capacity and school boundaries during transfer and promotion. Enquiry conversion, bulk imports, financial reconciliation, attendance corrections and exam release remain P0.
+
+## 19 December 2026 • Company portal first
+
+The latest directive prioritizes the [company portal](COMPANY_PORTAL_TRACKER.md). The school lifecycle backlog is retained for the next phase. Verify company operations including employee access, assigned records and billing before starting more school or mobile changes. Validate real provider callbacks in a sandbox before production.
