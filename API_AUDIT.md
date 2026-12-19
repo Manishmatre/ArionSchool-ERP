@@ -114,3 +114,7 @@ PUT /api/platform-admin/subscriptions/:schoolId/add-ons is limited to super admi
 ## Storage v2.0.164
 
 GET /api/platform-admin/schools/:id returns usage.storage to a company administrator. It includes total allocated bytes, plan limit in bytes or null, stored file count and source bytes split by upload, generated, support, reserved and review. No URLs or provider secrets are returned in these totals. An upload that would exceed the tracked limit returns 413 in multipart and help desk flows. A proposed plan reduction below tracked usage returns 409. Upload ownership follows the authenticated campus. Company staff attachments do not consume customer capacity.
+
+## v2.0.165 • Renewals
+
+GET /api/platform-admin/renewals supports status, school and page under finance access. POST /api/platform-admin/renewals/refresh requires finance.write. GET and POST /api/company-help/renewal use only the authenticated school administrator or owner’s tenant. The request checks the displayed plan, end time and amount in paise. A stale request returns 409.

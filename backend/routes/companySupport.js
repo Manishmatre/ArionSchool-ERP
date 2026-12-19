@@ -49,6 +49,8 @@ function visible(req, ticket) {
   const { assignee, escalatedAt, events, ...rest } = ticket;
   return { ...rest, events: events?.filter(e => !['note','change'].includes(e.kind)).map(({ actor, ...safe }) => safe) };
 }
+const { schoolNotice } = require('../services/companyRenewals');
+router.route('/renewal').get(schoolNotice).post(schoolNotice);
 router.post('/checkout/confirm', require('../services/companyGateway').confirm);
 router.get('/checkout', require('../services/companyGateway').checkout);
 router.get('/options', wrap(async (req, res) => {

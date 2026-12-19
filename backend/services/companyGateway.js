@@ -131,6 +131,7 @@ async function applyPayment(entity, state, eventId, actor, expectedOrder) {
         order.issue = undefined;
       }
       await order.save({ session: tx });
+      if (sub && ['failed','review'].includes(order.status)) await require('./companyRenewals').sync(tx, sub._id, new Date());
       await new Event({ _id: eventId, order: order._id, state, payment: entity.id, outcome, actor,
         source: actor ? 'reconciliation' : 'webhook' }).save({ session: tx });
     });

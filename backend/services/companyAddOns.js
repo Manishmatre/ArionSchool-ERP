@@ -55,6 +55,7 @@ const change = wrap(async (req, res) => {
     const amountPaise = require('./companyPromotions').due(sub, plan);
     if (!Number.isSafeInteger(amountPaise) || amountPaise < 1 || amountPaise > 999999999999) reject(400, 'Check the total invoice price.');
     await sub.save({ session: tx });
+    await require('./companyRenewals').sync(tx, sub._id, new Date());
     await logEvent(tx, sub, req.user._id, 'add_ons', before, reason);
     result = { updatedAt: sub.updatedAt, addOns: sub.addOns, amountPaise };
   });

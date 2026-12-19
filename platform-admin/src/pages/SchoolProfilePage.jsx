@@ -118,7 +118,7 @@ export default function SchoolProfilePage() {
           {sub ? <Facts rows={[['Plan',plan?.name],['Status',sub.effectiveStatus],['Cycle',plan?.billingCycle],
             ['Plan price',plan && plan.currency + ' ' + plan.price],['Grace period',sub.gracePeriodDays + ' days'],
             [sub.status === 'trial' ? 'Trial ends' : 'Current period ends',sub.status === 'trial' ? date(sub.trialEndsAt) : plan?.billingCycle === 'lifetime' ? 'Lifetime' : date(sub.currentPeriodEnd)],
-            ['Grace ends',date(sub.graceEndsAt)],['Last payment',date(sub.lastPaymentAt)],['Renewal preference',sub.autoRenew ? 'Automatic' : 'Manual']]} /> : <p>No subscription recorded.</p>}
+            ['Grace ends',date(sub.graceEndsAt)],['Last payment',date(sub.lastPaymentAt)],['Renewal request',sub.autoRenew ? 'Automatic preparation' : 'Manual']]} /> : <p>No subscription recorded.</p>}
           {sub && billing}
           {sub && <SubscriptionAddOns school={data} refresh={refresh} />}
           <h3 className="font-bold">Recent subscription changes</h3>

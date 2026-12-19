@@ -127,6 +127,7 @@ const reserve = wrap(async (req, res) => {
       await offer.save({ session: tx });
     }
     await sub.save({ session: tx });
+    await require('./companyRenewals').sync(tx, sub._id, new Date());
     await logEvent(tx, sub, req.user._id, remove ? 'discount_removed' : 'discount_reserved', before,
       remove ? before.discount.code : sub.discount.code);
     result = { discount: sub.discount, amountPaise: due(sub, plan), updatedAt: sub.updatedAt };

@@ -51,3 +51,7 @@ This workflow supports negotiated whole-term module prices for individual paid I
 ## File metering v2.0.164
 
 Scope begins at deployment with new files handled by the metered paths. Pre-existing Cloudinary objects, legacy local files, generated files stored directly in older database fields and derivatives need an ownership inventory and reconciliation. The available provider configuration is not identified as isolated staging. No external write or deletion was performed. Verify cloud upload, cleanup, multi-file compensation, interrupted reservations and off-site file restore with a dedicated account. Review ambiguous provider operations manually before releasing capacity. School help desk attachments are measured in the local replica set. File scanning is separate work.
+
+## v2.0.165 • Renewal scope
+
+Renewal requests and reminders work inside the applications. Scheduled debits, mandates and external notifications have no acceptance evidence. A company operator must handle failed attempts. Live Razorpay checkout and refund verification remain blocked until dedicated staging configuration is available.

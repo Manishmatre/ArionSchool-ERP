@@ -97,6 +97,7 @@ const schoolSubscriptionSchema = new mongoose.Schema({
 });
 
 schoolSubscriptionSchema.index({ status: 1 });
+schoolSubscriptionSchema.index({ status: 1, trialEndsAt: 1 });
 schoolSubscriptionSchema.index({ currentPeriodEnd: 1 });
 
 module.exports = mongoose.model('SchoolSubscription', schoolSubscriptionSchema);

@@ -117,3 +117,21 @@ The local Windows run used Node 22.19.0, disposable MongoDB 7.0.24 and Chrome. C
 Local logs include storage164.log, usageUI164.log, all164-platform-admin.log, all164-frontend.log and all164.log. The isolation harness clears Cloudinary credentials. No external storage account was used.
 
 Both builds and 101/101 tests passed with no skips. Restore verified 111 collections. School attachment accounting and quota rejection passed locally. Cloud upload completion, deletion, recovery and legacy inventory remain unverified. Next implement renewal preparation and reminders. Commercial acceptance stays at 2/18.
+
+## Subscription renewal requests v2.0.165
+
+Company billing can scan for due terms and open each school from a filtered queue. The background worker checks on startup and every 15 minutes. In-app notices cover 30 days, 7 days, 1 day, grace and overdue. Trial, automatic and school-requested renewals share one record per term. Eligibility, add-ons and discounts are checked against the current subscription. Only a recorded settlement closes the request with an invoice. This does not authorize automatic debits or email delivery.
+
+### Verification of v2.0.165
+
+Windows, Node 22.19.0, MongoDB 7.0.24 and Chrome. Company production build passed in 14.14 s and school in 60 s. Isolated regression passed 104/104 in 190.31 s with no skips. Backup restored 112 collections and 824 documents with a successful API check in 19.14 s.
+
+| Check | Expected | Observed |
+|---|---|---|
+| companyRenewals.test.js | One request per eligible term, exact notice and grace boundaries, access control and cancellation | Passed including concurrent manual requests, restoration and repeated scans |
+| sessionBrowser.test.js | Scan a trial, view the school notice, apply the coupon and settle at the net amount | Initial failure on the original price was corrected. The focused rerun and full Chrome suite showed ₹1,080, no browser errors |
+| companySandboxCheck.test.js and check:company-sandbox | Reject absent or shared settings and unsafe staging inputs, keep values private | Passed. The actual environment lacks four dedicated merchant values and a public staging origin. No network call was made |
+
+Local logs include renew165.log, renewUI165b.log, renewUI165build.log, school165.log and all165.log.
+
+Both builds and 104/104 tests passed with no skips. Restore verified 112 collections. In-app reminders, school requests, automatic requests and manual settlement passed locally. Live Razorpay verification is BLOCKED. Next implement refund initiation, tracking and reconciliation. Commercial acceptance remains 2/18.

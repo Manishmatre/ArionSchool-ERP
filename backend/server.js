@@ -469,9 +469,11 @@ if (isSocketEnabled()) {
 }
 
 let stopReportWorker;
+let stopRenewals;
 const startServer = async () => {
   try {
     await connectDB();
+    stopRenewals = require('./services/companyRenewals').start();
     stopReportWorker = require('./services/companyReportWorker').start();
 
     const { autoSyncAppVersions } = require('./controllers/appVersionController');
@@ -502,6 +504,7 @@ process.on('uncaughtException', (err) => {
 const gracefulShutdown = (signal) => {
   console.log(`${signal} received — closing server`);
   stopReportWorker?.();
+  stopRenewals?.();
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(1), 10000).unref();
 };

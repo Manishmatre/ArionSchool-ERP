@@ -34,3 +34,7 @@ Use the provider's [checkout integration guide](https://razorpay.com/docs/paymen
 - Mobile acceptance later requires the Expo project, Android app ID and signing access, Apple developer team and bundle ID, push credentials, store testing access and representative test devices. Do not upload signing material into this repository.
 
 These inputs are prerequisites for live acceptance. Several provider adapters and workflows still need implementation before these checks can pass.
+
+## v2.0.165 • Sandbox preflight
+
+From backend, run `npm run check:company-sandbox` with the dedicated COMPANY_RAZORPAY_ACCOUNT_ID, COMPANY_RAZORPAY_KEY_ID, COMPANY_RAZORPAY_KEY_SECRET and COMPANY_RAZORPAY_WEBHOOK_SECRET supplied through the server environment. Set COMPANY_STAGING_API_ORIGIN to the staging HTTPS origin. Verify its public accessibility and register the printed callback and event list against the same test merchant. Use `npm run check:company-sandbox -- --check-access` for a read-only order access check. A configuration pass alone proves neither reachability nor webhook delivery. Live verification is BLOCKED here.

@@ -74,6 +74,7 @@ async function settle(tx, sub, { amountPaise, ref, paymentMethod, actor }) {
   sub.currentPeriodEnd = end;
   sub.lastPaymentAt = now;
   await sub.save({ session: tx });
+  await require('./companyRenewals').close(tx, sub._id, record.invoiceNumber, amountPaise);
   await logEvent(tx, sub, actor, 'payment', before, record.invoiceNumber);
   return record;
 }
@@ -176,6 +177,7 @@ const change = wrap(async (req, res) => {
     sub.plan = plan._id;
     sub.status = next;
     await sub.save({ session: tx });
+    await require('./companyRenewals').sync(tx, sub._id, new Date());
     await logEvent(tx, sub, req.user._id, existing ? 'change' : 'assign', before);
     await School.updateOne({ _id: schoolId }, { $set: { plan: plan._id,
       planExpiresAt: next === 'trial' ? sub.trialEndsAt : sub.currentPeriodEnd } }, { session: tx });
@@ -222,6 +224,7 @@ const lifecycle = wrap(async (req, res) => {
     }
     sub.autoRenew = false;
     await sub.save({ session: tx });
+    await require('./companyRenewals').sync(tx, sub._id, new Date());
     await logEvent(tx, sub, req.user._id, action, before, reason.trim());
     await School.updateOne({ _id: schoolId }, { $set: { planExpiresAt: expires || null } }, { session: tx });
     result = { status: sub.status, ...subscriptionState({ ...snapshot(sub), plan }), updatedAt: sub.updatedAt };

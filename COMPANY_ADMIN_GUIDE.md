@@ -51,7 +51,7 @@ An administrator adding school staff enters or generates an initial password and
 
 ## Cancel, restore or extend a subscription
 
-In **Billing & Invoices**, locate the school. An owner can edit the grace period using whole days from 0 to 365. A term in grace shows the precise access deadline. With zero grace, the school loses access when its term ends. The renewal preference records an instruction only. No charge is attempted.
+In **Billing & Invoices**, locate the school. An owner can edit the grace period using whole days from 0 to 365. A term in grace shows the precise access deadline. With zero grace, the school loses access when its term ends. Automatic renewal opens a request during the last 30 days. No charge is attempted.
 
 **Cancel subscription** ends access immediately. Check the school name and enter the decision reason before confirming. This turns off automatic renewal, preserves all invoices and leaves the campus record intact. Use **Restore subscription** with a reason to reopen the original term. An expired term still needs renewal. A previously suspended subscription remains suspended. Recheck the renewal preference after restoration. Neither decision issues a refund or adds time.
 
@@ -102,3 +102,7 @@ A saved selection alone never grants access. Posting the matching invoice gives 
 Open Schools & Tenants, choose the school and open Usage. Tracked file storage measures original source bytes for new files handled by the school upload pipeline, generated files and school-submitted support attachments. The plan limit uses decimal GB. Company support notes and replies are excluded. Database record size is displayed separately.
 
 Available capacity includes deductions for pending reservations. Interrupted reservations older than 15 minutes appear under Needs reconciliation. Ambiguous provider responses retain capacity. Confirm whether the remote object exists before releasing any unresolved reservation. A successful managed removal releases the recorded bytes. Data that predates metering, untracked legacy files and provider transformations are excluded. Establish a verified baseline inventory before enforcing a contracted quota against older schools.
+
+## Renewal desk
+
+Use **Billing & Invoices** and open the renewals queue. Run the check to refresh due subscriptions now or allow the 15-minute check to run. Review failed or mismatched amounts before opening an order. A school administrator can review the current term in Help and request renewal. Check the settled filter for the final amount and invoice after posting. Closed terms include cancellations.

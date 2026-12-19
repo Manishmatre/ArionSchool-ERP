@@ -1,3 +1,4 @@
+import { RenewalQueue } from '../components/Renewals';
 import { AddOnPrices } from '../components/SubscriptionAddOns';
 import { DiscountDialog, Promotions, rupees } from '../components/Promotions';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -171,6 +172,7 @@ export default function BillingPage() {
             <span>Invoices Ledger ({invoices.length})</span>
           </button>
           <button onClick={() => setTab('orders')} className={'px-4 py-2 rounded-lg text-xs font-bold ' + (tab === 'orders' ? 'bg-brand-600 text-white' : 'text-slate-600')}>Payment orders</button>
+          <button onClick={() => setTab('renewals')} className={'px-4 py-2 rounded-lg text-xs font-bold ' + (tab === 'renewals' ? 'bg-brand-600 text-white' : 'text-slate-600')}>Renewals</button>
           <button onClick={() => setTab('promotions')} className={'px-4 py-2 rounded-lg text-xs font-bold ' + (tab === 'promotions' ? 'bg-brand-600 text-white' : 'text-slate-600')}>Promotions</button>
         </div>
 
@@ -180,7 +182,8 @@ export default function BillingPage() {
       </div>
 
       {discount && <DiscountDialog sub={discount} reload={load} close={() => setDiscount(null)} />}
-      {tab === 'promotions' ? <Promotions plans={plans} manage={user.role === 'super_admin'} /> : tab === 'orders' ? <OrderLedger ledger={orders} page={orderPage} go={setOrderPage} reload={load} write={can(user, 'finance.write')} /> : tab === 'subscriptions' ? (
+      {tab === 'renewals' ? <RenewalQueue key={school || 'all'} school={school} write={can(user, 'finance.write')} openBilling={() => { setTab('subscriptions'); if (school) load(); }} />
+        : tab === 'promotions' ? <Promotions plans={plans} manage={user.role === 'super_admin'} /> : tab === 'orders' ? <OrderLedger ledger={orders} page={orderPage} go={setOrderPage} reload={load} write={can(user, 'finance.write')} /> : tab === 'subscriptions' ? (
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
@@ -360,7 +363,7 @@ export default function BillingPage() {
                   : ['active','past_due'].includes(subForm.status) && plans.find(p => p._id === subForm.planId)?.billingCycle !== 'lifetime' &&
                   <label className="label">Period end date<input type="date" className="input" value={subForm.currentPeriodEnd} onChange={e => setSubForm({ ...subForm, currentPeriodEnd: e.target.value })} /></label>}
                 <label className="label mt-3">Grace period in days<input required type="number" min="0" max="365" className="input mt-1" value={subForm.gracePeriodDays} onChange={e => setSubForm({ ...subForm, gracePeriodDays: e.target.value })} /></label>
-                <label className="text-sm flex gap-2 mt-2"><input type="checkbox" checked={!!subForm.autoRenew} onChange={e => setSubForm({ ...subForm, autoRenew: e.target.checked })} />Auto-renew preference</label>
+                <label className="text-sm flex gap-2 mt-2"><input type="checkbox" checked={!!subForm.autoRenew} onChange={e => setSubForm({ ...subForm, autoRenew: e.target.checked })} />Automatically prepare renewal requests (no auto-debit)</label>
               </div>
               <div>
                 <label className="label">Custom Student Quota Override (blank = plan default)</label>

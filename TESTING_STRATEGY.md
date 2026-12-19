@@ -176,3 +176,15 @@ The local Windows run used Node 22.19.0, disposable MongoDB 7.0.24 and Chrome. C
 | sessionBrowser.test.js | Upload an actual PNG through school help, download identical bytes and see the persisted company meter | Passed after reload. School, company and campus errors were empty |
 
 Local logs include storage164.log, usageUI164.log, all164-platform-admin.log, all164-frontend.log and all164.log. The isolation harness clears Cloudinary credentials. No external storage account was used.
+
+## 19 December 2026 • Renewal management v2.0.165
+
+Windows, Node 22.19.0, MongoDB 7.0.24 and Chrome. Company production build passed in 14.14 s and school in 60 s. Isolated regression passed 104/104 in 190.31 s with no skips. Backup restored 112 collections and 824 documents with a successful API check in 19.14 s.
+
+| Check | Expected | Observed |
+|---|---|---|
+| companyRenewals.test.js | One request per eligible term, exact notice and grace boundaries, access control and cancellation | Passed including concurrent manual requests, restoration and repeated scans |
+| sessionBrowser.test.js | Scan a trial, view the school notice, apply the coupon and settle at the net amount | Initial failure on the original price was corrected. The focused rerun and full Chrome suite showed ₹1,080, no browser errors |
+| companySandboxCheck.test.js and check:company-sandbox | Reject absent or shared settings and unsafe staging inputs, keep values private | Passed. The actual environment lacks four dedicated merchant values and a public staging origin. No network call was made |
+
+Local logs include renew165.log, renewUI165b.log, renewUI165build.log, school165.log and all165.log.

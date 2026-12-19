@@ -79,3 +79,7 @@ SchoolSubscription.addOns and the invoice addOns snapshot contain module keys an
 ## Storage v2.0.164
 
 CompanyStorageFile stores a school, actor, source byte count, category and reservation state. Unique sparse indexes identify a stored URL or support attachment. Company totals aggregate this ledger. A school write serializes reservations, subscription changes and plan reductions. Customer ticket attachments and their byte charge commit together. Cloud operations run outside database transactions. Unknown outcomes hold capacity. This release creates no inferred inventory for legacy files. The ledger backup stores metadata only for remote objects. A provider backup and restore test is still required.
+
+## v2.0.165 • CompanyRenewal
+
+The subscription, trial or renewal kind and end timestamp identify each queue record. Stage stamps, request owner and invoice reference persist across scans. Added indexes for open and historical requests and subscription trial deadlines. The worker populates eligible records at runtime. No historical payment was rewritten.
