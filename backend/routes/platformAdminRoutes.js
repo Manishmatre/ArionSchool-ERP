@@ -105,6 +105,7 @@ router.route('/plans/:id')
 
 // 4. Subscriptions & Invoices
 router.put('/subscriptions/:schoolId', updateSchoolSubscription);
+router.post('/subscriptions/:schoolId/lifecycle', require('../services/companyBilling').lifecycle);
 
 
 // 5. Subdomains & Custom Domains Registry

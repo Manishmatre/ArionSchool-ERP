@@ -23,3 +23,7 @@ The portal uses real company records, but several business processes remain inco
 ## Company tenant operations v2.0.157
 
 The school profile reports measured user, staff and student BSON bytes. File storage, separate branch entities and storage enforcement are outstanding. Integration status currently covers branding and recorded domain configuration. Additional provider diagnostics, application-wide entitlement coverage checks, a primary-administrator transfer procedure, assisted review of legacy staff records and production email delivery remain open. The school staff form now requires the operator to set or generate an initial password and share it privately. The platform invitation flow still requires manual link delivery.
+
+## Company lifecycle v2.0.158
+
+Cancellation is immediate. Restoration preserves the previous term. Scheduling end-of-term cancellation, collecting automatic renewals, reconciliation, failed attempts and retry, provider verification and auditable refunds are still open. The company actor history begins with changes made through the new billing services. Review [provider inputs](COMPANY_PROVIDER_CHECKLIST.md) before planning any staging deployment.

@@ -5,7 +5,7 @@ const Subscription = require('../models/SchoolSubscription');
 const User = require('../models/User');
 const Activity = require('../models/LoginActivity');
 const Ticket = require('../models/CompanyTicket');
-const { effectiveModules, moduleKeys, evaluateAccess } = require('./schoolAccess');
+const { effectiveModules, moduleKeys, evaluateAccess, subscriptionState } = require('./schoolAccess');
 const { reject, wrap } = require('./companyAccess');
 
 // Keep company decisions outside the documents editable by school operators.
@@ -51,7 +51,7 @@ exports.read = wrap(async (req, res) => {
   const { school, version } = await identity(req.params.id);
   const franchise = school._id;
   const active = { $eq: ['$status', 'active'] };
-  const [subscription, branding, sessions, students, staff, users, admins, activity, tickets, review] = await Promise.all([
+  const [subscription, branding, sessions, students, staff, users, admins, activity, tickets, review, events] = await Promise.all([
     Subscription.findOne({ school: franchise }).populate('plan').lean(),
     require('../models/SchoolBranding').findOne({ franchise }).select('identity.schoolName identity.shortName updatedAt').lean(),
     require('../models/AcademicSession').find({ franchise }).select('sessionName isCurrent startDate endDate').sort({ startDate: -1 }).lean(),
@@ -59,12 +59,14 @@ exports.read = wrap(async (req, res) => {
     User.find({ franchise, role: { $in: ['school_owner','school_admin','principal','vice_principal'] } }).select('name role email isActive').sort({ name: 1 }).lean(),
     Activity.find({ franchise }).sort({ occurredAt: -1 }).limit(25).select('occurredAt eventType action resource role statusCode').lean(),
     Ticket.find({ school: franchise }).sort({ updatedAt: -1 }).limit(25).select('subject category status priority updatedAt').lean(),
-    latest(franchise).populate('reviewer', 'name').lean()
+    latest(franchise).populate('reviewer', 'name').lean(),
+    require('../models/CompanySubscriptionEvent').find({ school: franchise }).sort({ createdAt: -1, _id: -1 })
+      .limit(25).populate('actor', 'name').lean()
   ]);
   const plan = subscription ? subscription.plan : school.plan ? await require('../models/SubscriptionPlan').findById(school.plan).lean() : null;
   const missing = Boolean(subscription && !plan);
   res.json({ success: true, data: {
-    ...school, subscription, branding, sessions, admins, activity, tickets,
+    ...school, subscription: subscription && { ...subscription, ...subscriptionState(subscription) }, events, branding, sessions, admins, activity, tickets,
     admin: admins.find(a => String(a._id) === String(school.admin)) || null,
     stats: { studentCount: students.total, staffCount: staff.total, userCount: users.total },
     usage: { students, staff, users, bytes: students.bytes + staff.bytes + users.bytes },

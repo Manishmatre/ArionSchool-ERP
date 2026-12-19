@@ -73,3 +73,7 @@ The following routes require super_admin under /api/platform-admin. The existing
 - GET /plans returns the supported module keys. POST /plans and PUT or DELETE /plans/:id share validation with /api/subscriptions/plans. Archive through isActive. Assigned plans reject deletion or billing cycle changes.
 - POST /api/subscriptions/assign uses the shared subscription transaction and rejects payment fields. Use the separate ledger endpoint for verified manual settlements.
 - POST /api/staff requires the initial password. Both PUT /api/staff/:id and PUT /api/staff/:id/status check active staff capacity on reactivation. Staff write conflicts return 409.
+
+## Company lifecycle v2.0.158
+
+POST /api/platform-admin/subscriptions/:schoolId/lifecycle requires a super administrator. Send action (cancel or restore), a nonempty reason up to 500 characters and version equal to the subscription's updatedAt. Concurrent or stale decisions return 409. The company billing list, profile and school my-subscription API expose effectiveStatus and graceEndsAt. The existing PUT accepts optional version and gracePeriodDays as an integer from 0 through 365. Generic updates and new payment posting cannot bypass cancellation. A retry of a previously recorded payment still returns its original invoice.

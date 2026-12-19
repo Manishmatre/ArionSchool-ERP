@@ -19,6 +19,9 @@ export default function BillingPage() {
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  const [decision, setDecision] = useState(null);
+  const [reason, setReason] = useState('');
+  const restoring = decision?.effectiveStatus === 'cancelled';
   const [editSub, setEditSub] = useState(null);
   const [subForm, setSubForm] = useState({ planId: '', status: 'active', currentPeriodEnd: '', studentQuotaOverride: '' });
 
@@ -51,6 +54,8 @@ export default function BillingPage() {
       planId: s.plan?._id || '',
       status: s.status || 'active',
       autoRenew: s.autoRenew,
+      version: s.updatedAt,
+      gracePeriodDays: s.gracePeriodDays ?? 7,
       trialEndsAt: s.trialEndsAt?.slice(0, 10) || '',
       currentPeriodEnd: s.currentPeriodEnd ? new Date(s.currentPeriodEnd).toISOString().split('T')[0] : '',
       studentQuotaOverride: s.studentQuotaOverride ?? ''
@@ -60,7 +65,7 @@ export default function BillingPage() {
   const handleUpdateSub = async (e) => {
     e.preventDefault();
     try {
-      const updates = { ...subForm };
+      const updates = { ...subForm, gracePeriodDays: Number(subForm.gracePeriodDays) };
       for (const key of ['currentPeriodEnd', 'trialEndsAt']) {
         if (updates[key] === (editSub[key]?.slice(0, 10) || '')) delete updates[key];
       }
@@ -71,6 +76,26 @@ export default function BillingPage() {
     } catch (err) {
       toast.error(err.response?.data?.message || 'Update failed');
     }
+  };
+
+  const decide = async e => {
+    e.preventDefault();
+    if (saving || !reason.trim()) return;
+    setSaving(true);
+    try {
+      const { data } = await platformApi.changeLifecycle(decision.school._id, {
+        action: restoring ? 'restore' : 'cancel', reason: reason.trim(), version: decision.updatedAt
+      });
+      toast.success('Subscription status · ' + data.data.effectiveStatus);
+      setDecision(null);
+      await load();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Subscription action failed');
+      if (err.response?.status === 409) {
+        setDecision(null);
+        await load();
+      }
+    } finally { setSaving(false); }
   };
 
   const openRecordInvoice = (s) => {
@@ -181,18 +206,23 @@ export default function BillingPage() {
                         </td>
                         <td className="py-3.5 px-4">
                           <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                            s.status === 'active' ? 'bg-emerald-100 text-emerald-700' :
-                            s.status === 'trial' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700'
+                            s.effectiveStatus === 'active' ? 'bg-emerald-100 text-emerald-700' :
+                            ['trial','grace'].includes(s.effectiveStatus) ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700'
                           }`}>
-                            {s.status}
+                            {s.effectiveStatus}
                           </span>
+                          {s.graceEndsAt && <p className="text-xs mt-2">Grace ends {new Date(s.graceEndsAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST</p>}
                         </td>
                         <td className="py-3.5 px-4 text-right">
                           <div className="inline-flex items-center gap-1.5">
-                            {can(user, 'finance.write') && s.school && s.plan?.price > 0 && s.status !== 'suspended' && !(s.plan.billingCycle === 'lifetime' && s.status === 'active') && <button onClick={() => openRecordInvoice(s)} className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[11px] inline-flex items-center gap-1">
+                            {can(user, 'finance.write') && s.school && s.plan?.price > 0 && !['cancelled', 'suspended'].includes(s.effectiveStatus) && !(s.plan.billingCycle === 'lifetime' && s.status === 'active') && <button onClick={() => openRecordInvoice(s)} className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[11px] inline-flex items-center gap-1">
                               <FiPlus className="w-3 h-3" /> Record Payment
                             </button>}
-                            {user.role === 'super_admin' && s.school && <button aria-label="Edit subscription" onClick={() => openEditSub(s)} className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">
+                            {user.role === 'super_admin' && s.school && <button
+                              className="btn-secondary whitespace-nowrap text-xs" onClick={() => { setDecision(s); setReason(''); }}>
+                              {s.effectiveStatus === 'cancelled' ? 'Restore subscription' : 'Cancel subscription'}
+                            </button>}
+                            {user.role === 'super_admin' && s.school && s.effectiveStatus !== 'cancelled' && <button aria-label="Edit subscription" onClick={() => openEditSub(s)} className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">
                               <FiEdit2 className="w-3.5 h-3.5" />
                             </button>}
                           </div>
@@ -254,10 +284,24 @@ export default function BillingPage() {
         </div>
       )}
 
+      {decision && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+        <form role="dialog" aria-modal="true" aria-labelledby="lifecycle-title" onSubmit={decide}
+          className="bg-white rounded-2xl p-6 space-y-4 max-w-md shadow-xl text-sm">
+          <h2 className="text-lg font-bold" id="lifecycle-title">{restoring ? 'Restore subscription' : 'Cancel subscription'} · {decision.school.name}</h2>
+          <p>{restoring
+            ? 'Restore the original status and dates. Expired or suspended terms still restrict access. Automatic renewal stays off.'
+            : 'School access stops immediately and automatic renewal turns off. Recorded payments are preserved. No refund will be issued.'}</p>
+          <label className="label">Decision reason<textarea maxLength={500} required rows={3} className="input mt-2" value={reason} onChange={e => setReason(e.target.value)} /></label>
+          <div className="flex flex-wrap justify-end gap-2"><button type="button" className="btn-secondary" disabled={saving} onClick={() => setDecision(null)}>Go back</button>
+            <button className="btn-primary" disabled={saving || !reason.trim()}>{restoring ? 'Confirm restoration' : 'Confirm cancellation'}</button>
+          </div>
+        </form>
+      </div>}
+
       {/* Edit Subscription Modal */}
       {editSub && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full max-h-[92vh] overflow-y-auto p-6">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3 className="text-base font-extrabold text-slate-900">Edit Subscription — {editSub.school?.name}</h3>
               <button onClick={() => setEditSub(null)}><FiX className="w-5 h-5 text-slate-400" /></button>
@@ -283,6 +327,7 @@ export default function BillingPage() {
                 {subForm.status === 'trial' ? <label className="label">Trial end date<input type="date" className="input" value={subForm.trialEndsAt} onChange={e => setSubForm({ ...subForm, trialEndsAt: e.target.value })} /></label>
                   : ['active','past_due'].includes(subForm.status) && plans.find(p => p._id === subForm.planId)?.billingCycle !== 'lifetime' &&
                   <label className="label">Period end date<input type="date" className="input" value={subForm.currentPeriodEnd} onChange={e => setSubForm({ ...subForm, currentPeriodEnd: e.target.value })} /></label>}
+                <label className="label mt-3">Grace period in days<input required type="number" min="0" max="365" className="input mt-1" value={subForm.gracePeriodDays} onChange={e => setSubForm({ ...subForm, gracePeriodDays: e.target.value })} /></label>
                 <label className="text-sm flex gap-2 mt-2"><input type="checkbox" checked={!!subForm.autoRenew} onChange={e => setSubForm({ ...subForm, autoRenew: e.target.checked })} />Auto-renew preference</label>
               </div>
               <div>

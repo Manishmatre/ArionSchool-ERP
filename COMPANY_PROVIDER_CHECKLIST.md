@@ -1,0 +1,28 @@
+# ArionexTech staging and provider acceptance
+
+Local browser, API and restore evidence does not establish live provider delivery. Use separate staging accounts. Store values in the deployment secret manager. Record provider request IDs, redacted outcomes and date of testing in the release log. Keep customer information, tokens and keys out of Git, screenshots and tickets.
+
+## Inputs for existing code paths
+
+| Service | Required input | Acceptance evidence still needed |
+|---|---|---|
+| Hosting and tenancy | Company, school, landing and API HTTPS origins, permitted WebSocket origins, staging DNS zone, test subdomain and custom domain | Browser login, tenant resolution, trusted reverse proxy, TLS renewal, origin rejection and domain ownership |
+| Database | Separate MongoDB replica set URI with transaction support, application JWT secret and expiry, optional bootstrap operator in a secret store | Build indexes, smoke test one authorized staging school, check request logs for leakage |
+| Recovery | Read-only backup URI, external backup directory, scheduler time zone and schedule, independently escrowed 32-byte secret encoded as 64 hex digits, empty restore target | Run the [recovery procedure](DATABASE_RECOVERY.md) with approved staging data, record recovery time and verify uploaded files independently |
+| Email | SMTP host, port, TLS mode, username, password, verified From address, frontend origin and controlled test inbox | Confirm inbox delivery, bounce handling and no plaintext password in the staff welcome message. Company invitation links currently require manual delivery |
+| File storage | Cloudinary staging cloud name, API key and API secret, approved media policy and export location | Upload, authorized retrieval, blocked cross-school retrieval, deletion, byte accounting and restore |
+| School payments | Razorpay test merchant key ID, key secret and webhook signing secret, sandbox webhook endpoint and account reconciliation access | Verify order, capture, replay, incorrect amount and settlement against the correct school. Existing school fee processing is separate from company licensing |
+| WhatsApp | Test phone number ID, API token, webhook verification token, approved templates, consented recipient and callback origin | Outbound message, sender verification, callbacks, opt-out, rejection and retry |
+| OAuth | Web and Android Google client IDs, approved web origins and Android signing fingerprints | Verify intended audience, account linkage and revoked access |
+| AI | Newly issued server-side Groq key and approved non-sensitive test request | Revoke the previously disclosed key, verify a request and test unavailable-provider behavior without affecting school authentication |
+
+Use [backend/.env.example](backend/.env.example) for variable names. An empty value is unconfigured. Configure only the services being tested.
+
+## Inputs for unfinished integrations
+
+- Company subscriptions need their own merchant account or an explicit separation policy, test webhook endpoint, signing secret and reconciliation source. Finance must specify tax identity, invoice numbering, discount, credit-note, refund and retry rules. Current company payment posting is manual. No processor is charged by a cancellation or restoration.
+- Provide an approved SMS vendor, transit credentials, sender registration, message templates and consenting test numbers. Specify outbound campaign consent, suppression and retention rules.
+- Select monitoring, analytics and managed DNS providers. Provide a staging project, scoped service account, incident recipients and permitted test domains.
+- Mobile acceptance later requires the Expo project, Android app ID and signing access, Apple developer team and bundle ID, push credentials, store testing access and representative test devices. Do not upload signing material into this repository.
+
+These inputs are prerequisites for live acceptance. Several provider adapters and workflows still need implementation before these checks can pass.

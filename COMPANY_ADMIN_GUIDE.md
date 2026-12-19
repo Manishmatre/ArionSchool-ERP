@@ -48,3 +48,11 @@ Use **Subscription Plans** and select **Create Pricing Plan** or the edit icon. 
 Clear **Active & Available** to archive, then save. Restore with the same setting. Existing assignments keep access under their contract. Create a separate plan for a new billing cycle when schools are already subscribed. To lower a capacity below current use, first address the affected school's active records.
 
 An administrator adding school staff enters or generates an initial password and shares it through a private channel. Save it before submitting the form. A configured SMTP welcome message contains the sign-in link only. Staff creation and reactivation reserve capacity before enabling the login. A rejected hire leaves no partial account.
+
+## Cancel, restore or extend a subscription
+
+In **Billing & Invoices**, locate the school. An owner can edit the grace period using whole days from 0 to 365. A term in grace shows the precise access deadline. With zero grace, the school loses access when its term ends. The renewal preference records an instruction only. No charge is attempted.
+
+**Cancel subscription** ends access immediately. Check the school name and enter the decision reason before confirming. This turns off automatic renewal, preserves all invoices and leaves the campus record intact. Use **Restore subscription** with a reason to reopen the original term. An expired term still needs renewal. A previously suspended subscription remains suspended. Recheck the renewal preference after restoration. Neither decision issues a refund or adds time.
+
+Review the last 25 change events from **Schools & Tenants → school name → Subscription**. The log shows who acted, the recorded statuses and the reason or invoice reference. There is no fabricated history for changes before tracking began.

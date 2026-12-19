@@ -525,6 +525,7 @@ exports.getAllSubscriptions = async (req, res, next) => {
 
     const data = subs.map((s) => ({
       ...s.toObject(),
+      ...require('../services/schoolAccess').subscriptionState(s),
       currentStudents: s.school ? (countMap[s.school._id.toString()] || 0) : 0
     }));
 

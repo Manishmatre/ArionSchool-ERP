@@ -141,7 +141,7 @@ exports.getMySchoolSubscription = async (req, res, next) => {
     res.status(200).json({
       success: true,
       data: {
-        subscription,
+        subscription: subscription && { ...subscription.toObject(), ...require('../services/schoolAccess').subscriptionState(subscription) },
         usage: {
           activeStudents: activeStudentCount,
           maxStudents,

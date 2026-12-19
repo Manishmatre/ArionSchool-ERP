@@ -20,6 +20,26 @@ const id = value => {
   return value;
 };
 
+const Event = require('../models/CompanySubscriptionEvent');
+const { subscriptionState } = require('./schoolAccess');
+function snapshot(sub) {
+  if (!sub) return null;
+  const { plan, status, autoRenew, trialEndsAt, currentPeriodEnd, studentQuotaOverride, gracePeriodDays } = sub;
+  return { plan, status, autoRenew, trialEndsAt, currentPeriodEnd, studentQuotaOverride, gracePeriodDays };
+}
+function logEvent(tx, sub, actor, action, before, reason) {
+  return new Event({ school: sub.school, subscription: sub._id, actor, action, before, after: snapshot(sub), reason })
+    .save({ session: tx });
+}
+async function checkCapacity(tx, schoolId, sub, plan) {
+  const max = sub.studentQuotaOverride ?? plan.maxStudents;
+  if (max > 0 && await Student.countDocuments({ franchise: schoolId, status: 'active' }).session(tx) > max) reject(409, 'Current students exceed the proposed limit.');
+  if (plan.maxStaff > 0 && await Staff.countDocuments({ franchise: schoolId, status: 'active' }).session(tx) > plan.maxStaff) reject(409, 'Current staff exceed the proposed limit.');
+}
+function checkRevision(sub, version) {
+  if (!sub || !version || version !== sub.updatedAt?.toISOString()) reject(409, 'Subscription changed. Refresh billing before submitting again.');
+}
+
 const payment = wrap(async (req, res) => {
   const schoolId = id(req.params.schoolId);
   const { amount, paymentMethod, status = 'paid' } = req.body;
@@ -49,7 +69,9 @@ const payment = wrap(async (req, res) => {
       if (!sub) reject(404, 'Subscription not found.');
       const plan = await Plan.findById(sub.plan).session(tx);
       if (!plan || plan.currency !== 'INR' || Math.round(plan.price * 100) !== amountPaise) reject(400, 'Amount must match the current INR plan price.');
-      if (sub.status === 'suspended' || sub.cancelledAt) reject(409, 'Review the subscription status before posting payment.');
+      const before = snapshot(sub);
+      if (['suspended', 'cancelled'].includes(sub.status) || sub.cancelledAt) reject(409, 'Review the subscription status before posting payment.');
+      await checkCapacity(tx, schoolId, sub, plan);
       if (plan.billingCycle === 'lifetime' && sub.status === 'active' && !sub.currentPeriodEnd) reject(409, 'Lifetime access is already active.');
       if (await Subscription.exists({ 'invoices.paymentReference': ref }).collation({ locale: 'en', strength: 2 }).session(tx)) {
         reject(409, 'Reference exists on an earlier invoice. Reconcile it before proceeding.');
@@ -72,6 +94,7 @@ const payment = wrap(async (req, res) => {
       sub.currentPeriodEnd = end;
       sub.lastPaymentAt = now;
       await sub.save({ session: tx });
+      await logEvent(tx, sub, req.user._id, 'payment', before, record.invoiceNumber);
       invoice = record;
       replay = false;
     });
@@ -94,6 +117,9 @@ const change = wrap(async (req, res) => {
     const campus = await School.findOneAndUpdate({ _id: schoolId }, { $inc: { academicRevision: 1 } }, { session: tx });
     if (!campus) reject(404, 'School unavailable.');
     const existing = await Subscription.findOne({ school: schoolId }).session(tx);
+    if (existing?.cancelledAt || existing?.status === 'cancelled') reject(409, 'Restore the cancelled subscription first.');
+    if (req.body.version !== undefined) checkRevision(existing, req.body.version);
+    const before = snapshot(existing);
     const plan = await Plan.findByIdAndUpdate(id(planId || existing?.plan), { $inc: { __v: 1 } }, { session: tx, timestamps: false });
     if (!plan || (!plan.isActive && String(existing?.plan) !== plan.id)) reject(400, 'Choose an available plan.');
     const sub = existing || new Subscription({ school: schoolId, plan: plan._id });
@@ -105,11 +131,12 @@ const change = wrap(async (req, res) => {
       else if (!['number','string'].includes(typeof studentQuotaOverride) || !/^\d{1,8}$/.test(String(studentQuotaOverride))) reject(400, 'Use a whole nonnegative student limit.');
       else sub.studentQuotaOverride = Number(studentQuotaOverride);
     }
-    if (next === 'active' || next === 'trial') {
-      const max = sub.studentQuotaOverride ?? plan.maxStudents;
-      if (max > 0 && await Student.countDocuments({ franchise: schoolId, status: 'active' }).session(tx) > max) reject(409, 'Current students exceed the proposed limit.');
-      if (plan.maxStaff > 0 && await Staff.countDocuments({ franchise: schoolId, status: 'active' }).session(tx) > plan.maxStaff) reject(409, 'Current staff exceed the proposed limit.');
+    if (req.body.gracePeriodDays !== undefined) {
+      const days = req.body.gracePeriodDays;
+      if (!Number.isInteger(days) || days < 0 || days > 365) reject(400, 'Grace must be 0 to 365 whole days.');
+      sub.gracePeriodDays = days;
     }
+    if (['active', 'trial', 'past_due'].includes(next)) await checkCapacity(tx, schoolId, sub, plan);
     const parse = raw => {
       if (typeof raw !== 'string' || !/^\d{4}-\d\d-\d\d(?:T.*)?$/.test(raw) || !Number.isFinite(Date.parse(raw)) ||
         new Date(raw.slice(0, 10)).toISOString().slice(0, 10) !== raw.slice(0, 10)) reject(400, 'Invalid end date.');
@@ -121,21 +148,66 @@ const change = wrap(async (req, res) => {
       if (trialEndsAt) sub.trialEndsAt = parse(trialEndsAt);
       else if (!existing || sub.status !== 'trial' || changedPlan) sub.trialEndsAt = new Date(+now + plan.trialDays * 86400000);
       sub.currentPeriodEnd = null;
-      if (!(sub.trialEndsAt > now)) reject(400, 'Select a future trial end date.');
+      if ((!existing || changedPlan || before.status !== 'trial' || trialEndsAt) && !(sub.trialEndsAt > now)) reject(400, 'Select a future trial end date.');
     } else if (next === 'active' || next === 'past_due') {
       if (plan.billingCycle === 'lifetime') sub.currentPeriodEnd = null;
       else if (currentPeriodEnd) sub.currentPeriodEnd = parse(currentPeriodEnd);
       else if (!existing || changedPlan || !sub.currentPeriodEnd) sub.currentPeriodEnd = billingEnd(now, plan.billingCycle);
-      if (next === 'active' && plan.billingCycle !== 'lifetime' && !(sub.currentPeriodEnd > now)) reject(400, 'Select a future period end.');
+      if (next === 'active' && (!existing || changedPlan || before.status !== 'active' || currentPeriodEnd) && plan.billingCycle !== 'lifetime' && !(sub.currentPeriodEnd > now)) reject(400, 'Select a future period end.');
     }
     if (autoRenew !== undefined) sub.autoRenew = autoRenew;
     sub.plan = plan._id;
     sub.status = next;
     await sub.save({ session: tx });
+    await logEvent(tx, sub, req.user._id, existing ? 'change' : 'assign', before);
     await School.updateOne({ _id: schoolId }, { $set: { plan: plan._id,
       planExpiresAt: next === 'trial' ? sub.trialEndsAt : sub.currentPeriodEnd } }, { session: tx });
     result = sub;
   });
   res.json({ success: true, data: result });
 });
-module.exports = { payment, change };
+
+// Immediate cancellation is explicit. Restoration never starts a fresh paid term.
+const lifecycle = wrap(async (req, res) => {
+  const schoolId = id(req.params.schoolId);
+  const { action, reason, version } = req.body;
+  if (!['cancel','restore'].includes(action) || typeof reason !== 'string' || !reason.trim() || reason.trim().length > 500) {
+    reject(400, 'Choose a subscription action and enter a reason up to 500 characters.');
+  }
+  let result;
+  await mongoose.connection.transaction(async tx => {
+    const school = await School.findByIdAndUpdate(schoolId, { $inc: { academicRevision: 1 } }, { session: tx });
+    if (!school) reject(404, 'School unavailable.');
+    const sub = await Subscription.findOne({ school: schoolId }).session(tx);
+    if (!sub) reject(404, 'Subscription not found.');
+    checkRevision(sub, version);
+    const before = snapshot(sub);
+    const plan = await Plan.findById(sub.plan).session(tx);
+    const cancelled = sub.status === 'cancelled' || !!sub.cancelledAt;
+    if ((action === 'cancel') === cancelled) reject(409, 'This decision has already been applied.');
+    let expires;
+    if (action === 'cancel') {
+      sub.statusBeforeCancellation = sub.status;
+      sub.status = 'cancelled';
+      sub.cancelledAt = new Date();
+      sub.cancellationReason = reason.trim();
+      expires = sub.cancelledAt;
+    } else {
+      if (!plan) reject(409, 'Restore the missing plan before reopening this subscription.');
+      sub.status = sub.statusBeforeCancellation || 'expired';
+      sub.cancelledAt = undefined;
+      sub.cancellationReason = undefined;
+      sub.statusBeforeCancellation = undefined;
+      const current = subscriptionState({ ...snapshot(sub), plan });
+      if (['active','past_due','trial','grace'].includes(current.effectiveStatus)) await checkCapacity(tx, schoolId, sub, plan);
+      expires = sub.status === 'trial' ? sub.trialEndsAt : sub.currentPeriodEnd;
+    }
+    sub.autoRenew = false;
+    await sub.save({ session: tx });
+    await logEvent(tx, sub, req.user._id, action, before, reason.trim());
+    await School.updateOne({ _id: schoolId }, { $set: { planExpiresAt: expires || null } }, { session: tx });
+    result = { status: sub.status, ...subscriptionState({ ...snapshot(sub), plan }), updatedAt: sub.updatedAt };
+  });
+  res.json({ success: true, data: result });
+});
+module.exports = { payment, change, lifecycle };

@@ -8,7 +8,7 @@ const Staff = require('../models/Staff');
 const Lead = require('../models/PlatformLead');
 const User = require('../models/User');
 const Plan = require('../models/SubscriptionPlan');
-const { evaluateAccess } = require('./schoolAccess');
+const { subscriptionState } = require('./schoolAccess');
 const { version } = require('../package.json');
 
 const DAY = 86400000;
@@ -66,7 +66,7 @@ async function build(query = {}, now = new Date(), kind) {
   }
   const [schools, subscriptions, pupils, staff, leads, tickets, totalUsers, plansCount] = await Promise.all([
     School.find().select('name code status createdAt subdomain board address.city').sort({ createdAt: -1, _id: 1 }).lean(),
-    Subscription.find().select('school status plan trialEndsAt currentPeriodEnd gracePeriodDays invoices.amount invoices.invoiceNumber invoices.status invoices.currency invoices.paymentMethod invoices.paidAt invoices.createdAt invoices.kind')
+    Subscription.find().select('school status plan cancelledAt trialEndsAt currentPeriodEnd gracePeriodDays invoices.amount invoices.invoiceNumber invoices.status invoices.currency invoices.paymentMethod invoices.paidAt invoices.createdAt invoices.kind')
       .populate('plan', 'price name billingCycle currency').lean(),
     countBySchool(Student), countBySchool(Staff),
     Lead.find().select('schoolName status source createdAt').sort({ createdAt: -1 }).lean(),
@@ -99,8 +99,8 @@ async function build(query = {}, now = new Date(), kind) {
     m.activeStaff += people.activeStaff;
     add(['usage'], people);
     const expires = sub?.status === 'trial' ? sub.trialEndsAt : sub?.currentPeriodEnd;
-    const expired = sub && evaluateAccess({ status: 'active' }, sub, +now)?.status === 402;
-    const state = expired ? 'expired' : sub?.status || 'unassigned';
+    const { effectiveStatus: state } = subscriptionState(sub, now);
+    const expired = state === 'expired';
     const groups = ['schools'];
     if (school.status === 'active') { m.activeSchools++; groups.push('active'); }
     if (school.status === 'suspended') { m.suspendedSchools++; groups.push('suspended'); }

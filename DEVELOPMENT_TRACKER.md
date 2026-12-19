@@ -1,5 +1,11 @@
 # ArionSchool ERP Development Tracker
 
+## 19 December 2026 • Subscription lifecycle v2.0.158
+
+Company-first execution continues. Immediate cancellation, restoration without new paid time, configurable grace, effective status and actor history are integrated with access and reporting. Both production web builds passed. The 89/89 test suite included both Chrome clients and the recovery drill then restored 101 collections. [Evidence](TESTING_STRATEGY.md#company-portal-20158) · [Current scope](COMPANY_PORTAL_TRACKER.md) · [External inputs](COMPANY_PROVIDER_CHECKLIST.md).
+
+Next connect failed payment attempts and retries to a dedicated company settlement ledger and reconciliation workflow. Keep the school release, Android and iOS phases gated.
+
 ## 19 December 2026 • School profiles and plan controls v2.0.157
 
 [Company tracker](COMPANY_PORTAL_TRACKER.md) · [Operator guide](COMPANY_ADMIN_GUIDE.md) · [Test evidence](TESTING_STRATEGY.md#company-portal-20157)

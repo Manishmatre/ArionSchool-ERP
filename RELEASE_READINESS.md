@@ -64,3 +64,7 @@ Local profile editing, withdrawal, reinstatement, login revocation and fee prese
 ## Tenant controls v2.0.157
 
 Company profile, review and quota tests passed locally. This adds regression coverage without closing another product-wide gate. Separate branch support, external storage, production email, financial reconciliation, provider checks and device evidence remain open. [See evidence](TESTING_STRATEGY.md#company-portal-20157).
+
+## Subscription decisions v2.0.158
+
+[Local lifecycle checks](TESTING_STRATEGY.md#company-portal-20158) passed, including restoration and grace deadline behavior. No provider, device or deployment gate is closed by this result. [External inputs and remaining provider work](COMPANY_PROVIDER_CHECKLIST.md).

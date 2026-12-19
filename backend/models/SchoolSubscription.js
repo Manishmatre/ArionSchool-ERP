@@ -47,7 +47,7 @@ const schoolSubscriptionSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['trial', 'active', 'past_due', 'expired', 'suspended'],
+    enum: ['trial', 'active', 'past_due', 'expired', 'suspended', 'cancelled'],
     default: 'trial'
   },
   trialStartsAt: {
@@ -84,6 +84,7 @@ const schoolSubscriptionSchema = new mongoose.Schema({
   },
   invoices: [invoiceSchema],
   lastPaymentAt: Date,
+  statusBeforeCancellation: { type: String, enum: ['trial', 'active', 'past_due', 'expired', 'suspended'] },
   cancelledAt: Date,
   cancellationReason: String
 }, {

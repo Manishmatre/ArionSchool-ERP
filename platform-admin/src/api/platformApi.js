@@ -57,6 +57,7 @@ export const platformApi = {
   // Subscriptions & Invoices
   getSubscriptions: () => api.get('/platform-admin/subscriptions'),
   updateSubscription: (schoolId, data) => api.put(`/platform-admin/subscriptions/${schoolId}`, data),
+  changeLifecycle: (schoolId, data) => api.post('/platform-admin/subscriptions/' + schoolId + '/lifecycle', data),
   recordInvoice: (schoolId, data) => api.post(`/platform-admin/subscriptions/${schoolId}/invoices`, data),
   getInvoices: () => api.get('/platform-admin/invoices'),
 

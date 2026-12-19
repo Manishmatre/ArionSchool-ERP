@@ -39,6 +39,9 @@ function evaluateAccess(campus, subscription, now = Date.now()) {
     if (campus.planExpiresAt) return +campus.planExpiresAt <= now ? expired : null;
     return campus.plan ? denial(402, 'SUBSCRIPTION_MISSING', 'The assigned plan has no subscription record.') : null;
   }
+  if (subscription.status === 'cancelled' || subscription.cancelledAt) {
+    return denial(402, 'SUBSCRIPTION_CANCELLED', 'School subscription cancelled. Contact billing support.');
+  }
   if (subscription.status === 'suspended') {
     return denial(403, 'SUBSCRIPTION_SUSPENDED', 'The school subscription is suspended. Contact billing support.');
   }
@@ -53,10 +56,23 @@ function evaluateAccess(campus, subscription, now = Date.now()) {
   return null;
 }
 
+// Calculate the contract and grace boundaries at read time so access and reports
+// agree even when background workers are unavailable.
+function subscriptionState(sub, now = Date.now()) {
+  if (!sub) return { effectiveStatus: 'unassigned', graceEndsAt: null };
+  const access = evaluateAccess({ status: 'active' }, sub, +now);
+  if (access) return { effectiveStatus: access.code === 'SUBSCRIPTION_CANCELLED' ? 'cancelled' :
+    access.status === 403 ? 'suspended' : 'expired', graceEndsAt: null };
+  const end = sub.status === 'trial' ? sub.trialEndsAt : sub.currentPeriodEnd;
+  return end && +now >= +end
+    ? { effectiveStatus: 'grace', graceEndsAt: new Date(+end + (sub.gracePeriodDays ?? 7) * 86400000) }
+    : { effectiveStatus: sub.status, graceEndsAt: null };
+}
+
 async function schoolAccess(id) {
   const [campus, subscription] = await Promise.all([
     SchoolCampus.findById(id).select('status plan planExpiresAt enabledModules').lean(),
-    SchoolSubscription.findOne({ school: id }).select('plan status trialEndsAt currentPeriodEnd gracePeriodDays').populate('plan', 'billingCycle allowedModules').lean()
+    SchoolSubscription.findOne({ school: id }).select('plan status cancelledAt trialEndsAt currentPeriodEnd gracePeriodDays').populate('plan', 'billingCycle allowedModules').lean()
   ]);
   const plan = subscription ? subscription.plan : campus?.plan
     ? await require('../models/SubscriptionPlan').findById(campus.plan).select('allowedModules').lean() : null;
@@ -80,4 +96,4 @@ async function workspaceDenial(user, student) {
   return accountDenial(await schoolAccess(id), user.role);
 }
 
-module.exports = { moduleKeys, effectiveModules, accountDenial, workspaceDenial, schoolAccess, moduleFor, evaluateAccess };
+module.exports = { subscriptionState, moduleKeys, effectiveModules, accountDenial, workspaceDenial, schoolAccess, moduleFor, evaluateAccess };

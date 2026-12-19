@@ -98,11 +98,15 @@ export default function SchoolProfilePage() {
           </form>
         </>}
         {tab === 'Subscription' && <>
-          {sub ? <Facts rows={[['Plan',plan?.name],['Status',sub.status],['Cycle',plan?.billingCycle],
+          {sub ? <Facts rows={[['Plan',plan?.name],['Status',sub.effectiveStatus],['Cycle',plan?.billingCycle],
             ['Plan price',plan && plan.currency + ' ' + plan.price],['Grace period',sub.gracePeriodDays + ' days'],
             [sub.status === 'trial' ? 'Trial ends' : 'Current period ends',sub.status === 'trial' ? date(sub.trialEndsAt) : plan?.billingCycle === 'lifetime' ? 'Lifetime' : date(sub.currentPeriodEnd)],
-            ['Last payment',date(sub.lastPaymentAt)],['Renewal preference',sub.autoRenew ? 'Automatic' : 'Manual']]} /> : <p>No subscription recorded.</p>}
+            ['Grace ends',date(sub.graceEndsAt)],['Last payment',date(sub.lastPaymentAt)],['Renewal preference',sub.autoRenew ? 'Automatic' : 'Manual']]} /> : <p>No subscription recorded.</p>}
           {sub && billing}
+          <h3 className="font-bold">Recent subscription changes</h3>
+          <Records columns={['When','Operator','Action','Status','Reference or reason']} rows={data.events.map(e =>
+            [e._id, date(e.createdAt), e.actor?.name || 'Former operator', e.action, (e.before?.status || 'Unassigned') + ' → ' + e.after.status, e.reason])}
+            empty="No recorded changes since history tracking began." />
         </>}
         {tab === 'Usage' && <>
           <Records columns={['Records','Active','Total','Plan limit','Record bytes']} rows={['students','staff','users'].map(key => [
