@@ -21,7 +21,6 @@ import {
 } from 'react-icons/fi';
 import api from '../../api/axios';
 import academicApi from '../../api/academicApi';
-import { getAllCampuses } from '../../api/campusApi';
 import DocumentUploadPreview from '../../components/DocumentUploadPreview';
 import { toAbsoluteUrl } from '../../utils/url';
 import { useAuth } from '../../context/AuthContext';
@@ -38,7 +37,10 @@ const EditStudent = () => {
   const [fetchingData, setFetchingData] = useState(true);
 
   // Masters
-  const [campuses, setCampuses] = useState([]);
+  const directory = user?.role === 'super_admin' ? '/admin/students' : '/school/students';
+  const [schoolName, setSchoolName] = useState('');
+  const [initialYear, setInitialYear] = useState('');
+  const [initialStatus, setInitialStatus] = useState('');
   const [sessions, setSessions] = useState([]);
   const [classes, setClasses] = useState([]);
   const [houses, setHouses] = useState([]);
@@ -91,14 +93,14 @@ const EditStudent = () => {
 
     // Address
     address: '',
-    city: 'Jabalpur',
-    state: 'Madhya Pradesh',
-    pincode: '482001',
+    city: '',
+    state: '',
+    pincode: '',
 
     // Previous School
     lastQualification: '',
     schoolOrCollege: '',
-    boardOrUniversity: 'CBSE',
+    boardOrUniversity: '',
     yearOfPassing: '',
     percentage: '',
 
@@ -113,32 +115,20 @@ const EditStudent = () => {
   const fetchInitialData = async () => {
     try {
       setFetchingData(true);
-      const [studentRes, campusRes, sessRes, classRes, houseRes] = await Promise.allSettled([
-        api.get(`/students/${id}`),
-        getAllCampuses(),
-        academicApi.getSessions(),
-        academicApi.getClasses(),
-        academicApi.getHouses()
+      const { data: response } = await api.get('/students/' + id);
+      const student = response.data;
+      const school = student.franchise?._id || student.franchise;
+      if (!school) throw new Error('Missing school');
+      const scope = user?.role === 'super_admin' ? { franchise: school } : {};
+      const [years, grades, residences] = await Promise.all([
+        academicApi.getSessions(scope), academicApi.getClasses(scope), academicApi.getHouses(scope)
       ]);
-
-      if (studentRes.status !== 'fulfilled' || !studentRes.value.data?.data) {
-        toast.error('Student record not found');
-        navigate('/admin/students');
-        return;
-      }
-
-      const student = studentRes.value.data.data;
-      const campusList = campusRes.status === 'fulfilled' ? (campusRes.value.data || campusRes.value || []) : [];
-      setCampuses(Array.isArray(campusList) ? campusList : []);
-
-      const sessionList = sessRes.status === 'fulfilled' ? (sessRes.value.data?.data || []) : [];
-      setSessions(sessionList);
-
-      const classList = classRes.status === 'fulfilled' ? (classRes.value.data?.data || []) : [];
-      setClasses(classList);
-
-      const houseList = houseRes.status === 'fulfilled' ? (houseRes.value.data?.data || []) : [];
-      setHouses(houseList);
+      setSchoolName(student.franchise?.name || '');
+      setInitialYear(student.academicSession?._id || student.academicSession || '');
+      setInitialStatus(student.status);
+      setSessions(years.data.data);
+      setClasses(grades.data.data.filter(item => item.isActive !== false || item._id === student.schoolClass?._id));
+      setHouses(residences.data.data);
 
       // Populate form data from student
       setFormData({
@@ -147,7 +137,7 @@ const EditStudent = () => {
         schoolClass: student.schoolClass?._id || student.schoolClass || '',
         section: student.section?._id || student.section || '',
         house: student.house?._id || student.house || '',
-        admissionNumber: student.admissionNumber || student.studentId || '',
+        admissionNumber: student.admissionNumber || '',
         rollNumber: student.rollNumber || '',
         admissionDate: student.admissionDate ? new Date(student.admissionDate).toISOString().split('T')[0] : '',
         category: student.category || 'General',
@@ -164,7 +154,7 @@ const EditStudent = () => {
         phone: student.contactInfo?.mobile || student.user?.mobile || '',
 
         fatherName: student.personalInfo?.fatherName || '',
-        fatherPhone: student.guardianInfo?.mobile || '',
+        fatherPhone: student.parents?.father?.mobile || '',
         fatherOccupation: '',
         motherName: student.personalInfo?.motherName || '',
         motherPhone: '',
@@ -174,15 +164,15 @@ const EditStudent = () => {
         guardianRelation: student.guardianInfo?.relation || 'Parent',
 
         address: student.contactInfo?.address?.street || '',
-        city: student.contactInfo?.address?.city || 'Jabalpur',
-        state: student.contactInfo?.address?.state || 'Madhya Pradesh',
-        pincode: student.contactInfo?.address?.pincode || '482001',
+        city: student.contactInfo?.address?.city || '',
+        state: student.contactInfo?.address?.state || '',
+        pincode: student.contactInfo?.address?.pincode || '',
 
         lastQualification: student.academicInfo?.lastQualification || '',
         schoolOrCollege: student.academicInfo?.schoolOrCollege || '',
-        boardOrUniversity: student.academicInfo?.boardOrUniversity || 'CBSE',
+        boardOrUniversity: student.academicInfo?.boardOrUniversity || '',
         yearOfPassing: student.academicInfo?.yearOfPassing || '',
-        percentage: student.academicInfo?.percentage || '',
+        percentage: student.academicInfo?.percentage ?? '',
 
         photo: student.personalInfo?.photo || ''
       });
@@ -202,7 +192,7 @@ const EditStudent = () => {
       }
     } catch (error) {
       toast.error('Failed to load student details');
-      console.error('Error fetching student details:', error);
+      navigate(directory, { replace: true });
     } finally {
       setFetchingData(false);
     }
@@ -267,14 +257,14 @@ const EditStudent = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-
+    let profileSaved = false;
     try {
       const studentPayload = {
         firstName: formData.firstName.trim(),
         lastName: formData.lastName.trim(),
-        email: formData.email.trim().toLowerCase(),
+        email: user.role === 'super_admin' ? formData.email.trim().toLowerCase() : undefined,
         phone: formData.phone.trim(),
-        dateOfBirth: formData.dateOfBirth || undefined,
+        dateOfBirth: formData.dateOfBirth || null,
         gender: formData.gender,
         bloodGroup: formData.bloodGroup,
         category: formData.category,
@@ -284,14 +274,15 @@ const EditStudent = () => {
         franchise: formData.franchise || undefined,
         academicSession: formData.academicSession || undefined,
         schoolClass: formData.schoolClass || undefined,
-        section: formData.section || undefined,
-        house: formData.house || undefined,
-        rollNumber: formData.rollNumber ? formData.rollNumber.trim() : undefined,
+        section: formData.section || null,
+        house: formData.house || null,
+        rollNumber: formData.rollNumber.trim(),
         admissionNumber: formData.admissionNumber.trim(),
         admissionDate: formData.admissionDate,
         status: formData.status,
 
         fatherName: formData.fatherName.trim(),
+        fatherPhone: formData.fatherPhone.trim(),
         motherName: formData.motherName.trim(),
         guardianName: formData.guardianName.trim() || formData.fatherName.trim(),
         guardianPhone: formData.guardianPhone.trim() || formData.phone.trim(),
@@ -305,12 +296,13 @@ const EditStudent = () => {
         lastQualification: formData.lastQualification.trim(),
         schoolOrCollege: formData.schoolOrCollege.trim(),
         boardOrUniversity: formData.boardOrUniversity.trim(),
-        yearOfPassing: formData.yearOfPassing ? Number(formData.yearOfPassing) : undefined,
-        percentage: formData.percentage ? Number(formData.percentage) : undefined
+        yearOfPassing: formData.yearOfPassing ? Number(formData.yearOfPassing) : null,
+        percentage: formData.percentage !== '' ? Number(formData.percentage) : null
       };
 
       await api.put(`/students/${id}`, studentPayload);
 
+      profileSaved = true;
       // Upload photo if new photo selected
       if (photoFile) {
         const photoFormData = new FormData();
@@ -333,10 +325,10 @@ const EditStudent = () => {
       }
 
       toast.success('Student profile updated successfully!');
-      navigate(`/admin/students/${id}`);
+      navigate(directory + '/' + id);
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to update student profile');
-      console.error('Error updating student:', error);
+      toast.error(profileSaved ? 'Profile saved. An attachment failed to upload. Retry the upload.' :
+        error.response?.data?.message || 'Failed to update student profile');
     } finally {
       setLoading(false);
     }
@@ -358,7 +350,7 @@ const EditStudent = () => {
           subtitle={`Admission No: ${formData.admissionNumber || 'N/A'} • Class: ${selectedClass?.name || 'Class'}`}
           icon={FiUser}
           actions={(
-            <Button variant="secondary" icon={FiArrowLeft} onClick={() => navigate(`/admin/students/${id}`)}>
+            <Button variant="secondary" icon={FiArrowLeft} onClick={() => navigate(directory + '/' + id)}>
               Back to Profile
             </Button>
           )}
@@ -369,27 +361,21 @@ const EditStudent = () => {
             
             {/* Section 1: Academic Enrollment */}
             <FormSection title="School Academic Enrollment" icon={FiLayers}>
+              <p className="mb-4 text-sm text-slate-600">
+                Changing a class or section updates the roster and keeps existing charges. Use promotion for a new school year.
+                Inactive, suspended and withdrawn students lose sign-in access.
+              </p>
               <FormGrid>
                 <div>
-                  <label className="form-label">School Campus *</label>
-                  <select
-                    name="franchise"
-                    required
-                    value={formData.franchise}
-                    onChange={handleChange}
-                    className="input-field"
-                  >
-                    <option value="">Select campus</option>
-                    {campuses.map(c => (
-                      <option key={c._id} value={c._id}>{c.name} {c.code ? `(${c.code})` : ''}</option>
-                    ))}
-                  </select>
+                  <label className="form-label" htmlFor="student-school">School campus</label>
+                  <input id="student-school" className="input-field" value={schoolName} readOnly />
                 </div>
 
                 <div>
                   <label className="form-label">Academic Session *</label>
                   <select
                     name="academicSession"
+                    disabled={!!initialYear}
                     required
                     value={formData.academicSession}
                     onChange={handleChange}
@@ -419,10 +405,10 @@ const EditStudent = () => {
                 </div>
 
                 <div>
-                  <label className="form-label">Section *</label>
+                  <label className="form-label">Section {availableSections.length > 0 ? '*' : ''}</label>
                   <select
                     name="section"
-                    required
+                    required={availableSections.length > 0}
                     value={formData.section}
                     onChange={handleChange}
                     className="input-field"
@@ -500,14 +486,18 @@ const EditStudent = () => {
                   <label className="form-label">Enrollment Status</label>
                   <select
                     name="status"
+                    disabled={user.role === 'admission_officer' || !['active', 'inactive', 'withdrawn', 'suspended'].includes(initialStatus)}
                     value={formData.status}
                     onChange={handleChange}
                     className="input-field"
                   >
                     <option value="active">Active (Enrolled)</option>
-                    <option value="transferred">Transferred (TC Issued)</option>
+                    <option value="inactive">Inactive</option>
+                    <option value="suspended">Suspended</option>
                     <option value="withdrawn">Withdrawn</option>
-                    <option value="alumni">Alumni / Graduated</option>
+                    {['transferred', 'graduated', 'alumni', 'dropped'].includes(initialStatus) && (
+                      <option value={initialStatus}>{initialStatus}</option>
+                    )}
                   </select>
                 </div>
               </FormGrid>
@@ -857,7 +847,7 @@ const EditStudent = () => {
               <Button
                 type="button"
                 variant="secondary"
-                onClick={() => navigate(`/admin/students/${id}`)}
+                onClick={() => navigate(directory + '/' + id)}
               >
                 Cancel
               </Button>

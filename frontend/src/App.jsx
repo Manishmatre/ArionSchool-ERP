@@ -2051,7 +2051,7 @@ function App() {
           <Route
             path="/school/students/:id"
             element={
-              <ProtectedRoute allowedRoles={['school_admin', 'teacher', 'class_teacher', 'admission_officer']}>
+              <ProtectedRoute allowedRoles={['school_admin', 'franchise_admin', 'principal', 'teacher', 'class_teacher', 'admission_officer']}>
                 <StudentDetails />
               </ProtectedRoute>
             }
@@ -2059,7 +2059,7 @@ function App() {
           <Route
             path="/school/students/:id/edit"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={['school_admin', 'franchise_admin', 'principal', 'admission_officer']}>
                 <CampusEditStudent />
               </ProtectedRoute>
             }

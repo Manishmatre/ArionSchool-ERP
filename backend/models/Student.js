@@ -54,6 +54,7 @@ const studentSchema = new mongoose.Schema({
     type: Date,
     default: Date.now
   },
+  loginDisabledByEnrollment: { type: Boolean, select: false },
   status: {
     type: String,
     enum: ['active', 'transferred', 'withdrawn', 'graduated', 'alumni', 'suspended', 'inactive', 'dropped'],

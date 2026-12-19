@@ -31,3 +31,9 @@ The new optional SchoolCampus.studentSequence is excluded from ordinary projecti
 ## v2.0.154 database recovery
 
 [Recovery procedure](DATABASE_RECOVERY.md) and [local measurements](TESTING_STRATEGY.md#database-recovery-20154). The operator reads the primary in one snapshot session and checks for concurrent catalog changes. The restore recreates supported collections and indexes in an empty isolated database, then compares each collection's count and digest in identifier order. No application schema changes or production database access in this phase. A historical restore requires separate reconciliation with external files, signed-in sessions and payment providers.
+
+## v2.0.155 profile and placement changes
+
+Student.loginDisabledByEnrollment is an optional nonselected flag. It records whether an enrollment state change disabled a live student account. Restoration only re-enables accounts with that flag. StudentEnrollment now permits inactive and suspended as well as withdrawn. No backfill ran. Check previously deactivated users manually before restoring access.
+
+Profile updates take the same campus write lock as enrollment. The transaction saves Student, its linked student User and the current StudentEnrollment record when placement changes, updates the linked admission number when corrected, and appends a timeline entry for placement changes. Prior academic years are preserved. Editing a profile does not migrate payments or recalculate a class-change balance. Initial class assignment on an unplaced active record can create class charges. Historical financial reconciliation is still required.

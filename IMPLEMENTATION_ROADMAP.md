@@ -32,3 +32,7 @@ Two new-student paths now have browser, transaction and contention evidence. Nex
 ## v2.0.154 checkpoint
 
 The encrypted database and scheduling drill passed locally. Next make student profile changes, section reassignment and withdrawal update the roster and enrollment history atomically. Cover active limits and last-seat races across edits, transfers, imports and promotion. Reconcile class fees and historical obligations, then exercise attendance corrections and role-restricted exam publication. Continue production recovery tasks in [the recovery procedure](DATABASE_RECOVERY.md).
+
+## v2.0.155 checkpoint
+
+Profile and section changes, soft deletion, withdrawal and reinstatement have local workflow coverage. The next step is the separate transfer and alumni actions. Preserve historical marks, enrollment, guardians and receipts, handle existing manual login restrictions, and exercise capacity and school boundaries during transfer and promotion. Enquiry conversion, bulk imports, financial reconciliation, attendance corrections and exam release remain P0.

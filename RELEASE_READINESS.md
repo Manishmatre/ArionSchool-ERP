@@ -52,3 +52,7 @@ The two tested browser journeys passed. Plan limits, self-service verification, 
 ## Recovery v2.0.154
 
 The [isolated recovery drill](TESTING_STRATEGY.md#database-recovery-20154) verifies a database restore and a working API against it. The two evidenced criteria are a production web build and encrypted database recovery. Full disaster readiness requires off-site, file and operational recovery tests. Score 2/18 (11.1%). Continue to hold commercial launch.
+
+## Student lifecycle v2.0.155
+
+Local profile editing, withdrawal, reinstatement, login revocation and fee preservation passed. The dedicated transfer and alumni actions, all promotion paths and financial reconciliation remain open. Score 2/18 (11.1%).

@@ -19,3 +19,7 @@ Remaining assurance requires file access review, webhook replay and signing chec
 Initial credentials are generated server-side with node:crypto and delivered on no-store creation responses to authorized staff. Student creation no longer emails a password. Admission conversion rejects cross-school, student and parent requests. Review the older enquiry and bulk registration code separately before rollout. First-login rotation is still a follow-up.
 
 The recovery CLI is separate from the HTTP app. It uses operator-supplied configuration and AES-256-GCM. Tests prove the wrong key, changed ciphertext and truncation fail before writing data. Clean destination checks prevent restoring over an existing school. A snapshot contains data for all tenants. Limit archive and restore access, separate keys from data and verify storage access, retention and monitoring in the target deployment.
+
+## Student profiles • v2.0.155
+
+Ordinary profile edits can no longer change schools, delete course payments, or create charges for an existing placement. The API validates the linked login, tenant, actor role and current academic record. Enrollment deactivation invalidates active student tokens and only enrollment-disabled accounts are eligible for automatic reactivation. A previously issued token was still denied after reinstatement. Review historical account state and manual suspension changes during withdrawal before rollout.

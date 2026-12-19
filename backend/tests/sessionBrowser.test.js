@@ -216,6 +216,38 @@ test('production school app verifies session recovery, academics, enrollment and
     await page.waitForURL(base + '/school/students/' + admitted.id);
     await page.waitForLoadState('networkidle');
     await page.getByText('Direct Enrollment', { exact: true }).first().waitFor();
+    const destination = await Section.create({ name: 'B', franchise: campus._id, schoolClass: enrollmentGrade._id, capacity: 1 });
+    const editPupil = async () => {
+      await button('Edit student').click();
+      await page.waitForURL(base + '/school/students/' + admitted.id + '/edit');
+      await field('firstName').waitFor();
+    };
+    const savePupil = async () => {
+      await button('Save Student Record').click();
+      await page.waitForURL(base + '/school/students/' + admitted.id);
+      await page.getByText('Updated Enrollment', { exact: true }).first().waitFor();
+    };
+    await editPupil();
+    assert.equal(await field('city').inputValue(), '');
+    await field('firstName').fill('Updated');
+    await field('rollNumber').fill('032');
+    await select('section').selectOption(destination.id);
+    await savePupil();
+    await page.reload();
+    await editPupil();
+    assert.equal(await select('section').inputValue(), destination.id);
+    assert.equal(await field('rollNumber').inputValue(), '032');
+    await select('status').selectOption('withdrawn');
+    await savePupil();
+    assert.equal((await User.findById(admitted.user)).isActive, false);
+    assert.equal((await Enrollment.findOne({ student: admitted.id })).status, 'withdrawn');
+    await editPupil();
+    await select('status').selectOption('active');
+    await savePupil();
+    const updatedHistory = await Enrollment.findOne({ student: admitted.id });
+    assert.equal(updatedHistory.status, 'active');
+    assert.equal(String(updatedHistory.section), destination.id);
+    assert.equal((await User.findById(admitted.user)).isActive, true);
     await page.goto(base + '/school/profile');
     await page.getByRole('button', { name: 'Change password', exact: true }).click();
     await page.getByPlaceholder('Enter your current password').fill(password);

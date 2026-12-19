@@ -83,14 +83,14 @@ const AddStudent = () => {
 
     // Address
     address: '',
-    city: 'Jabalpur',
-    state: 'Madhya Pradesh',
-    pincode: '482001',
+    city: '',
+    state: '',
+    pincode: '',
 
     // Previous School
     lastQualification: '',
     schoolOrCollege: '',
-    boardOrUniversity: 'CBSE',
+    boardOrUniversity: '',
     yearOfPassing: '',
     percentage: '',
 

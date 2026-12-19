@@ -15,17 +15,22 @@ function reject(statusCode, message) {
 
 // Acquire the same campus write lock used for section and academic-year changes.
 // MongoDB retries the entire callback if a concurrent placement commits first.
-async function reservePlacement(franchise, data, tx) {
+async function lockCampus(franchise, tx) {
   if (!mongoose.isObjectIdOrHexString(franchise)) reject(400, 'Select a school');
   const campus = await Campus.findOneAndUpdate({ _id: franchise, status: 'active' },
     { $inc: { academicRevision: 1 } }, { new: true, session: tx })
     .select('code academicSession +studentSequence').lean();
   if (!campus) reject(403, 'An active school is required');
+  return campus;
+}
+
+async function validatePlacement(campus, data, tx, existing = {}) {
+  const franchise = campus._id;
   let academicSession = data.academicSession || (data.schoolClass && campus.academicSession) || null;
   if (data.schoolClass && !academicSession) {
     academicSession = (await Year.findOne({ franchise, isCurrent: true }).select('_id').session(tx))?._id;
   }
-  const issue = await placementError(franchise, { ...data, academicSession }, {}, tx);
+  const issue = await placementError(franchise, { ...data, academicSession }, existing, tx);
   if (issue) reject(400, issue);
   if (data.schoolClass && !data.section && await Section.exists({
     franchise, schoolClass: data.schoolClass, isActive: true
@@ -35,12 +40,14 @@ async function reservePlacement(franchise, data, tx) {
     reject(400, 'Select an open academic year for this class.');
   }
   const rollNumber = String(data.rollNumber || '').trim();
-  if (rollNumber && data.schoolClass && await StudentEnrollment.exists({
+  const active = !data.status || data.status === 'active';
+  if (active && rollNumber && data.schoolClass && await StudentEnrollment.exists({
+    ...(existing._id ? { student: { $ne: existing._id } } : {}),
     franchise, academicSession, schoolClass: data.schoolClass, section: data.section || null,
     rollNumber, status: 'active'
   }).session(tx)) reject(409, 'This roll number is already assigned in the class and section.');
-  const sub = await Subscription.findOne({ school: franchise }).session(tx);
-  if (sub && (!data.status || data.status === 'active')) {
+  const sub = active && existing.status !== 'active' && await Subscription.findOne({ school: franchise }).session(tx);
+  if (sub) {
     const plan = await Plan.findById(sub.plan).session(tx);
     const quota = sub.studentQuotaOverride ?? plan?.maxStudents;
     if (quota == null) reject(409, 'Subscription plan is unavailable');
@@ -48,6 +55,12 @@ async function reservePlacement(franchise, data, tx) {
       reject(409, 'The active student limit for this school has been reached.');
     }
   }
+  return { academicSession, sessionName: schoolYear?.sessionName };
+}
+
+async function reservePlacement(franchise, data, tx) {
+  const campus = await lockCampus(franchise, tx);
+  const placement = await validatePlacement(campus, data, tx);
   const year = new Date().getFullYear();
   const code = campus.code.toUpperCase().replace(/[^A-Z0-9]/g, '');
   let sequence = campus.studentSequence ?? await Student.countDocuments({ franchise }).session(tx);
@@ -63,7 +76,7 @@ async function reservePlacement(franchise, data, tx) {
     reject(409, 'Admission number already in use.');
   }
   await Campus.updateOne({ _id: franchise }, { $set: { studentSequence: sequence } }, { session: tx });
-  return { studentId, enrollmentNumber, admissionNumber, academicSession, sessionName: schoolYear?.sessionName };
+  return { studentId, enrollmentNumber, admissionNumber, ...placement };
 }
 
 async function saveEnrollment(student, actor, tx) {
@@ -88,4 +101,4 @@ function enrollmentError(error, res, next) {
   return next(error);
 }
 
-module.exports = { reservePlacement, saveEnrollment, reject, enrollmentError };
+module.exports = { lockCampus, validatePlacement, reservePlacement, saveEnrollment, reject, enrollmentError };

@@ -1,3 +1,4 @@
+import { isRoleAllowed } from '../../utils/roles';
 import { TbCurrencyRupee } from 'react-icons/tb';
 import {
   useState,
@@ -160,6 +161,7 @@ const StudentDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const canEditStudent = isRoleAllowed(user.role, ['super_admin', 'school_admin', 'franchise_admin', 'principal', 'admission_officer']);
   const [student, setStudent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('overview');
@@ -187,7 +189,7 @@ const StudentDetails = () => {
     motherName: '',
     aadhaarNumber: '',
     dateOfBirth: '',
-    gender: 'male',
+    gender: 'Male',
     phone: '',
     address: '',
     city: '',
@@ -206,7 +208,7 @@ const StudentDetails = () => {
       motherName: student?.personalInfo?.motherName || '',
       aadhaarNumber: student?.personalInfo?.aadhaarNumber || '',
       dateOfBirth: student?.personalInfo?.dateOfBirth ? new Date(student.personalInfo.dateOfBirth).toISOString().split('T')[0] : '',
-      gender: student?.personalInfo?.gender || 'male',
+      gender: student?.personalInfo?.gender || 'Male',
       phone: student?.contactInfo?.mobile || '',
       address: student?.contactInfo?.address?.street || '',
       city: student?.contactInfo?.address?.city || '',
@@ -605,7 +607,7 @@ const StudentDetails = () => {
     try {
       await deleteStudent(id);
       toast.success('Student deleted successfully');
-      navigate(['school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role) ? '/school/students' : '/admin/students');
+      navigate(user.role === 'super_admin' ? '/admin/students' : '/school/students');
     } catch (error) {
       toast.error('Failed to delete student');
       console.error(error);
@@ -651,7 +653,7 @@ const StudentDetails = () => {
             action={(
               <Button
                 icon={FiArrowLeft}
-                onClick={() => navigate(['school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role) ? '/school/students' : '/admin/students')}
+                onClick={() => navigate(user.role === 'super_admin' ? '/admin/students' : '/school/students')}
               >
                 Back to Students
               </Button>
@@ -673,14 +675,14 @@ const StudentDetails = () => {
       breadcrumbs="Students / Student Details"
       actions={(
         <>
-          <button
+          {canEditStudent && <button
             type="button"
-            onClick={() => navigate(['school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user.role) ? `/school/students/${id}/edit` : `/admin/students/${id}/edit`)}
+            onClick={() => navigate(user.role !== 'super_admin' ? `/school/students/${id}/edit` : `/admin/students/${id}/edit`)}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-primary-600 text-white hover:bg-primary-700 shadow-2xs transition"
           >
             <FiEdit2 className="w-3.5 h-3.5" />
-            <span>Edit</span>
-          </button>
+            <span>Edit student</span>
+          </button>}
           {user.role === 'super_admin' && (
             <button
               type="button"
@@ -795,14 +797,14 @@ const StudentDetails = () => {
                       <FiUser className="text-primary-600 w-4 h-4" />
                       <span>Personal Information</span>
                     </h3>
-                    <button
+                    {canEditStudent && <button
                       type="button"
                       onClick={openPersonalModal}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary-600 text-white hover:bg-primary-700 shadow-2xs transition"
                     >
                       <FiEdit2 className="w-3.5 h-3.5" />
                       <span>Edit</span>
-                    </button>
+                    </button>}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-6 text-xs">
@@ -887,14 +889,14 @@ const StudentDetails = () => {
                       <FiMail className="text-primary-600 w-4 h-4" />
                       <span>Contact & Guardian Information</span>
                     </h3>
-                    <button
+                    {canEditStudent && <button
                       type="button"
                       onClick={openPersonalModal}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary-600 text-white hover:bg-primary-700 shadow-2xs transition"
                     >
                       <FiEdit2 className="w-3.5 h-3.5" />
                       <span>Edit</span>
-                    </button>
+                    </button>}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-6 text-xs">
@@ -1706,14 +1708,14 @@ const StudentDetails = () => {
                       <FiAward className="text-primary-600 w-4 h-4" />
                       <span>Academic Background</span>
                     </h3>
-                    <button
+                    {canEditStudent && <button
                       type="button"
                       onClick={openAcademicModal}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary-600 text-white hover:bg-primary-700 shadow-2xs transition"
                     >
                       <FiEdit2 className="w-3.5 h-3.5" />
                       <span>Edit Academic Record</span>
-                    </button>
+                    </button>}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-6 text-xs">
@@ -1849,9 +1851,9 @@ const StudentDetails = () => {
                 value={personalForm.gender}
                 onChange={(e) => setPersonalForm({ ...personalForm, gender: e.target.value })}
               >
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-                <option value="other">Other</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
               </SelectField>
             </FormField>
             <FormField label="Phone Number" required>

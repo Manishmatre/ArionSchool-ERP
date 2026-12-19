@@ -1,5 +1,11 @@
 # ArionSchool ERP Development Tracker
 
+## 19 December 2026 • Student editing and withdrawal v2.0.155
+
+87/87 tests passed, zero skipped. A school owner edited a profile, changed section and roll number, reloaded the saved data, withdrew the student and reinstated the login. The APIs rejected competing over-capacity moves, profile-based payment changes and unauthorized edits. The isolated restore rechecked login, student and fees with 95 collections and 264 records. See [tests](TESTING_STRATEGY.md#student-profiles-20155), [API changes](API_AUDIT.md#v20155-student-profiles) and [launch blockers](KNOWN_ISSUES.md).
+
+**Next P0** • start with recordStudentTransfer and convertToAlumni in backend/controllers/studentController.js. Coordinate them with backend/services/studentProfile.js and schoolEnrollment.js. Verify transfer history, account revocation, current enrollment, certificate eligibility and financial retention under concurrent requests. Then connect the remaining enquiry, import and promotion paths, reconcile class charges and verify attendance corrections. Reuse the isolated runner and existing baseline.
+
 ## 19 December 2026 • Encrypted database recovery v2.0.154
 
 87/87 tests passed with zero skips. Both Chrome journeys recorded zero errors. The worker scheduled a second encrypted snapshot. A separate full-suite restore verified 95 collections, 240 records and a fresh API login with the correct student, class and fee balance in 11.155 seconds. See [tests](TESTING_STRATEGY.md#database-recovery-20154), [recovery procedure](DATABASE_RECOVERY.md) and [release gates](RELEASE_READINESS.md). Commercial launch remains on hold. Two of 18 criteria have evidence.

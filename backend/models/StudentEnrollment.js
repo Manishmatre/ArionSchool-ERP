@@ -30,7 +30,7 @@ const studentEnrollmentSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['active', 'promoted', 'detained', 'compartment', 'transferred', 'withdrawn', 'graduated'],
+    enum: ['active', 'inactive', 'suspended', 'promoted', 'detained', 'compartment', 'transferred', 'withdrawn', 'graduated'],
     default: 'active'
   },
   resultSummary: {
