@@ -150,3 +150,7 @@ Open School communications and check WhatsApp status. Registered parents must se
 In Company → System & Broadcasts, select school administrators, students or all school users. Save a template for later use, or choose a local date and time to schedule publication. Leave the date empty to publish now. The worker checks every minute. Refresh history to verify publication. Use Review and retry for failed items. Archive hides an item from inboxes, cancels any outstanding schedule and retains the record for review. A copy is independent of the original.
 
 School administrators can open Notifications → Manage school notices to prepare a draft, edit, schedule, publish and remove local notices. Company messages can be muted individually from the personal inbox. School notices, personal exam results and administrator-only exam alerts stay separate. Mark read and Mark all read record explicit acknowledgements.
+
+## Integration checks v2.0.174
+
+Open Integrations as company owner. Search by service or filter by configuration. Missing variable names refer to the server or deployment secret manager. Apply changes on the server and restart the API. Refresh status, then choose Test connection or Check again. Previous checks are dated and may predate configuration changes. A blocked result means no connection was attempted. If a check was interrupted, refresh after a minute and retry. Company payment checks require dedicated non-production test keys. No credential entry is accepted in the browser.

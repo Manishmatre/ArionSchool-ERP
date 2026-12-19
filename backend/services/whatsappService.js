@@ -313,4 +313,4 @@ function start() {
   return () => clearInterval(interval);
 }
 
-module.exports = { start, status, dispatch, verify, webhook, parentAnswer, eligible, Preference, Incoming, Delivery };
+module.exports = { enabled, start, status, dispatch, verify, webhook, parentAnswer, eligible, Preference, Incoming, Delivery };

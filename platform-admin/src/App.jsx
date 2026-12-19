@@ -16,13 +16,14 @@ import AuditPage from './pages/AuditPage';
 import ReportsPage from './pages/ReportsPage';
 import SupportPage from './pages/SupportPage';
 import TeamPage, { ActivatePage } from './pages/TeamPage';
+import IntegrationsPage from './pages/IntegrationsPage';
 import HealthPage from './pages/HealthPage';
 import SalesPage from './pages/SalesPage';
 
 const pages = {
   '/': DashboardPage, '/schools': SchoolsPage, '/schools/:id': SchoolProfilePage, '/plans': PlansPage, '/billing': BillingPage, '/finance': FinancePage,
   '/leads': LeadsPage, '/domains': DomainsPage, '/users': UsersPage, '/audit': AuditPage,
-  '/settings': SettingsPage, '/reports': ReportsPage, '/support': SupportPage,
+  '/integrations': IntegrationsPage, '/settings': SettingsPage, '/reports': ReportsPage, '/support': SupportPage,
   '/team': TeamPage, '/sales': SalesPage, '/health': HealthPage
 };
 export default function App() {

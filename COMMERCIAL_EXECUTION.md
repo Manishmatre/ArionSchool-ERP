@@ -288,3 +288,22 @@ Windows, Node 22.19.0, Chrome and MongoDB 7.0.24. Company build passed in 12.63 
 | Full isolated regression and recovery | Both production apps and restored login, campus, class, student and fee balance | all173.log passed 142/142 in 215.15 s. Zero skipped and no reported browser errors. Restored 127 collections and 1,328 documents. The restored API checks passed in 18.90 s including restore. |
 
 Company owners can save templates, schedule, publish, withdraw and review in-app announcements. School administrators can manage local drafts. Read receipts and personal company preferences persist. Checked tenant boundaries, revoked author access, exam alerts and concurrent publishing. Both production builds passed. External campaigns remain open. Commercial acceptance stays at 2/18. Next, verify integration readiness without exposing credentials.
+
+## Integration readiness and controlled connection checks v2.0.174
+
+Company owners can search six services, inspect unavailable settings, run a bounded read-only check, retry and review previous outcomes. The console separates configured state from previous connection attempts. Only fixed server-side checks are available. Webhook paths and latest recorded event times help distinguish reachability from actual traffic. Duplicate active checks for the same provider conflict, and an interrupted check can be recovered after one minute.
+
+The local operator environment has 0/5 company sandbox inputs, 0/7 WhatsApp settings, no scanner port and 4/5 company email inputs. The console origin is missing. A separate TLS SMTP verify returned 525. No mail was sent. A read-only Cloudinary admin ping using the configured credentials passed. Upload, retrieval, quota, deletion and recovery with controlled staging assets remain open.
+
+### Verification of v2.0.174
+
+Windows, Node 22.19.0, Chrome, MongoDB 7.0.24. Company build passed in 12.56 s and school in 46.93 s.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| companyIntegrationChecks.test.js | Owner-only checks, denied arbitrary input, redacted history and recovery of interrupted attempts | MongoDB ping and writable replica passed, five external services blocked in isolated configuration, stale attempt recovered. |
+| companyNoticeBrowser.test.js | Access via sidebar, database retry, history after refresh and filter blocked services | Passed. A Vite socket disconnect appeared during full page navigation. Changed the test to use View all on the dashboard and retained the preference reload. checks174b.log passed 2/2 with clean browser and proxy output. |
+| Full isolated suite and recovery | Both production portals and restored HTTP data | all174.log passed 144/144 with zero skipped in 220.54 s. One Vite proxy disconnect during the earlier navigation, browser errors empty. Restored 128 collections and 1,357 documents. Login, school, class, student and fee balance passed through the restored API in 15.93 s including restore. |
+| Separate configured provider checks | Reachability with no message or file sent | Cloudinary Admin API ping passed. SMTP verify returned 525. No mail delivered. Merchant, WhatsApp and ClamAV tests blocked. |
+
+The owner can inspect configuration, run and retry fixed connection checks, review history and identify recorded webhook activity. Both production builds passed with 144/144 tests and restored API verification. A separate real Cloudinary ping succeeded. The SMTP server returned 525 on verification. No message or payment was sent. Commercial acceptance stays at 2/18. Next, monitor workers and incidents.

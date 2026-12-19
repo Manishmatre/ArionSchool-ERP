@@ -150,3 +150,7 @@ GET and POST /api/communications/whatsapp-webhook require the configured challen
 ## In-app announcements v2.0.173
 
 Company /api/platform-admin/broadcast and /broadcasts routes are owner-only. PUT /broadcasts/:id updates an unpublished item with its version. DELETE archives. GET lists company history with read totals. School /api/notifications now supports PUT /:id for versioned drafts, scoped publish, archive, inbox, single notice, statistics, read receipts and PUT /preferences. External delivery flags are rejected in this in-app workflow. Dates require an explicit time zone. Published messages are immutable.
+
+## Integrations v2.0.174
+
+Owner-only GET /api/platform-admin/integrations returns server configuration issues, optional fixed callback paths, last recorded inbound event times and ten checks for each supported service. POST /api/platform-admin/integrations/:id/check accepts an empty body and a fixed provider ID. Status reflects a recorded attempt. Inspect data.state for passed, blocked, failed or interrupted. User-provided endpoints, credentials and custom payloads are refused. The response and persisted history exclude provider responses, keys and contact details.

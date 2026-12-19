@@ -279,3 +279,14 @@ Windows, Node 22.19.0, Chrome and MongoDB 7.0.24. Company build passed in 12.63 
 | companyNotices.test.js | Isolation across read, publish, update and archive, version conflicts, deduplicated receipts, revoked scheduler and exam privacy | API and real database assertions passed. |
 | companyNoticeBrowser.test.js | Template CRUD, cancellation, company publication, school opt-out across reload, acknowledgement, archive and local draft to inbox | A checkbox did not change immediately in noticeUI173.log. Fixed feedback on click and rollback on save failure. noticeUI173b.log passed 5/5 combined browser and API checks. Added waits for network idle at navigation to avoid a preview socket disconnect. |
 | Full isolated regression and recovery | Both production apps and restored login, campus, class, student and fee balance | all173.log passed 142/142 in 215.15 s. Zero skipped and no reported browser errors. Restored 127 collections and 1,328 documents. The restored API checks passed in 18.90 s including restore. |
+
+## 19 December 2026 • Company integration checks and provider history v2.0.174
+
+Windows, Node 22.19.0, Chrome, MongoDB 7.0.24. Company build passed in 12.56 s and school in 46.93 s.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| companyIntegrationChecks.test.js | Owner-only checks, denied arbitrary input, redacted history and recovery of interrupted attempts | MongoDB ping and writable replica passed, five external services blocked in isolated configuration, stale attempt recovered. |
+| companyNoticeBrowser.test.js | Access via sidebar, database retry, history after refresh and filter blocked services | Passed. A Vite socket disconnect appeared during full page navigation. Changed the test to use View all on the dashboard and retained the preference reload. checks174b.log passed 2/2 with clean browser and proxy output. |
+| Full isolated suite and recovery | Both production portals and restored HTTP data | all174.log passed 144/144 with zero skipped in 220.54 s. One Vite proxy disconnect during the earlier navigation, browser errors empty. Restored 128 collections and 1,357 documents. Login, school, class, student and fee balance passed through the restored API in 15.93 s including restore. |
+| Separate configured provider checks | Reachability with no message or file sent | Cloudinary Admin API ping passed. SMTP verify returned 525. No mail delivered. Merchant, WhatsApp and ClamAV tests blocked. |

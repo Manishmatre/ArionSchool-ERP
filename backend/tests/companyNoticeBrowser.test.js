@@ -86,7 +86,9 @@ test('company announcement reaches a real school inbox, respects preference and 
     await school.locator('form button[type=submit]').click();
     await school.waitForURL(schoolUrl + '/school/dashboard');
     await school.waitForLoadState('networkidle');
-    await school.goto(schoolUrl + '/school/notifications');
+    await school.getByText('Recent Notifications', { exact: true }).locator('xpath=ancestor::div[.//button][1]')
+      .getByRole('button', { name: 'View all' }).click();
+    await school.waitForURL(schoolUrl + '/school/notifications');
     const message = school.getByText(title, { exact: true });
     await message.waitFor();
     await school.waitForLoadState('networkidle');
@@ -112,7 +114,8 @@ test('company announcement reaches a real school inbox, respects preference and 
     page.once('dialog', dialog => dialog.accept());
     await published.getByText('Archive').click();
     await published.waitFor({ state: 'hidden' });
-    await school.reload();
+    await school.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await message.waitFor({ state: 'hidden' });
     await school.waitForLoadState('networkidle');
     assert.equal(await message.count(), 0);
     assert.ok((await Notice.findById(record._id)).archivedAt);
@@ -131,12 +134,32 @@ test('company announcement reaches a real school inbox, respects preference and 
     school.once('dialog', dialog => dialog.accept());
     await local.getByRole('button', { name: 'Send' }).click();
     await local.getByText('0 marked read').waitFor();
-    await school.goto(schoolUrl + '/school/notifications');
+    await school.goBack();
+    await school.waitForURL(schoolUrl + '/school/notifications');
     await school.getByText('Updated local notice').waitFor();
     await schoolClick('Manage school notices');
     school.once('dialog', dialog => dialog.accept());
     await local.getByRole('button', { name: 'Delete' }).click();
     await school.getByText('No notifications found').waitFor();
     assert.ok((await Notice.findOne({ title: 'Local notice 173', school: campus._id })).archivedAt);
+    await t.test('company owner checks database and unavailable providers', async () => {
+      await page.getByRole('link', { name: 'Integrations', exact: true }).click();
+      const database = page.locator('article').filter({ hasText: 'MongoDB' });
+      const email = page.locator('article').filter({ hasText: 'Company email' });
+      await database.getByRole('button', { name: /Test connection|Check again/ }).click();
+      await database.getByText('Connection check passed.').first().waitFor();
+      await database.getByRole('button', { name: 'Check again' }).click();
+      await database.getByText('Previous checks').click();
+      await page.getByRole('button', { name: 'Refresh status', exact: true }).click();
+      await page.getByLabel('Configuration filter').selectOption('blocked');
+      assert.equal(await database.count(), 0);
+      await page.getByPlaceholder('Find an integration').fill('email');
+      assert.equal(await page.locator('article').count(), 1);
+      await email.getByRole('button', { name: 'Check configuration' }).click();
+      await email.getByText('Server configuration incomplete. No connection attempted.').first().waitFor();
+      await page.reload();
+      await database.getByText('Connection check passed.').first().waitFor();
+      assert.equal(await page.locator('article').count(), 6);
+    });
     assert.deepEqual(errors, []);
   });

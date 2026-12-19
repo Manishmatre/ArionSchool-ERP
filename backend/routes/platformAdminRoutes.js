@@ -96,6 +96,7 @@ router.get('/plans', permit('finance'), getPlans);
 
 // Everything below is restricted to existing company administrators.
 router.use(authorize('super_admin'));
+router.use('/integrations', require('./companyIntegrations'));
 router.post('/promotions', promotions.write);
 router.route('/promotions/:id').patch(promotions.write).delete(promotions.write);
 router.route('/team-roles').post(team.roles).patch(team.roles).delete(team.roles);

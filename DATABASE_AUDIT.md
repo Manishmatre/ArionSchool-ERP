@@ -117,3 +117,7 @@ The recovery catalog now preserves single-field TTL settings. Indexes are rebuil
 ## In-app announcements v2.0.173
 
 Notification adds origin, school, version, author, archivedAt, archivedBy and failure fields, a template state and indexes for scheduled checks and audience lookups. User adds mutePlatformAnnouncements. Publication and receipt updates use MongoDB conditional writes. No records are deleted or automatically attached to a guessed school. Previously global company notices, direct recipient rows and school-specific admin alerts have explicit legacy read paths. Review ambiguous unscoped legacy notices separately before assigning a school. They stay out of the new management lists and worker.
+
+## Integration check history v2.0.174
+
+CompanyIntegrationCheck stores provider, actor, start time, elapsed milliseconds and an enumerated outcome with a generic explanation. A sparse unique running key serializes attempts per provider. The next list or check closes attempts interrupted for over one minute. The history has a 90-day TTL and provider/time index. No credentials or raw provider messages are stored.

@@ -87,3 +87,7 @@ Only local inbound validation and unavailable-channel behavior have been verifie
 ## In-app announcements v2.0.173
 
 The new in-app channel has independent publication and acknowledgement tracking. External provider campaigns, inbox delivery, approved message templates, consent policies across external channels and high-volume validation are still open. The inbox shows the latest 50 items. Earlier records with no trusted audience are retained for operator review. An administrator must review old schedules before any re-publication.
+
+## Provider checks v2.0.174
+
+The configured Cloudinary API answered a read-only ping. No storage workflow was exercised with remote assets. SMTP TLS/login verification returned 525 and PLATFORM_ADMIN_URL is absent. Resolve mail access and verify the company HTTPS origin before enabling invitation or support delivery. Dedicated company Razorpay sandbox, WhatsApp and ClamAV inputs remain unavailable. SMS and device push require a selected provider and controlled recipients.
