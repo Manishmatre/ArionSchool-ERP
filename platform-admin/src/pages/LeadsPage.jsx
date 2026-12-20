@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import EnquirySource from '../components/EnquirySource';
+import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { FiPlus, FiTrash2, FiZap, FiEdit2, FiX, FiPhone, FiMail } from 'react-icons/fi';
@@ -20,19 +21,30 @@ export default function LeadsPage() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY_LEAD);
 
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(0);
+  const [search, setSearch] = useState('');
+  const sequence = useRef(0);
   const load = async () => {
+    const ticket = ++sequence.current;
     setLoading(true);
     try {
-      const res = await platformApi.getLeads({ status: statusFilter });
+      const res = await platformApi.getLeads({ status: statusFilter, search, page, limit: 25 });
+      if (ticket !== sequence.current) return;
+      setPages(res.data.pages);
+      if (page > Math.max(1, res.data.pages)) setPage(Math.max(1, res.data.pages));
       setLeads(res.data?.data || []);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to load leads');
+      if (ticket === sequence.current) { setLeads([]); setPages(0); toast.error(err.response?.data?.message || 'Failed to load leads'); }
     } finally {
-      setLoading(false);
+      if (ticket === sequence.current) setLoading(false);
     }
   };
 
-  useEffect(() => { load(); }, [statusFilter]);
+  useEffect(() => {
+    const handle = setTimeout(load, search ? 200 : 0);
+    return () => { clearTimeout(handle); sequence.current++; };
+  }, [statusFilter, page, search]);
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -84,7 +96,7 @@ export default function LeadsPage() {
         {['all', 'new', 'contacted', 'demo_scheduled', 'proposal_sent', 'converted', 'lost'].map((st) => (
           <button
             key={st}
-            onClick={() => setStatusFilter(st)}
+            onClick={() => { setStatusFilter(st); setPage(1); }}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold capitalize border transition ${
               statusFilter === st
                 ? 'bg-brand-600 text-white border-brand-600'
@@ -96,6 +108,16 @@ export default function LeadsPage() {
         ))}
       </div>
 
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <input className="input max-w-md mr-auto" type="search" aria-label="Search leads"
+          placeholder="School, contact, phone or campaign" maxLength={120} value={search}
+          onChange={event => { setPage(1); setSearch(event.target.value); }} />
+        {pages > 1 && <>
+          <button type="button" className="btn-secondary" disabled={loading || page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
+          <span aria-live="polite">Page {page} of {pages}</span>
+          <button type="button" className="btn-secondary" disabled={loading || page >= pages} onClick={() => setPage(page + 1)}>Next</button>
+        </>}
+      </div>
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
@@ -124,15 +146,16 @@ export default function LeadsPage() {
                           <span className="ml-2 font-mono text-brand-600">Portal requested: {l.requestedSubdomain}</span>
                         )}
                       </p>
+                      <EnquirySource lead={l} />
                       {l.notes && <p className="text-[11px] text-slate-400 mt-1 line-clamp-1">{l.notes}</p>}
                     </td>
                     <td className="py-3.5 px-4">
-                      <p className="font-bold text-slate-800">{l.contactName} <span className="font-normal text-slate-400">({l.designation})</span></p>
+                      <p className="font-bold text-slate-800">{l.contactName} <span className="font-normal text-slate-400">{l.designation && '(' + l.designation + ')'}</span></p>
                       <p className="text-slate-500 flex items-center gap-1 mt-0.5"><FiMail className="w-3 h-3" /> {l.email}</p>
                       <p className="text-slate-500 flex items-center gap-1"><FiPhone className="w-3 h-3" /> {l.phone}</p>
                     </td>
                     <td className="py-3.5 px-4">
-                      <p className="font-bold text-slate-800">{l.studentCount} Students</p>
+                      <p className="font-bold text-slate-800">{l.studentCount ? l.studentCount + ' students' : 'Size not specified'}</p>
                       <span className="inline-block mt-1 px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-mono text-[10px] font-bold">
                         {l.board || 'Board not specified'}
                       </span>

@@ -1,3 +1,4 @@
+import EnquirySource from '../components/EnquirySource';
 import { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import { Link } from 'react-router-dom';
@@ -50,6 +51,7 @@ export default function SalesPage() {
             <span>{row.assignedTo?.name || 'Unassigned'}</span>{row.nextFollowUp && row.status !== 'converted' && <span>Follow up {time(row.nextFollowUp)}</span>}
           </button>
           {open === row._id && <div className="mt-4 p-4 space-y-3 rounded-xl bg-slate-50" key={row.__v}>
+            <EnquirySource lead={row} />
             <p>{row.contactName} · {row.email} · {row.phone} · {row.source}</p><p>{row.notes}</p>
             {row.convertedSchool && <p>Onboarded as {row.convertedSchool.name} ({row.convertedSchool.code})</p>}
             {row.interactions?.map(event => <p key={event._id} className="text-xs border-t pt-2 break-words">

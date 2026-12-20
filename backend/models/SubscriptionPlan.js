@@ -66,6 +66,8 @@ const subscriptionPlanSchema = new mongoose.Schema({
     type: Number,
     default: 14
   },
+  // Commercial terms are private until explicitly published by the company.
+  isPublic: { type: Boolean, default: false },
   isPopular: {
     type: Boolean,
     default: false

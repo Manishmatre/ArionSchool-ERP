@@ -1,6 +1,11 @@
 const mongoose = require('mongoose');
 
 const platformLeadSchema = new mongoose.Schema({
+  requestId: { type: String, select: false },
+  enquiry: {
+    intent: { type: String, enum: ['demo', 'contact', 'quote'] },
+    page: String, plan: String, channel: String, medium: String, campaign: String
+  },
   schoolName: {
     type: String,
     required: [true, 'School name is required'],
@@ -95,6 +100,7 @@ const platformLeadSchema = new mongoose.Schema({
   timestamps: true
 });
 
+platformLeadSchema.index({ requestId: 1 }, { unique: true, partialFilterExpression: { requestId: { $type: 'string' } } });
 platformLeadSchema.index({ status: 1, createdAt: -1 });
 platformLeadSchema.index({ createdAt: -1 });
 platformLeadSchema.index({ convertedSchool: 1 });

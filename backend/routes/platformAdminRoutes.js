@@ -56,7 +56,11 @@ const {
 // Public routes for standalone Marketing Landing Page
 router.get('/public/check-subdomain/:subdomain', checkSubdomainAvailability);
 router.get('/public/config', getPublicPlatformConfig);
-router.post('/public/leads', createPublicLead);
+router.get('/public/plans', require('../services/publicMarketing').catalog);
+router.post('/public/leads', require('express-rate-limit')({
+  windowMs: 15 * 60 * 1000, limit: 8, standardHeaders: true, legacyHeaders: false,
+  message: { success: false, message: 'Too many enquiries. Please try again in 15 minutes.' }
+}), createPublicLead);
 
 const gateway = require('../services/companyGateway');
 router.post('/public/company-payments', gateway.webhook);

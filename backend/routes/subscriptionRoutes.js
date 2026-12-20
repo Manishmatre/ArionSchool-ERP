@@ -11,8 +11,12 @@ const {
   assignPlanToSchool
 } = require('../controllers/subscriptionController');
 
-// Public or authenticated plan listing
-router.get('/plans', getPlans);
+// Preserve the legacy admin editor while keeping private prices off anonymous reads.
+router.get('/plans', (req, res, next) => {
+  if (!req.headers.authorization) return require('../services/publicMarketing').catalog(req, res, next);
+  protect(req, res, next);
+}, (req, res, next) => req.user.role === 'super_admin'
+  ? getPlans(req, res, next) : require('../services/publicMarketing').catalog(req, res, next));
 
 // Protected routes
 router.use(protect);

@@ -8,7 +8,7 @@ import { platformApi } from '../api/platformApi';
 const EMPTY_PLAN = {
   name: '', code: '', description: '', billingCycle: 'annual', price: 12000,
   maxStudents: 1000, maxCampuses: 1, maxStaff: 100, storageLimitGb: 50,
-  trialDays: 14, isPopular: false, isActive: true, featuresText: ''
+  trialDays: 14, isPublic: false, isPopular: false, isActive: true, featuresText: ''
 };
 
 export default function PlansPage() {
@@ -58,6 +58,7 @@ export default function PlansPage() {
       maxStaff: p.maxStaff ?? 50,
       storageLimitGb: p.storageLimitGb ?? 10,
       trialDays: p.trialDays ?? 14,
+      isPublic: Boolean(p.isPublic),
       isPopular: Boolean(p.isPopular),
       isActive: Boolean(p.isActive),
       featuresText: (p.features || []).join('\n')
@@ -131,6 +132,7 @@ export default function PlansPage() {
                     <span className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-600">
                       {p.code}
                     </span>
+                    {p.isPublic && p.isActive && <span className="ml-2 text-xs font-semibold text-emerald-700">Published</span>}
                     <h3 className="text-base font-extrabold text-slate-900 mt-2">{p.name}</h3>
                   </div>
                   {p.isPopular && (
@@ -259,6 +261,10 @@ export default function PlansPage() {
                 <label className="label">Feature descriptions (one per line)</label>
                 <textarea rows={4} className="input" value={form.featuresText} onChange={(e) => setForm({ ...form, featuresText: e.target.value })} placeholder="Razorpay Fee Desk&#10;CBSE CCE Report Cards&#10;Teacher AI Copilot" />
               </div>
+              <label className="flex items-center gap-2 text-sm font-semibold">
+                <input type="checkbox" checked={form.isPublic} onChange={e => setForm({ ...form, isPublic: e.target.checked })} />
+                Publish price, limits and features on the website while active
+              </label>
               <div className="flex items-center gap-6">
                 <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
                   <input type="checkbox" checked={form.isPopular} onChange={(e) => setForm({ ...form, isPopular: e.target.checked })} className="w-4 h-4 accent-brand-600" />

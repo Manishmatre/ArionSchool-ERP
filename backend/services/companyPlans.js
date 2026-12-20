@@ -7,7 +7,7 @@ const { wrap, reject } = require('./companyAccess');
 
 const limits = { maxStudents: 0, maxStaff: 0, maxCampuses: 1, storageLimitGb: 1, trialDays: 0 };
 const fields = new Set([...Object.keys(limits), 'name','code','description','price','currency','billingCycle',
-  'features','isActive','isPopular','allowedModules']);
+  'features','isActive','isPopular','isPublic','allowedModules']);
 
 function validate(body) {
   if (!body || Array.isArray(body) || !Object.keys(body).length || Object.keys(body).some(k => !fields.has(k))) {
@@ -24,7 +24,7 @@ function validate(body) {
   if (data.price !== undefined && (!['number','string'].includes(typeof data.price) ||
       !/^\d{1,10}(\.\d{1,2})?$/.test(String(data.price)))) reject(400, 'Use a nonnegative price with up to two decimal places.');
   if (data.currency !== undefined && data.currency !== 'INR') reject(400, 'Only INR is supported.');
-  for (const key of ['isActive','isPopular']) {
+  for (const key of ['isActive','isPopular','isPublic']) {
     if (data[key] !== undefined && typeof data[key] !== 'boolean') reject(400, 'Invalid plan switch.');
   }
   for (const key of ['name','code','description','billingCycle']) {

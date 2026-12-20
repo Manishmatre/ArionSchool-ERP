@@ -26,8 +26,8 @@ export default function LandingPage() {
     contactPerson: '',
     email: '',
     phone: '',
-    studentCount: '500-1500',
-    board: 'CBSE'
+    studentCount: '',
+    board: ''
   });
   const [demoSubmitted, setDemoSubmitted] = useState(false);
   const [demoSubmitting, setDemoSubmitting] = useState(false);
@@ -100,6 +100,7 @@ export default function LandingPage() {
       const response = await api.post('/platform-admin/public/leads', {
         schoolName: demoForm.schoolName,
         contactName: demoForm.contactPerson,
+        intent: 'demo', sourcePage: '/', utmSource: 'school_portal',
         email: demoForm.email,
         phone: demoForm.phone,
         studentCount: demoForm.studentCount,
@@ -113,8 +114,8 @@ export default function LandingPage() {
         contactPerson: '',
         email: '',
         phone: '',
-        studentCount: '500-1500',
-        board: 'CBSE'
+        studentCount: '',
+        board: ''
       });
     } catch (error) {
       setDemoError(error.response?.data?.message || error.message || 'Could not submit your demo request. Please try again.');
@@ -871,6 +872,7 @@ export default function LandingPage() {
                         onChange={(e) => setDemoForm({ ...demoForm, board: e.target.value })}
                         className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
                       >
+                        <option value="">Choose a board (optional)</option>
                         <option value="CBSE">CBSE Board</option>
                         <option value="ICSE">ICSE / ISC Board</option>
                         <option value="State">State Education Board</option>
@@ -886,6 +888,7 @@ export default function LandingPage() {
                       onChange={(e) => setDemoForm({ ...demoForm, studentCount: e.target.value })}
                       className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
                     >
+                      <option value="">Choose a range (optional)</option>
                       <option value="under-500">Under 500 Students</option>
                       <option value="500-1500">500 to 1,500 Students</option>
                       <option value="1500-3000">1,500 to 3,000 Students</option>

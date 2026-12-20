@@ -1,5 +1,9 @@
 # ARIONSCHOOL ERP — Master Development Tracker
 
+## 20 December 2026 • Public catalogue and CRM v2.0.183
+
+Added explicit plan publication, limited public fields, bounded enquiry validation, retry deduplication and CRM campaign attribution. The owner inbox has literal search, status filters and pagination. School and company builds passed. The isolated public marketing and company API tests passed 4/4. Website browser acceptance follows in the next checkpoint.
+
 ## 20 December 2026 • School portal authentication v2.0.182
 
 Login, registration, forgotten passwords, password resets and workspace access notices share a light, responsive school layout with an original campus illustration. Schools retain their logo, welcome copy, accent and attribution setting. Google Identity Services loads on the login route, sizes its button to the form and offers a retry when the SDK fails to load. Registration follows the public registration setting and supports students and parents. Students awaiting a school link can recheck their account without requesting an invalid dashboard ID.
