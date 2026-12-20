@@ -12,6 +12,8 @@ import {
 import { Button, Card } from '../../components/ui';
 import { useBranding } from '../../context/BrandingContext';
 import api from '../../api/axios';
+import { signInCopy } from '../../components/auth/AuthLayout';
+import campus from '../../assets/school-morning.webp';
 import { ARION_DEFAULT_BRANDING } from '../../config/branding';
 import { getAiUsageStats, getAiConfig } from '../../api/aiApi';
 import { getRazorpayAdminConfig, getRazorpayTransactions } from '../../api/razorpayApi';
@@ -768,7 +770,7 @@ const SchoolBrandingSettings = () => {
             <div className="md:col-span-2 pt-4 border-t border-slate-100 flex items-center justify-between">
               <div>
                 <span className="block font-semibold text-sm text-slate-800">Show Platform Attribution</span>
-                <span className="text-xs text-slate-500">Displays "Powered by ArionSchool ERP — ArionexTech" at the footer of login screens.</span>
+                <span className="text-xs text-slate-500">Shows the platform provider under your school name on sign-in screens.</span>
               </div>
               <label className="relative inline-flex items-center cursor-pointer">
                 <input
@@ -946,37 +948,24 @@ const SchoolBrandingSettings = () => {
               </div>
             </div>
 
-            {/* Mock Login Card Preview */}
-            <div className="max-w-md mx-auto p-6 rounded-2xl border border-slate-200 shadow-md bg-white text-center space-y-4">
-              <div className="flex justify-center">
-                {form.visual?.logoUrl ? (
-                  <img src={form.visual.logoUrl} alt="Logo" className="h-10 object-contain" />
-                ) : (
-                  <div className="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-xl text-white shadow" style={{ backgroundColor: form.visual?.primaryColor || '#0f172a' }}>
-                    {(form.identity?.shortName || 'A')[0]}
-                  </div>
-                )}
-              </div>
-              <div>
-                <h4 className="text-lg font-bold text-slate-900">{form.login?.welcomeTitle || form.identity?.schoolName || 'Welcome'}</h4>
-                <p className="text-xs text-slate-500 mt-1">{form.login?.welcomeSubtitle || 'Sign in to access your portal.'}</p>
-              </div>
-
-              <div className="pt-2">
-                <button
-                  type="button"
-                  className="w-full py-2.5 px-4 rounded-xl text-sm font-semibold text-white shadow-sm transition"
-                  style={{ backgroundColor: form.visual?.primaryColor || '#0f172a' }}
-                >
-                  Sign In to School Portal
-                </button>
-              </div>
-
-              {form.login?.showPlatformAttribution !== false && (
-                <div className="text-[11px] text-slate-400 pt-2 border-t border-slate-100">
-                  Powered by <span className="font-semibold text-slate-600">ArionSchool ERP</span> — ArionexTech
+            <div className="max-w-md mx-auto overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="flex items-center gap-2 px-5 py-3">
+                <img src={form.visual?.loginLogoUrl && form.visual.loginLogoUrl !== ARION_DEFAULT_BRANDING.visual.loginLogoUrl
+                  ? form.visual.loginLogoUrl : form.visual?.logoUrl || '/arionschool.svg'} alt="" className="h-9 w-9 object-contain" />
+                <div className="min-w-0 break-words">
+                  <strong>{form.identity?.schoolName || 'ArionSchool ERP'}</strong>
+                  {form.login?.showPlatformAttribution !== false && <p className="text-xs text-slate-500">
+                    {form.identity?.schoolName === 'ArionSchool ERP' ? '' : 'ArionSchool ERP '}by ArionexTech
+                  </p>}
                 </div>
-              )}
+              </div>
+              <img className="w-full h-28 object-cover" src={form.login?.bannerImageUrl || campus} alt="" />
+              <div className="p-5 break-words">
+                <h4 className="text-xl font-bold text-slate-900">{signInCopy(form.login).title}</h4>
+                <p className="text-sm text-slate-600 mt-1">{signInCopy(form.login).description}</p>
+                <div className="mt-5 rounded-xl py-3 text-center font-semibold text-white"
+                  style={{ backgroundColor: form.visual?.secondaryColor || '#2563eb' }}>Sign in</div>
+              </div>
             </div>
           </Card>
         </div>

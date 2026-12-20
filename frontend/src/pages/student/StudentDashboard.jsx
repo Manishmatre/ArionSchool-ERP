@@ -26,6 +26,7 @@ const DAILY_STUDY_TIPS = [
 
 export default function StudentDashboard() {
   const { user } = useAuth();
+  const studentId = user?.studentProfile?._id || user?.studentDetails?._id;
   const navigate = useNavigate();
   const [dashboardData, setDashboardData] = useState(null);
   const [enrolledCoursesData, setEnrolledCoursesData] = useState([]);
@@ -39,9 +40,9 @@ export default function StudentDashboard() {
   }, []);
 
   const fetchDashboardData = async ({ silent = false } = {}) => {
+    if (!studentId) return;
     if (!silent) setLoading(true);
     try {
-      const studentId = user?.studentProfile?._id || user?.studentDetails?._id || user?.studentDetails || 'me';
       const [dashRes, enrollRes] = await Promise.all([
         api.get(`/students/${studentId}/dashboard`),
         api.get('/courses/my/enrolled').catch(() => ({ data: { data: [] } }))
@@ -72,8 +73,23 @@ export default function StudentDashboard() {
     () => {
       fetchDashboardData({ silent: true });
     },
-    { interval: 30000, events: ['exam-result-ready', 'progress-updated', 'payment-verified', 'attendance-updated'] }
+    { enabled: !!studentId, interval: 30000, events: ['exam-result-ready', 'progress-updated', 'payment-verified', 'attendance-updated'] }
   );
+
+  if (!studentId) {
+    return (
+      <Layout title="Student portal">
+        <section className="mx-auto mt-8 max-w-lg rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+          <FiBookOpen className="mx-auto mb-4 text-3xl text-primary-600" aria-hidden="true" />
+          <h1 className="text-xl font-bold text-slate-900">Your account is ready</h1>
+          <p className="mt-2 text-slate-600">
+            Ask your school office to link this account to your student record. Your classes, attendance and fees will appear here once it’s connected.
+          </p>
+          <button className="btn-primary mt-5" type="button" onClick={() => window.location.reload()}>Check again</button>
+        </section>
+      </Layout>
+    );
+  }
 
   if (loading) {
     return (

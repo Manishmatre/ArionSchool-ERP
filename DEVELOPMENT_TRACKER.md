@@ -1,5 +1,13 @@
 # ArionSchool ERP Development Tracker
 
+## 20 December 2026 • School portal authentication v2.0.182
+
+Login, registration, forgotten passwords, password resets and workspace access notices share a light, responsive school layout with an original campus illustration. Schools retain their logo, welcome copy, accent and attribution setting. Google Identity Services loads on the login route, sizes its button to the form and offers a retry when the SDK fails to load. Registration follows the public registration setting and supports students and parents. Students awaiting a school link can recheck their account without requesting an invalid dashboard ID.
+
+The school and platform builds passed. The isolated serial regression suite passed 152/152 and verified recovery of 131 collections with 1,614 documents. Chrome covered student and parent registration, successful and rejected sign-in, password visibility, single-use resets, mobile sign-in, session reload and student linking. The final focused browser and auth API checks passed 2/2. Additional isolated checks followed an actual reset link through a local SMTP inbox and checked school branding at seven widths from 320 to 1440 pixels.
+
+Google returned HTTP 403 for the local origin on the configured Web client. A live Google account sign-in and external mail delivery remain unverified. See [School portal sign-in](README.md#school-portal-sign-in).
+
 ## 20 December 2026 • Light school portal preview v2.0.181
 
 The ERP homepage and both public sites now share the light preview in `shared/SchoolPreview.jsx` and `shared/SchoolPreview.css`. The ERP homepage uses the school name, logo and accent. The signed-in portal keeps its chosen theme. Open `/#preview` in the ERP or `/#live-previews` on the standalone sites.

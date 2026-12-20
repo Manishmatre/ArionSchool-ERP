@@ -1,115 +1,65 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { toast } from 'react-toastify';
-import { FiLock, FiSave, FiAward } from 'react-icons/fi';
-import PasswordInput from '../components/PasswordInput';
-import api from '../api/axios';
-import { extractApiError } from '../api/axios';
-import { Button, FormField } from '../components/ui';
+import { Link, useParams } from 'react-router-dom';
+import { FiLock, FiCheck, FiClock } from 'react-icons/fi';
+import api, { extractApiError } from '../api/axios';
+import { useAuth } from '../context/AuthContext';
+import { AuthLayout, AuthField, AuthSubmit, BackToLogin, AuthError, validatePassword } from '../components/auth/AuthLayout';
 
-const ResetPassword = () => {
+export default function ResetPassword() {
   const { token } = useParams();
-  const navigate = useNavigate();
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [loading, setLoading] = useState(false);
+  const { logout } = useAuth();
+  const [values, setValues] = useState({ password: '', confirmPassword: '' });
   const [errors, setErrors] = useState({});
+  const [status, setStatus] = useState('idle');
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  function change({ target: { name, value } }) {
+    setValues({ ...values, [name]: value });
+    setErrors(name === 'password' ? {} : { password: errors.password });
+  }
 
-    if (!token) {
-      toast.error('Invalid reset link');
-      return;
-    }
-
-    const nextErrors = {};
-    if (!password || !String(password).trim()) {
-      nextErrors.password = 'New password is required';
-    }
-    if (!confirmPassword || !String(confirmPassword).trim()) {
-      nextErrors.confirmPassword = 'Confirm password is required';
-    }
-    if (password && password.length < 6) {
-      nextErrors.password = 'Password must be at least 6 characters';
-    }
-    if (password && confirmPassword && password !== confirmPassword) {
-      nextErrors.confirmPassword = 'Passwords do not match';
-    }
-    setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) {
-      return;
-    }
-
-    setLoading(true);
+  async function submit(event) {
+    event.preventDefault();
+    if (status === 'busy') return;
+    const next = validatePassword(values.password, values.confirmPassword);
+    setErrors(next);
+    if (Object.keys(next).length) return;
+    setStatus('busy');
     try {
-      const response = await api.post(`/auth/reset-password/${token}`, { password });
-      if (response?.data?.token) {
-        localStorage.setItem('token', response.data.token);
-      }
-      toast.success('Password reset successful');
-      navigate('/login');
+      await api.post('/auth/reset-password/' + encodeURIComponent(token), { password: values.password });
+      // Require a fresh sign-in and discard any session invalidated by the reset.
+      logout({ revoked: true });
+      setValues({ password: '', confirmPassword: '' });
+      setStatus('done');
     } catch (error) {
-      const { message } = extractApiError(error);
-      toast.error(message || 'Failed to reset password');
-    } finally {
-      setLoading(false);
+      const { status, message } = extractApiError(error);
+      setStatus(status === 400 && /token|expired/i.test(message) ? 'expired' : 'idle');
+      setErrors({ form: message });
     }
-  };
+  }
+
+  if (status === 'done') return (
+    <AuthLayout icon={FiCheck} title="Password updated" description="You can now sign in with your new password.">
+      <Link className="auth-submit" to="/login" replace>Sign in</Link>
+    </AuthLayout>
+  );
+  if (!token || status === 'expired') return (
+    <AuthLayout icon={FiClock} title="This link is no longer valid" description="The link may have expired or already been used. Request a new one to reset your password.">
+      <Link className="auth-submit" to="/forgot-password" replace>Request a new link</Link>
+      <BackToLogin />
+    </AuthLayout>
+  );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-600 to-indigo-800 flex items-center justify-center p-4">
-      <div className="max-w-md w-full card card-pad shadow-soft-lg">
-        <div className="text-center mb-8">
-          <div className="flex items-center justify-center mb-4">
-            <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-50 text-primary-600">
-              <FiAward className="text-4xl" />
-            </span>
-          </div>
-          <h1 className="text-2xl font-bold text-slate-900 mb-2">Reset Password</h1>
-          <p className="text-slate-500">Set a new password for your account</p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <FormField label="New Password" required error={errors.password}>
-            <PasswordInput
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                if (errors.password) setErrors((prev) => ({ ...prev, password: undefined }));
-              }}
-              className="input-field"
-              placeholder="Enter new password"
-              required
-            />
-          </FormField>
-
-          <FormField label="Confirm Password" required error={errors.confirmPassword}>
-            <PasswordInput
-              value={confirmPassword}
-              onChange={(e) => {
-                setConfirmPassword(e.target.value);
-                if (errors.confirmPassword) setErrors((prev) => ({ ...prev, confirmPassword: undefined }));
-              }}
-              className="input-field"
-              placeholder="Confirm new password"
-              required
-            />
-          </FormField>
-
-          <Button type="submit" loading={loading} icon={FiSave} className="w-full justify-center">
-            Update Password
-          </Button>
-        </form>
-
-        <div className="mt-6 text-center">
-          <Link to="/login" className="text-primary-600 hover:text-primary-700 font-medium text-sm">
-            Back to login
-          </Link>
-        </div>
-      </div>
-    </div>
+    <AuthLayout icon={FiLock} title="Reset password" description="Choose a new password with at least 6 characters.">
+      <form className="auth-form" onSubmit={submit} noValidate>
+        <AuthField type="password" icon={FiLock} name="password" label="New password" autoComplete="new-password"
+          placeholder="Enter new password" value={values.password} error={errors.password} onChange={change} required />
+        <AuthField type="password" icon={FiLock} name="confirmPassword" label="Confirm password" autoComplete="new-password"
+          placeholder="Confirm new password" value={values.confirmPassword} error={errors.confirmPassword} onChange={change} required />
+        <AuthError message={errors.form} />
+        <AuthSubmit busy={status === 'busy'} pending="Updating password…">Update password</AuthSubmit>
+      </form>
+      <BackToLogin />
+    </AuthLayout>
   );
-};
-
-export default ResetPassword;
+}

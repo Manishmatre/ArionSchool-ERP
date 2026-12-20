@@ -30,7 +30,9 @@ const PasswordInput = ({
         type="button"
         onClick={() => setShowPassword(!showPassword)}
         className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-500 hover:text-slate-700 focus:outline-none"
-        tabIndex="-1"
+        aria-label={showPassword ? 'Hide password' : 'Show password'}
+        aria-controls={id}
+        disabled={props.disabled}
       >
         {showPassword ? (
           <FiEyeOff className="w-5 h-5" />

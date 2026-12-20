@@ -652,7 +652,7 @@ html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .text-slate-40
   color: #94a3b8 !important;
 }
 
-html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home, .auth-page))) input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
 html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) select,
 html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) textarea,
 html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) option {
@@ -661,7 +661,7 @@ html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) option {
   border-color: #334155 !important;
 }
 
-html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) input::placeholder,
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home, .auth-page))) input::placeholder,
 html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) textarea::placeholder {
   color: #64748b !important;
 }

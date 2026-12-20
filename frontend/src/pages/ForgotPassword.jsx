@@ -1,83 +1,48 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { toast } from 'react-toastify';
-import { FiMail, FiSend, FiAward } from 'react-icons/fi';
-import api from '../api/axios';
-import { extractApiError } from '../api/axios';
-import { Button, TextField } from '../components/ui';
+import { FiKey, FiMail } from 'react-icons/fi';
+import api, { extractApiError } from '../api/axios';
+import { AuthLayout, AuthField, AuthError, AuthSubmit, BackToLogin } from '../components/auth/AuthLayout';
 
-const ForgotPassword = () => {
+export default function ForgotPassword() {
   const [email, setEmail] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [errors, setErrors] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const nextErrors = {};
-    if (!email || !String(email).trim()) {
-      nextErrors.email = 'Email is required';
-    }
-    setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) {
-      return;
-    }
-
-    setLoading(true);
-
+  async function submit(event) {
+    event.preventDefault();
+    if (busy) return;
+    setError('');
+    setBusy(true);
     try {
-      await api.post('/auth/forgot-password', { email });
-      toast.success('If an account exists for this email, a reset link has been sent.');
-    } catch (error) {
-      const { message } = extractApiError(error);
-      toast.error(message || 'Failed to send reset link. Please try again.');
+      await api.post('/auth/forgot-password', { email: email.trim() });
+      setSent(true);
+    } catch (err) {
+      setError(extractApiError(err).message);
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
-  };
+  }
+
+  if (sent) return (
+    <AuthLayout icon={FiMail} title="Check your inbox" description={
+      <span role="status">If an account exists for <strong>{email}</strong>, you’ll receive a reset link by email. The link expires in 30 minutes.</span>
+    }>
+      <button className="auth-secondary" type="button" onClick={() => setSent(false)}>Try another email</button>
+      <BackToLogin />
+    </AuthLayout>
+  );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-600 to-indigo-800 flex items-center justify-center p-4">
-      <div className="max-w-md w-full card card-pad shadow-soft-lg">
-        <div className="text-center mb-8">
-          <div className="flex items-center justify-center mb-4">
-            <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-50 text-primary-600">
-              <FiAward className="text-4xl" />
-            </span>
-          </div>
-          <h1 className="text-2xl font-bold text-slate-900 mb-2">Forgot Password</h1>
-          <p className="text-slate-500">We will email you a password reset link</p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <TextField
-            label="Email"
-            type="email"
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }));
-            }}
-            placeholder="Enter your email"
-            error={errors.email}
-            required
-          />
-
-          <Button type="submit" loading={loading} icon={FiSend} className="w-full justify-center">
-            Send Reset Link
-          </Button>
-        </form>
-
-        <div className="mt-6 text-center">
-          <p className="text-slate-600 text-sm">
-            Remembered your password?{' '}
-            <Link to="/login" className="text-primary-600 hover:text-primary-700 font-medium">
-              Back to login
-            </Link>
-          </p>
-        </div>
-      </div>
-    </div>
+    <AuthLayout icon={FiKey} title="Forgot password?" description="Enter the email linked to your school account to request a password reset link.">
+      <form className="auth-form" onSubmit={submit}>
+        <AuthField icon={FiMail} label="Email address" type="email" autoComplete="email" name="email"
+          placeholder="Enter your email" value={email} required readOnly={busy}
+          onChange={event => { setEmail(event.target.value); setError(''); }} />
+        <AuthError message={error} />
+        <AuthSubmit busy={busy} pending="Sending link…">Send reset link</AuthSubmit>
+      </form>
+      <BackToLogin />
+    </AuthLayout>
   );
-};
-
-export default ForgotPassword;
+}
