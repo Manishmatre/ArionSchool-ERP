@@ -1,3 +1,4 @@
+const { familyStudents, ownedDocuments, readDocument } = require('../services/schoolDocuments');
 require('../utils/fontLoader');
 const { isSchoolTenantUser } = require('../utils/tenantAccess');
 const mongoose = require('mongoose');
@@ -10,8 +11,7 @@ const { createCanvas, loadImage, registerFont } = require('canvas');
 const {
   loadCanvasImage,
   loadTemplateImageForCanvas,
-  queueGeneratedImageUpload,
-  sendStoredFile
+  queueGeneratedImageUpload
 } = require('../utils/cloudinary');
 const { generateStudentCertificateQR } = require('../utils/qrCodeGenerator');
 const { resolveTemplateImageForSave } = require('../utils/templateImageService');
@@ -1083,134 +1083,12 @@ exports.getGeneratedStudentCertificates = async (req, res) => {
 // @desc    Download a generated student certificate
 // @route   GET /api/student-certificates/download/:id
 // @access  Private/Admin/FranchiseAdmin/Student
-exports.downloadStudentCertificate = async (req, res) => {
-  try {
-    const certificate = await StudentCertificate.findById(req.params.id)
-      .populate({
-        path: 'student',
-        populate: {
-          path: 'franchise',
-          select: '_id'
-        }
-      });
-    
-    if (!certificate) {
-      return res.status(404).json({ success: false, message: 'Certificate not found' });
-    }
-
-    // Check permissions - school admin can only download certificates for their own students
-    if (isSchoolTenantUser(req.user)) {
-      if (!certificate.student || !certificate.student.franchise) {
-        return res.status(403).json({ success: false, message: 'Student or school not found' });
-      }
-      
-      const studentFranchiseId = certificate.student.franchise._id.toString();
-      const userFranchiseId = req.user.franchise.toString();
-      
-      if (studentFranchiseId !== userFranchiseId) {
-        return res.status(403).json({ success: false, message: 'Not authorized to download this certificate' });
-      }
-    }
-
-    // Check permissions - student can only download their own certificate
-    if (req.user.role === 'student') {
-      const student = await Student.findOne({ user: req.user.id }).select('_id');
-      if (!student) {
-        return res.status(404).json({ success: false, message: 'Student profile not found' });
-      }
-      if (certificate.student._id.toString() !== student._id.toString()) {
-        return res.status(403).json({ success: false, message: 'Not authorized to download this certificate' });
-      }
-    }
-
-    // Check permissions - student can only download their own certificate
-    if (req.user.role === 'student') {
-      const student = await Student.findOne({ user: req.user.id }).select('_id');
-      if (!student) {
-        return res.status(404).json({ success: false, message: 'Student profile not found' });
-      }
-      if (certificate.student._id.toString() !== student._id.toString()) {
-        return res.status(403).json({ success: false, message: 'Not authorized to download this certificate' });
-      }
-    }
-
-    // Check permissions - student can only download their own certificate
-    if (req.user.role === 'student') {
-      const student = await Student.findOne({ user: req.user.id }).select('_id');
-      if (!student) {
-        return res.status(404).json({ success: false, message: 'Student profile not found' });
-      }
-      if (certificate.student._id.toString() !== student._id.toString()) {
-        return res.status(403).json({ success: false, message: 'Not authorized to download this certificate' });
-      }
-    }
-
-    const studentName = certificate.student ? 
-      `${certificate.student.personalInfo.firstName}_${certificate.student.personalInfo.lastName}` : 
-      'Certificate';
-
-    return sendStoredFile(
-      res,
-      certificate,
-      'image/png',
-      `attachment; filename="Certificate_${studentName}.png"`
-    );
-
-  } catch (error) {
-    console.error('Error downloading certificate:', error);
-    res.status(500).json({ success: false, message: 'Server Error' });
-  }
-};
+exports.downloadStudentCertificate = readDocument(StudentCertificate, true);
 
 // @desc    Get a student certificate as a blob URL for preview
 // @route   GET /api/student-certificates/preview/:id
 // @access  Private/Admin/FranchiseAdmin/Student
-exports.getStudentCertificateBlobUrl = async (req, res) => {
-  try {
-    const certificate = await StudentCertificate.findById(req.params.id)
-      .populate({
-        path: 'student',
-        populate: {
-          path: 'franchise',
-          select: '_id'
-        }
-      });
-    
-    if (!certificate) {
-      return res.status(404).json({ success: false, message: 'Certificate not found' });
-    }
-
-    // Check permissions - school admin can only preview certificates for their own students
-    if (isSchoolTenantUser(req.user)) {
-      if (!certificate.student || !certificate.student.franchise) {
-        return res.status(403).json({ success: false, message: 'Student or school not found' });
-      }
-      
-      const studentFranchiseId = certificate.student.franchise._id.toString();
-      const userFranchiseId = req.user.franchise.toString();
-      
-      if (studentFranchiseId !== userFranchiseId) {
-        return res.status(403).json({ success: false, message: 'Not authorized to preview this certificate' });
-      }
-    }
-
-    // Check permissions - student can only preview their own certificate
-    if (req.user.role === 'student') {
-      const student = await Student.findOne({ user: req.user.id }).select('_id');
-      if (!student) {
-        return res.status(404).json({ success: false, message: 'Student profile not found' });
-      }
-      if (certificate.student._id.toString() !== student._id.toString()) {
-        return res.status(403).json({ success: false, message: 'Not authorized to preview this certificate' });
-      }
-    }
-
-    return sendStoredFile(res, certificate, 'image/png');
-  } catch (error) {
-    console.error('Error fetching certificate for preview:', error);
-    res.status(500).json({ success: false, message: 'Server Error' });
-  }
-};
+exports.getStudentCertificateBlobUrl = readDocument(StudentCertificate);
 
 // @desc    Delete student certificate
 // @route   DELETE /api/student-certificates/:id
@@ -1274,32 +1152,9 @@ exports.deleteStudentCertificate = async (req, res) => {
 // @access  Private/Student
 exports.getMyCertificates = async (req, res) => {
   try {
-    let studentIds = [];
-
-    if (req.user.role === 'parent') {
-      if (req.query.student) {
-        studentIds = [req.query.student];
-      } else {
-        const parentCondition = [];
-        if (req.user._id) parentCondition.push({ parent: req.user._id });
-        if (Array.isArray(req.user.linkedStudents) && req.user.linkedStudents.length > 0) {
-          parentCondition.push({ _id: { $in: req.user.linkedStudents } });
-        }
-        if (req.user.mobile) {
-          parentCondition.push({ 'guardianInfo.mobile': req.user.mobile });
-          parentCondition.push({ 'contactInfo.mobile': req.user.mobile });
-          parentCondition.push({ 'personalInfo.fatherMobile': req.user.mobile });
-          parentCondition.push({ 'personalInfo.motherMobile': req.user.mobile });
-        }
-        const students = await Student.find(parentCondition.length > 0 ? { $or: parentCondition } : { _id: null }).select('_id').lean();
-        studentIds = students.map(s => s._id);
-      }
-    } else {
-      const student = await Student.findOne({ user: req.user.id }).select('_id');
-      if (student) studentIds = [student._id];
-    }
-
-    if (studentIds.length === 0) {
+    const students = await familyStudents(req, res);
+    if (!students) return;
+    if (!students.length) {
       return res.status(200).json({
         success: true,
         count: 0,
@@ -1307,7 +1162,7 @@ exports.getMyCertificates = async (req, res) => {
       });
     }
 
-    const certificates = await StudentCertificate.find({ student: { $in: studentIds } })
+    const certificates = await StudentCertificate.find({ ...ownedDocuments(students), status: { $ne: 'revoked' } }).select('-file -fileUrl')
       .populate('template', 'name')
       .populate('course', 'title')
       .sort({ createdAt: -1, _id: -1 });

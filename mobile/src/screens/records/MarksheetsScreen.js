@@ -1,4 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import useSchoolDocuments from '../../services/useSchoolDocuments';
+import { filePath, openFile, previewUrl as imageUrl } from '../../services/schoolFiles';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -7,27 +9,20 @@ import {
   TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
-  Linking,
-  Share,
   Modal,
   Image,
-  Dimensions,
-  Platform
+  Dimensions
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, spacing, shadows } from '../../config/theme';
-import api, { getHostUrl } from '../../config/api';
 import { useAuth } from '../../context/AuthContext';
 import { formatDate } from '../../utils/format';
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 export default function MarksheetsScreen({ route, navigation }) {
   const { token, selectedChild } = useAuth();
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [marksheets, setMarksheets] = useState([]);
   const [previewModal, setPreviewModal] = useState({
     visible: false,
     title: '',
@@ -40,54 +35,23 @@ export default function MarksheetsScreen({ route, navigation }) {
 
   const targetStudentId = route?.params?.studentId || selectedChild?._id;
 
-  const loadMarksheets = useCallback(async () => {
-    try {
-      const endpoint = targetStudentId ? `/marksheets/my?student=${targetStudentId}` : '/marksheets/my';
-      const res = await api.get(endpoint);
-      if (res.data && res.data.success) {
-        const rawMarks = res.data.marksheets || res.data.data || [];
-        setMarksheets(Array.isArray(rawMarks) ? rawMarks : []);
-      }
-    } catch (e) {
-      console.warn('Marksheets load error:', e?.message);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadMarksheets();
-  }, [loadMarksheets]);
-
-  const onRefresh = useCallback(async () => {
-    setRefreshing(true);
-    await loadMarksheets();
-  }, [loadMarksheets]);
+  const { data: marksheets, loading, refreshing, error, retry } = useSchoolDocuments('marksheets', targetStudentId);
+  const onRefresh = retry;
+  if (error) return (
+    <View style={{ padding: 28 }}>
+      <Text accessibilityRole="alert">{error}</Text>
+      <TouchableOpacity accessibilityRole="button" onPress={retry} style={{ paddingVertical: 16 }}>
+        <Text style={{ color: colors.primary }}>{refreshing ? 'Loading…' : 'Try again'}</Text>
+      </TouchableOpacity>
+    </View>
+  );
 
   const safeMarksheets = Array.isArray(marksheets) ? marksheets : [];
 
-  const getDownloadUrl = (mark) => {
-    if (!mark) return '';
-    if (mark.fileUrl && typeof mark.fileUrl === 'string' && mark.fileUrl.startsWith('http')) {
-      return mark.fileUrl;
-    }
-    const id = mark._id || mark.id;
-    const base = getHostUrl();
-    const tokenQuery = token ? `?token=${encodeURIComponent(token)}` : '';
-    return `${base}/api/marksheets/download/${id}${tokenQuery}`;
-  };
-
-  const getPreviewUrl = (mark) => {
-    if (!mark) return '';
-    if (mark.fileUrl && typeof mark.fileUrl === 'string' && mark.fileUrl.startsWith('http')) {
-      return mark.fileUrl;
-    }
-    const id = mark._id || mark.id;
-    const base = getHostUrl();
-    const tokenQuery = token ? `?token=${encodeURIComponent(token)}` : '';
-    return `${base}/api/marksheets/preview/${id}${tokenQuery}`;
-  };
+  const getDownloadUrl = (mark) => filePath('marksheets', mark, 'download');
+  const getPreviewUrl = (mark) => imageUrl('marksheets', mark);
+  const handleDownloadMarksheet = (mark) => openFile(getDownloadUrl(mark));
+  const handleShareMarksheet = (mark) => openFile(getDownloadUrl(mark), true);
 
   const handleOpenPreview = (mark) => {
     const courseTitle = mark.course?.title || mark.courseTitle || 'Academic Marksheet';
@@ -101,28 +65,6 @@ export default function MarksheetsScreen({ route, navigation }) {
       previewUrl: getPreviewUrl(mark),
       downloadUrl: getDownloadUrl(mark),
     });
-  };
-
-  const handleDownloadMarksheet = (mark) => {
-    const url = getDownloadUrl(mark);
-    if (!url) return;
-    Linking.openURL(url).catch((err) => console.warn('Cannot download marksheet:', err));
-  };
-
-  const handleShareMarksheet = async (mark) => {
-    try {
-      const course = mark.course?.title || mark.courseTitle || 'Academic Course';
-      const grade = mark.grade || 'A+';
-      const score = mark.totalObtainedMarks && mark.totalMarks
-        ? `${mark.totalObtainedMarks}/${mark.totalMarks}`
-        : mark.marksObtained && mark.totalMarks
-        ? `${mark.marksObtained}/${mark.totalMarks}`
-        : 'Official Evaluation';
-      const url = getPreviewUrl(mark);
-      await Share.share({
-        message: `ArionSchool ERP - Official Academic Marksheet\nCourse: ${course}\nGrade: ${grade} (${score})\nIssued by the school.\n${url}`,
-      });
-    } catch {}
   };
 
   return (
@@ -166,11 +108,11 @@ export default function MarksheetsScreen({ route, navigation }) {
         ) : (
           safeMarksheets.map((mark, idx) => {
             const courseTitle = mark.course?.title || mark.courseTitle || 'Academic Program';
-            const grade = mark.grade || 'A+';
-            const marksObtained = mark.totalObtainedMarks ?? mark.marksObtained ?? 90;
-            const totalMarks = mark.totalMarks ?? 100;
-            const percentage = mark.percentage ?? (totalMarks > 0 ? Math.round((marksObtained / totalMarks) * 100) : 90);
-            const issueDate = mark.issueDate ? formatDate(mark.issueDate) : 'Session 2026';
+            const grade = mark.grade || '—';
+            const marksObtained = mark.totalObtainedMarks ?? mark.marksObtained;
+            const totalMarks = mark.totalMarks;
+            const percentage = mark.percentage ?? (marksObtained != null && totalMarks > 0 ? Math.round((marksObtained / totalMarks) * 100) : null);
+            const issueDate = mark.issueDate ? formatDate(mark.issueDate) : '—';
             const marksheetNo = mark.marksheetNumber || `MRK-${String(idx + 1).padStart(4, '0')}`;
 
             return (
@@ -182,7 +124,7 @@ export default function MarksheetsScreen({ route, navigation }) {
                   <View style={{ flex: 1, marginLeft: 12 }}>
                     <Text style={styles.courseTitle}>{courseTitle}</Text>
                     <Text style={styles.scoreSub}>
-                      Score: {marksObtained} / {totalMarks} ({percentage}%)
+                      Score: {marksObtained ?? '—'} / {totalMarks ?? '—'}{percentage != null ? ' (' + percentage + '%)' : ''}
                     </Text>
                     <Text style={styles.marksheetNoText}>No: {marksheetNo}</Text>
                   </View>
@@ -314,17 +256,11 @@ export default function MarksheetsScreen({ route, navigation }) {
 
               <TouchableOpacity
                 style={styles.modalDownloadBtn}
-                onPress={() => {
-                  if (previewModal.downloadUrl) {
-                    Linking.openURL(previewModal.downloadUrl).catch((err) =>
-                      console.warn('Cannot open download:', err)
-                    );
-                  }
-                }}
+                onPress={() => openFile(previewModal.downloadUrl)}
                 activeOpacity={0.85}
               >
                 <Ionicons name="cloud-download-outline" size={17} color="#ffffff" />
-                <Text style={styles.modalDownloadText}>Download Marksheet</Text>
+                <Text style={styles.modalDownloadText}>Save Marksheet</Text>
               </TouchableOpacity>
             </View>
           </View>

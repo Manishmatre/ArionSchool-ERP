@@ -7,6 +7,7 @@ import { colors } from '../config/theme';
 import { useAuth } from '../context/AuthContext';
 
 // Common screens
+import AdminDashboardView from '../screens/dashboard/AdminDashboardView';
 import DashboardScreen from '../screens/dashboard/DashboardScreen';
 import ProfileScreen from '../screens/profile/ProfileScreen';
 
@@ -33,7 +34,7 @@ import AttendanceScreen from '../screens/records/AttendanceScreen';
 const Tab = createBottomTabNavigator();
 
 export default function StudentTabNavigator() {
-  const { user, isParent, isTeacher, isAdmin } = useAuth();
+  const { isParent, isTeacher, isAdmin } = useAuth();
   const insets = useSafeAreaInsets();
   const bottomInset = Math.max(insets.bottom, Platform.OS === 'android' ? 16 : 28);
   const tabHeight = 60 + bottomInset;
@@ -186,7 +187,7 @@ export default function StudentTabNavigator() {
         <>
           <Tab.Screen
             name="HomeTab"
-            component={DashboardScreen}
+            component={AdminDashboardView}
             options={{ headerShown: false, tabBarLabel: 'Dashboard' }}
           />
           <Tab.Screen

@@ -35,7 +35,7 @@ import AdminGatePassScreen from '../screens/admin/AdminGatePassScreen';
 const Stack = createNativeStackNavigator();
 
 export default function AppNavigator() {
-  const { token, loading } = useAuth();
+  const { token, loading, user, selectedChild } = useAuth();
 
   if (loading) {
     return (
@@ -47,6 +47,7 @@ export default function AppNavigator() {
 
   return (
     <Stack.Navigator
+      key={[user?._id || user?.id, selectedChild?._id].join("/")}
       screenOptions={({ navigation }) => ({
         headerStyle: {
           backgroundColor: colors.primary,

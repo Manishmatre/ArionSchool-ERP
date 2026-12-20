@@ -1,3 +1,4 @@
+const { familyStudents, ownedDocuments, readDocument } = require('../services/schoolDocuments');
 require('../utils/fontLoader');
 const { isSchoolTenantUser } = require('../utils/tenantAccess');
 const mongoose = require('mongoose');
@@ -9,8 +10,7 @@ const { createCanvas, loadImage, registerFont } = require('canvas');
 const {
   loadCanvasImage,
   loadTemplateImageForCanvas,
-  queueGeneratedImageUpload,
-  sendStoredFile
+  queueGeneratedImageUpload
 } = require('../utils/cloudinary');
 const { resolveTemplateImageForSave } = require('../utils/templateImageService');
 const {
@@ -453,49 +453,7 @@ exports.getGeneratedIdCards = async (req, res) => {
   }
 };
 
-exports.downloadIdCard = async (req, res) => {
-  try {
-    const idCard = await IdCard.findById(req.params.id)
-      .populate({ path: 'student', select: 'personalInfo franchise', populate: { path: 'franchise', select: '_id' } })
-      .lean();
-    
-    if (!idCard) {
-      return res.status(404).json({ success: false, message: 'ID Card not found' });
-    }
-
-    // Check permissions - school admin can only download ID cards for their own students
-    if (isSchoolTenantUser(req.user)) {
-      const studentFranchiseId = idCard.student.franchise._id.toString();
-      const userFranchiseId = req.user.franchise.toString();
-      if (studentFranchiseId !== userFranchiseId) {
-        return res.status(403).json({ success: false, message: 'Not authorized to download this ID card' });
-      }
-    }
-
-    // Check permissions - student can only download their own ID card
-    if (req.user.role === 'student') {
-      const student = await Student.findOne({ user: req.user.id }).select('_id');
-      if (!student) {
-        return res.status(404).json({ success: false, message: 'Student profile not found' });
-      }
-      if (idCard.student && idCard.student._id.toString() !== student._id.toString()) {
-        return res.status(403).json({ success: false, message: 'Not authorized to download this ID card' });
-      }
-    }
-
-    const studentName = `${idCard.student.personalInfo.firstName}_${idCard.student.personalInfo.lastName}`.replace(/ /g, '_');
-    return sendStoredFile(
-      res,
-      idCard,
-      'image/png',
-      `attachment; filename="ID_Card_${studentName}.png"`
-    );
-
-  } catch (error) {
-    console.error('Error downloading ID card:', error);
-    res.status(500).json({ success: false, message: 'Server Error' });
-  }
-};
+exports.downloadIdCard = readDocument(IdCard, true);
 
 // @desc    Delete generated ID card
 // @route   DELETE /api/id-cards/:id
@@ -575,65 +533,16 @@ exports.deleteTemplate = async (req, res) => {
 // @desc    Preview ID card inline (image/png)
 // @route   GET /api/id-cards/preview/:id
 // @access  Private/Admin/FranchiseAdmin/Student
-exports.previewIdCard = async (req, res) => {
-  try {
-    const idCard = await IdCard.findById(req.params.id)
-      .populate({ path: 'student', select: 'personalInfo franchise user', populate: { path: 'franchise', select: '_id' } });
-
-    if (!idCard) {
-      return res.status(404).json({ success: false, message: 'ID Card not found' });
-    }
-
-    if (isSchoolTenantUser(req.user)) {
-      const studentFranchiseId = idCard.student?.franchise?._id?.toString();
-      const userFranchiseId = req.user.franchise?.toString();
-      if (studentFranchiseId && userFranchiseId && studentFranchiseId !== userFranchiseId) {
-        return res.status(403).json({ success: false, message: 'Not authorized to view this ID card' });
-      }
-    }
-
-    if (req.user.role === 'student') {
-      const student = await Student.findOne({ user: req.user.id }).select('_id');
-      if (student && idCard.student && idCard.student._id.toString() !== student._id.toString()) {
-        return res.status(403).json({ success: false, message: 'Not authorized to view this ID card' });
-      }
-    }
-
-    return sendStoredFile(res, idCard, 'image/png');
-  } catch (error) {
-    console.error('Error previewing ID card:', error);
-    res.status(500).json({ success: false, message: 'Server Error' });
-  }
-};
+exports.previewIdCard = readDocument(IdCard);
 
 // @desc    Get my generated ID card
 // @route   GET /api/id-cards/my
 // @access  Private/Student
 exports.getMyIdCard = async (req, res) => {
   try {
-    let student = null;
-
-    if (req.user.role === 'parent') {
-      if (req.query.student) {
-        student = await Student.findById(req.query.student).select('_id');
-      } else {
-        const parentCondition = [];
-        if (req.user._id) parentCondition.push({ parent: req.user._id });
-        if (Array.isArray(req.user.linkedStudents) && req.user.linkedStudents.length > 0) {
-          parentCondition.push({ _id: { $in: req.user.linkedStudents } });
-        }
-        if (req.user.mobile) {
-          parentCondition.push({ 'guardianInfo.mobile': req.user.mobile });
-          parentCondition.push({ 'contactInfo.mobile': req.user.mobile });
-          parentCondition.push({ 'personalInfo.fatherMobile': req.user.mobile });
-          parentCondition.push({ 'personalInfo.motherMobile': req.user.mobile });
-        }
-        student = await Student.findOne(parentCondition.length > 0 ? { $or: parentCondition } : { _id: null }).select('_id');
-      }
-    } else {
-      student = await Student.findOne({ user: req.user.id }).select('_id');
-    }
-
+    const students = await familyStudents(req, res);
+    if (!students) return;
+    const [student] = students;
     if (!student) {
       return res.status(404).json({
         success: false,
@@ -641,12 +550,13 @@ exports.getMyIdCard = async (req, res) => {
       });
     }
 
-    let idCards = await IdCard.find({ student: student._id })
+    const idCards = await IdCard.find(ownedDocuments([student])).select('-file -fileUrl')
       .populate('template', 'name')
       .sort('-issueDate')
       .limit(1)
       .lean();
     let idCard = idCards[0];
+    if (idCard?.status === 'revoked') return res.status(404).json({ success: false, message: 'Card unavailable' });
 
     // If ID card is not yet generated, auto-generate on demand using default template!
     if (!idCard) {
@@ -661,7 +571,7 @@ exports.getMyIdCard = async (req, res) => {
             franchiseId: fullStudent.franchise?._id,
             buffer: idCardBuffer
           });
-          idCard = await IdCard.findById(newCard._id).populate('template', 'name').lean();
+          idCard = await IdCard.findById(newCard._id).select('-file -fileUrl').populate('template', 'name').lean();
         }
       } catch (genErr) {
         console.warn('Auto-generation of student ID card failed:', genErr.message);

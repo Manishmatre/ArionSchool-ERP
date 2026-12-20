@@ -1,4 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import useSchoolDocuments from '../../services/useSchoolDocuments';
+import { filePath, openFile, previewUrl as imageUrl } from '../../services/schoolFiles';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -7,8 +9,6 @@ import {
   TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
-  Linking,
-  Share,
   Modal,
   Image,
   Dimensions
@@ -16,7 +16,6 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, spacing, shadows } from '../../config/theme';
-import api, { getHostUrl } from '../../config/api';
 import { useAuth } from '../../context/AuthContext';
 import { formatDate } from '../../utils/format';
 
@@ -24,9 +23,6 @@ const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 export default function CertificatesScreen({ route, navigation }) {
   const { token, selectedChild } = useAuth();
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [certificates, setCertificates] = useState([]);
   const [previewModal, setPreviewModal] = useState({
     visible: false,
     title: '',
@@ -39,58 +35,27 @@ export default function CertificatesScreen({ route, navigation }) {
 
   const targetStudentId = route?.params?.studentId || selectedChild?._id;
 
-  const loadCertificates = useCallback(async () => {
-    try {
-      const endpoint = targetStudentId ? `/student-certificates/my?student=${targetStudentId}` : '/student-certificates/my';
-      const res = await api.get(endpoint);
-      if (res.data && res.data.success) {
-        const rawCerts = res.data.certificates || res.data.data || [];
-        setCertificates(Array.isArray(rawCerts) ? rawCerts : []);
-      }
-    } catch (e) {
-      console.warn('Certificates load error:', e?.message);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadCertificates();
-  }, [loadCertificates]);
-
-  const onRefresh = useCallback(async () => {
-    setRefreshing(true);
-    await loadCertificates();
-  }, [loadCertificates]);
+  const { data: certificates, loading, refreshing, error, retry } = useSchoolDocuments('student-certificates', targetStudentId);
+  const onRefresh = retry;
+  if (error) return (
+    <View style={{ padding: 28 }}>
+      <Text accessibilityRole="alert">{error}</Text>
+      <TouchableOpacity accessibilityRole="button" onPress={retry} style={{ paddingVertical: 16 }}>
+        <Text style={{ color: colors.primary }}>{refreshing ? 'Loading…' : 'Try again'}</Text>
+      </TouchableOpacity>
+    </View>
+  );
 
   const safeCertificates = Array.isArray(certificates) ? certificates : [];
 
-  const getDownloadUrl = (cert) => {
-    if (!cert) return '';
-    if (cert.fileUrl && typeof cert.fileUrl === 'string' && cert.fileUrl.startsWith('http')) {
-      return cert.fileUrl;
-    }
-    const id = cert._id || cert.id;
-    const base = getHostUrl();
-    const tokenQuery = token ? `?token=${encodeURIComponent(token)}` : '';
-    return `${base}/api/student-certificates/download/${id}${tokenQuery}`;
-  };
-
-  const getPreviewUrl = (cert) => {
-    if (!cert) return '';
-    if (cert.fileUrl && typeof cert.fileUrl === 'string' && cert.fileUrl.startsWith('http')) {
-      return cert.fileUrl;
-    }
-    const id = cert._id || cert.id;
-    const base = getHostUrl();
-    const tokenQuery = token ? `?token=${encodeURIComponent(token)}` : '';
-    return `${base}/api/student-certificates/preview/${id}${tokenQuery}`;
-  };
+  const getDownloadUrl = (cert) => filePath('student-certificates', cert, 'download');
+  const getPreviewUrl = (cert) => imageUrl('student-certificates', cert);
+  const handleDownloadCertificate = (cert) => openFile(getDownloadUrl(cert));
+  const handleShareCertificate = (cert) => openFile(getDownloadUrl(cert), true);
 
   const handleOpenPreview = (cert) => {
-    const courseTitle = cert.course?.title || cert.courseTitle || 'Course Completion Award';
-    const num = cert.certificateNumber || 'ARION-CERT';
+    const courseTitle = cert.title || cert.course?.title || cert.courseTitle || 'School certificate';
+    const num = cert.certificateNumber || '—';
     setImageLoading(true);
     setImageError(false);
     setPreviewModal({
@@ -100,23 +65,6 @@ export default function CertificatesScreen({ route, navigation }) {
       previewUrl: getPreviewUrl(cert),
       downloadUrl: getDownloadUrl(cert),
     });
-  };
-
-  const handleDownloadCertificate = (cert) => {
-    const url = getDownloadUrl(cert);
-    if (!url) return;
-    Linking.openURL(url).catch((err) => console.warn('Cannot download certificate:', err));
-  };
-
-  const handleShareCertificate = async (cert) => {
-    try {
-      const certNo = cert.certificateNumber || 'ARION-CERT-2026';
-      const course = cert.course?.title || cert.courseTitle || 'Certificate of Completion';
-      const url = getPreviewUrl(cert);
-      await Share.share({
-        message: `ArionSchool ERP - Verified Certificate of Completion\nCourse: ${course}\nCertificate ID: ${certNo}\nVerified by the issuing school.\n${url}`,
-      });
-    } catch {}
   };
 
   return (
@@ -134,7 +82,7 @@ export default function CertificatesScreen({ route, navigation }) {
           <View style={{ flex: 1 }}>
             <Text style={styles.bannerTitle}>Verified Credentials</Text>
             <Text style={styles.bannerSub}>
-              Digital completion certificates awarded by ArionSchool ERP with ISO accreditation.
+              Certificates issued by your school.
             </Text>
           </View>
         </LinearGradient>
@@ -159,9 +107,9 @@ export default function CertificatesScreen({ route, navigation }) {
           </View>
         ) : (
           safeCertificates.map((cert, idx) => {
-            const certNo = cert.certificateNumber || `ARION-CERT-${202600 + idx}`;
-            const courseTitle = cert.course?.title || cert.courseTitle || 'Course Completion Award';
-            const issueDate = cert.issueDate ? formatDate(cert.issueDate) : 'Session 2026';
+            const certNo = cert.certificateNumber || '—';
+            const courseTitle = cert.title || cert.course?.title || cert.courseTitle || 'School certificate';
+            const issueDate = cert.issueDate ? formatDate(cert.issueDate) : '—';
 
             return (
               <View key={cert._id || idx} style={styles.certCard}>
@@ -175,7 +123,7 @@ export default function CertificatesScreen({ route, navigation }) {
                   </View>
                   <View style={styles.statusPill}>
                     <Ionicons name="shield-checkmark" size={12} color="#15803d" />
-                    <Text style={styles.statusText}>VERIFIED</Text>
+                    <Text style={styles.statusText}>ISSUED</Text>
                   </View>
                 </View>
 
@@ -301,17 +249,11 @@ export default function CertificatesScreen({ route, navigation }) {
 
               <TouchableOpacity
                 style={styles.modalDownloadBtn}
-                onPress={() => {
-                  if (previewModal.downloadUrl) {
-                    Linking.openURL(previewModal.downloadUrl).catch((err) =>
-                      console.warn('Cannot open download:', err)
-                    );
-                  }
-                }}
+                onPress={() => openFile(previewModal.downloadUrl)}
                 activeOpacity={0.85}
               >
                 <Ionicons name="cloud-download-outline" size={17} color="#ffffff" />
-                <Text style={styles.modalDownloadText}>Download Certificate</Text>
+                <Text style={styles.modalDownloadText}>Save Certificate</Text>
               </TouchableOpacity>
             </View>
           </View>

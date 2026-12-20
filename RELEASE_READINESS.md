@@ -1,5 +1,13 @@
 # Release decision
 
+## 20 December 2026 • Family records and school sessions v2.0.185 / mobile v1.0.56 build 57
+
+COMPLETED AND VERIFIED in the local API and Chrome harness. Document reads check school, linked child, student ownership and revocation. Mobile sign-in reaches the assigned admin dashboard without firing student requests. An empty campus shows zero counts and no attendance percentage. The core app and company console built. The isolated suite passed 157/157, website passed 5/5, mobile client and Expo web passed 6/6. No skipped or cancelled tests. The recovery drill restored 131 collections and 1,636 documents with login and balance checks in 23.194 seconds from restore start.
+
+IN PROGRESS on devices. Expo produced Android, iOS and web bundles. The SDK dependency check, scoped JavaScript type check and lint on changed mobile files passed. Full mobile lint has 80 errors and 34 warnings in other files. Compatible dependency updates removed the critical and high findings from the mobile production audit. Three moderate findings remain in the Expo fingerprint dependency chain. Keep the commercial release on hold. See MOBILE_APP_AUDIT.md for commands, session migration, remaining device gates and the distinction between profile verification and token renewal.
+
+Next fix existing mobile lint failures and verify native session revocation, child switching and saved file handoff on Android and iOS before signing. Preserve the academic operations queue beginning with teacher allocation and timetable conflicts.
+
 ## 20 December 2026 • Public website and CRM acceptance v2.0.184
 
 COMPLETED AND VERIFIED locally. Both public builds now share 23 requested destinations and four guides with static HTML, social metadata, sitemap and error documents. School, company, website and landing builds passed. The isolated Chrome website check passed 5/5 including company publication, live quote, demo, contact, pricing filters, saved attribution and rate limiting. The full suite passed 153/153 with zero skips. The first backup drill rejected the new partial index. The unique sparse replacement preserves retry protection. A fresh backup and restore verified login, school, class, student and fee balance with 131 collections and 1,620 documents in 21.901 s from restore start through API checks. See SEO_AUDIT.md and PUBLIC_WEBSITE_AUDIT.md.

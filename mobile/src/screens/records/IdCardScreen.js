@@ -1,4 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import useSchoolDocuments from '../../services/useSchoolDocuments';
+import { filePath, openFile, previewUrl as imageUrl } from '../../services/schoolFiles';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -7,8 +9,6 @@ import {
   TouchableOpacity,
   Image,
   RefreshControl,
-  Share,
-  Linking,
   Modal,
   ActivityIndicator,
   Dimensions,
@@ -18,7 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, spacing, shadows } from '../../config/theme';
 import { useAuth } from '../../context/AuthContext';
-import api, { getHostUrl } from '../../config/api';
+import { getHostUrl } from '../../config/api';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const CARD_MAX_WIDTH = Math.min(SCREEN_WIDTH - 32, 380);
@@ -26,9 +26,6 @@ const CARD_HEIGHT = Math.round(CARD_MAX_WIDTH * (760 / 540)); // 1.407 ratio
 
 export default function IdCardScreen({ route, navigation }) {
   const { user, student, token, selectedChild, refreshProfile } = useAuth();
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [idCard, setIdCard] = useState(null);
   const [activeSide, setActiveSide] = useState('front'); // 'front' | 'back' | 'official'
   const [previewModal, setPreviewModal] = useState({
     visible: false,
@@ -40,33 +37,20 @@ export default function IdCardScreen({ route, navigation }) {
 
   const targetStudentId = route?.params?.studentId || selectedChild?._id;
 
-  const loadIdCard = useCallback(async () => {
-    try {
-      const endpoint = targetStudentId ? `/id-cards/my?student=${targetStudentId}` : '/id-cards/my';
-      const res = await api.get(endpoint);
-      if (res.data?.success && res.data?.data) {
-        setIdCard(res.data.data);
-      }
-    } catch (err) {
-      console.log('Error fetching student ID card:', err.message);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadIdCard();
-  }, [loadIdCard]);
-
-  const onRefresh = useCallback(async () => {
-    setRefreshing(true);
-    await Promise.all([refreshProfile?.(), loadIdCard()]);
-    setRefreshing(false);
-  }, [refreshProfile, loadIdCard]);
+  const { data: idCard, loading, refreshing, error, retry } = useSchoolDocuments('id-cards', targetStudentId);
+  const onRefresh = () => { retry(); refreshProfile?.(); };
+  if (error) return (
+    <View style={{ padding: 28 }}>
+      <Text accessibilityRole="alert">{error}</Text>
+      <TouchableOpacity accessibilityRole="button" onPress={retry} style={{ paddingVertical: 16 }}>
+        <Text style={{ color: colors.primary }}>{refreshing ? 'Loading…' : 'Try again'}</Text>
+      </TouchableOpacity>
+    </View>
+  );
+  if (loading) return <ActivityIndicator accessibilityLabel="Loading ID card" color={colors.primary} />;
 
   const getProfileImage = () => {
-    const photo = student?.personalInfo?.photo || user?.profilePicture;
+    const photo = student?.personalInfo?.photo || (user?.role === 'student' && user?.profilePicture);
     if (!photo) return null;
     return photo.startsWith('http') ? photo : `${getHostUrl()}${photo.startsWith('/') ? '' : '/'}${photo}`;
   };
@@ -74,18 +58,17 @@ export default function IdCardScreen({ route, navigation }) {
   const photoUri = getProfileImage();
 
   const studentName = (
-    user?.name ||
     student?.personalInfo?.name ||
     (student?.personalInfo?.firstName
       ? `${student.personalInfo.firstName} ${student.personalInfo.lastName || ''}`.trim()
-      : 'STUDENT NAME')
+      : (user?.role === 'student' ? user.name : '') || '—')
   ).toUpperCase();
 
   const studentIdVal =
     student?.studentId ||
     user?.studentDetails?.studentId ||
     student?.idCardNumber ||
-    (student?._id ? `ARION-STU-${student._id.slice(-6).toUpperCase()}` : 'ARION-STU-2026-0001');
+    '—';
 
   const className = [
     student?.schoolClass?.name || student?.class?.name || student?.className,
@@ -127,44 +110,15 @@ export default function IdCardScreen({ route, navigation }) {
       .replace(/[\r\n]+/g, ', ')
       .replace(/\s+/g, ' ')
       .trim()
-      .toUpperCase() || 'SCHOOL CAMPUS, INDIA';
+      .toUpperCase() || '—';
   };
 
   const address = getAddress();
 
-  const getDownloadUrl = () => {
-    if (!idCard) return '';
-    if (idCard.fileUrl && typeof idCard.fileUrl === 'string' && idCard.fileUrl.startsWith('http')) {
-      return idCard.fileUrl;
-    }
-    const id = idCard._id || idCard.id;
-    const base = getHostUrl();
-    const tokenQuery = token ? `?token=${encodeURIComponent(token)}` : '';
-    return `${base}/api/id-cards/download/${id}${tokenQuery}`;
-  };
-
-  const getPreviewUrl = () => {
-    if (!idCard) return '';
-    if (idCard.fileUrl && typeof idCard.fileUrl === 'string' && idCard.fileUrl.startsWith('http')) {
-      return idCard.fileUrl;
-    }
-    const id = idCard._id || idCard.id;
-    const base = getHostUrl();
-    const tokenQuery = token ? `?token=${encodeURIComponent(token)}` : '';
-    return `${base}/api/id-cards/preview/${id}${tokenQuery}`;
-  };
-
-  const verifyUrl = `https://app.arionschool.com/verify/id-card/${studentIdVal}`;
-  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(verifyUrl)}`;
-
-  const handleDownloadIdCard = () => {
-    const url = getDownloadUrl();
-    if (url) {
-      Linking.openURL(url).catch((err) => console.warn('Cannot download ID card:', err));
-    } else {
-      loadIdCard();
-    }
-  };
+  const getDownloadUrl = () => filePath('id-cards', idCard, 'download');
+  const getPreviewUrl = () => imageUrl('id-cards', idCard);
+  const handleDownloadIdCard = () => openFile(getDownloadUrl());
+  const handleShareIdCard = () => openFile(getDownloadUrl(), true);
 
   const handleOpenPreview = () => {
     const previewUrl = getPreviewUrl();
@@ -176,17 +130,6 @@ export default function IdCardScreen({ route, navigation }) {
       previewUrl,
       downloadUrl,
     });
-  };
-
-  const handleShareIdCard = async () => {
-    try {
-      const downloadLink = getPreviewUrl() || getDownloadUrl() || verifyUrl;
-      await Share.share({
-        message: `ArionSchool ERP - Student Identity Card\nStudent Name: ${studentName}\nStudent ID: ${studentIdVal}\nClass & Section: ${className}\nSchool: ${studyCenter}\nAcademic Session: ${session}\nVerify Credentials: ${downloadLink}`,
-      });
-    } catch (e) {
-      // Ignored
-    }
   };
 
   return (
@@ -320,7 +263,7 @@ export default function IdCardScreen({ route, navigation }) {
               {/* Details Table (Big text properly completing space of template!) */}
               <View style={styles.infoTable}>
                 <View style={styles.tableRow}>
-                  <Text style={styles.tableLabel}>Father's Name</Text>
+                  <Text style={styles.tableLabel}>Father’s Name</Text>
                   <Text style={styles.tableColon}>:</Text>
                   <Text style={styles.tableVal} numberOfLines={1}>{fatherName}</Text>
                 </View>
@@ -417,19 +360,13 @@ export default function IdCardScreen({ route, navigation }) {
                 ))}
               </View>
 
-              {/* Middle Section: Dynamic QR Verification & Credential Shield */}
               <View style={styles.backQrSection}>
-                <View style={styles.qrCol}>
-                  <Image source={{ uri: qrCodeUrl }} style={styles.qrImage} resizeMode="contain" />
-                  <Text style={styles.qrSubText}>Scan to Verify Card</Text>
-                </View>
-
                 <View style={styles.credDetailsCol}>
                   <View style={styles.credBadgeRow}>
                     <Ionicons name="checkmark-circle" size={14} color="#15803d" />
-                    <Text style={styles.credBadgeTitle}>VERIFIED STUDENT</Text>
+                    <Text style={styles.credBadgeTitle}>STUDENT RECORD</Text>
                   </View>
-                  <Text style={styles.credSubTitle}>Official Digital Credential</Text>
+                  <Text style={styles.credSubTitle}>School identity details</Text>
                   <Text style={styles.credSessionText}>Valid Session: {session}</Text>
                   <Text style={styles.credIsoText}>ArionSchool ERP</Text>
                 </View>
@@ -488,14 +425,14 @@ export default function IdCardScreen({ route, navigation }) {
 
       {/* Action Buttons */}
       <View style={styles.actionsBox}>
-        {/* Download Official ID Card */}
+        {/* Save Official ID Card */}
         <TouchableOpacity
           style={styles.downloadBtn}
           onPress={handleDownloadIdCard}
           activeOpacity={0.85}
         >
           <Ionicons name="cloud-download-outline" size={20} color="#ffffff" />
-          <Text style={styles.downloadBtnText}>Download Official ID Card</Text>
+          <Text style={styles.downloadBtnText}>Save Official ID Card</Text>
         </TouchableOpacity>
 
         <View style={styles.secondaryActionsRow}>
@@ -602,17 +539,11 @@ export default function IdCardScreen({ route, navigation }) {
 
               <TouchableOpacity
                 style={styles.modalDownloadBtn}
-                onPress={() => {
-                  if (previewModal.downloadUrl) {
-                    Linking.openURL(previewModal.downloadUrl).catch((err) =>
-                      console.warn('Cannot open download:', err)
-                    );
-                  }
-                }}
+                onPress={() => openFile(previewModal.downloadUrl)}
                 activeOpacity={0.85}
               >
                 <Ionicons name="cloud-download-outline" size={17} color="#ffffff" />
-                <Text style={styles.modalDownloadText}>Download Card</Text>
+                <Text style={styles.modalDownloadText}>Save Card</Text>
               </TouchableOpacity>
             </View>
           </View>

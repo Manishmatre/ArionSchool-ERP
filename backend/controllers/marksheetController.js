@@ -1,3 +1,4 @@
+const { familyStudents, ownedDocuments, readDocument, documentFor } = require('../services/schoolDocuments');
 const mongoose = require('mongoose');
 const { isSchoolTenantUser } = require('../utils/tenantAccess');
 const MarksheetTemplate = require('../models/MarksheetTemplate');
@@ -12,8 +13,7 @@ const {
   uploadGeneratedImage,
   resolveImageSource,
   loadCanvasImage,
-  loadTemplateImageForCanvas,
-  sendStoredFile
+  loadTemplateImageForCanvas
 } = require('../utils/cloudinary');
 const { resolveTemplateImageForSave } = require('../utils/templateImageService');
 const { parseDocumentDate } = require('../utils/documentDate');
@@ -614,32 +614,16 @@ exports.getGeneratedMarksheets = async (req, res) => {
 // @desc    Download a generated marksheet
 // @route   GET /api/marksheets/download/:id
 // @access  Private
-exports.downloadMarksheet = async (req, res) => {
-  try {
-    const marksheet = await Marksheet.findById(req.params.id);
-    if (!marksheet) {
-      return res.status(404).json({ success: false, message: 'Marksheet not found' });
-    }
-    return sendStoredFile(
-      res,
-      marksheet,
-      'image/png',
-      `attachment; filename=Marksheet_${marksheet.marksheetNumber}.png`
-    );
-  } catch (error) {
-    res.status(500).json({ success: false, message: 'Error downloading marksheet', error: error.message });
-  }
-};
+exports.downloadMarksheet = readDocument(Marksheet, true);
 
 // @desc    Delete a generated marksheet
 // @route   DELETE /api/marksheets/:id
 // @access  Private/Admin
 exports.deleteMarksheet = async (req, res) => {
   try {
-    const marksheet = await Marksheet.findByIdAndDelete(req.params.id);
-    if (!marksheet) {
-      return res.status(404).json({ success: false, message: 'Marksheet not found' });
-    }
+    const marksheet = await documentFor(req, res, Marksheet);
+    if (!marksheet) return;
+    await marksheet.deleteOne();
     res.status(200).json({ success: true, data: {} });
   } catch (error) {
     if (error.name === 'CastError') {
@@ -652,55 +636,20 @@ exports.deleteMarksheet = async (req, res) => {
 // @desc    Get a marksheet as a blob for preview
 // @route   GET /api/marksheets/preview/:id
 // @access  Private
-exports.getMarksheetBlobUrl = async (req, res) => {
-  try {
-    const marksheet = await Marksheet.findById(req.params.id);
-    if (!marksheet) {
-      return res.status(404).json({ success: false, message: 'Marksheet not found' });
-    }
-    return sendStoredFile(res, marksheet, 'image/png');
-  } catch (error) {
-    res.status(500).json({ success: false, message: 'Error getting marksheet preview', error: error.message });
-  }
-};
+exports.getMarksheetBlobUrl = readDocument(Marksheet);
 
 // @desc    Get marksheets for the logged-in student
 // @route   GET /api/marksheets/my
 // @access  Private/Student
 exports.getMyMarksheets = async (req, res) => {
   try {
-    let studentIds = [];
-
-    if (req.user.role === 'parent') {
-      if (req.query.student) {
-        studentIds = [req.query.student];
-      } else {
-        const parentCondition = [];
-        if (req.user._id) parentCondition.push({ parent: req.user._id });
-        if (Array.isArray(req.user.linkedStudents) && req.user.linkedStudents.length > 0) {
-          parentCondition.push({ _id: { $in: req.user.linkedStudents } });
-        }
-        if (req.user.mobile) {
-          parentCondition.push({ 'guardianInfo.mobile': req.user.mobile });
-          parentCondition.push({ 'contactInfo.mobile': req.user.mobile });
-          parentCondition.push({ 'personalInfo.fatherMobile': req.user.mobile });
-          parentCondition.push({ 'personalInfo.motherMobile': req.user.mobile });
-        }
-        const students = await Student.find(parentCondition.length > 0 ? { $or: parentCondition } : { _id: null }).select('_id').lean();
-        studentIds = students.map(s => s._id);
-      }
-    } else {
-      const student = await Student.findOne({ user: req.user.id }).select('_id').lean();
-      if (student) {
-        studentIds = [student._id];
-      }
-    }
-
-    if (studentIds.length === 0) {
+    const students = await familyStudents(req, res);
+    if (!students) return;
+    if (!students.length) {
       return res.status(200).json({ success: true, data: [] });
     }
 
-    const marksheets = await Marksheet.find({ student: { $in: studentIds } })
+    const marksheets = await Marksheet.find({ ...ownedDocuments(students) }).select('-file -fileUrl')
       .populate({
         path: 'course',
         select: 'title name'

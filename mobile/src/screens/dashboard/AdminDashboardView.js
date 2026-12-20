@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -10,69 +10,59 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { colors, spacing, shadows } from '../../config/theme';
+import { colors, shadows } from '../../config/theme';
+import { useAuth } from '../../context/AuthContext';
 import api from '../../config/api';
 
-export default function AdminDashboardView({
-  navigation,
-  user,
-  unreadNotifs = 0
-}) {
-  const [refreshing, setRefreshing] = useState(false);
-  const [stats, setStats] = useState({
-    totalStudents: 0,
-    pendingLeaves: 0,
-    activeVisitors: 0,
-    attendanceRate: 98
-  });
-
-  const loadAdminMetrics = useCallback(async () => {
-    try {
-      const [stuRes, leaveRes, visitorRes] = await Promise.allSettled([
-        api.get('/students?limit=1'),
-        api.get('/leave/all?status=pending'),
-        api.get('/visitor-pass')
-      ]);
-
-      let totalStudents = 0;
-      if (stuRes.status === 'fulfilled' && stuRes.value?.data?.success) {
-        totalStudents = stuRes.value.data.pagination?.total || stuRes.value.data.count || 240;
-      }
-
-      let pendingLeaves = 0;
-      if (leaveRes.status === 'fulfilled' && leaveRes.value?.data?.success) {
-        pendingLeaves = Array.isArray(leaveRes.value.data.data) ? leaveRes.value.data.data.length : 0;
-      }
-
-      let activeVisitors = 0;
-      if (visitorRes.status === 'fulfilled' && visitorRes.value?.data?.success) {
-        const passes = visitorRes.value.data.data || [];
-        activeVisitors = passes.filter(p => p.status === 'checked_in').length;
-      }
-
-      setStats({
-        totalStudents,
-        pendingLeaves,
-        activeVisitors,
-        attendanceRate: 97
-      });
-    } catch (e) {
-      console.warn('Admin metrics load error:', e?.message);
-    } finally {
-      setRefreshing(false);
-    }
-  }, []);
+export default function AdminDashboardView({ navigation }) {
+  const { user } = useAuth();
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState(null);
+  const refreshing = !!result && attempt !== result.attempt;
 
   useEffect(() => {
-    loadAdminMetrics();
-  }, [loadAdminMetrics]);
+    const controller = new AbortController();
+    const date = new Date();
+    const day = [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+    const fetchSummary = async path => {
+      try {
+        const { data } = await api.get(path, { signal: controller.signal });
+        return data.success ? data : null;
+      } catch { return null; }
+    };
+    Promise.all([
+      '/reports/dashboard-stats', '/leaves?status=pending', '/visitor-pass?status=inside',
+      '/attendance/stats?date=' + day, '/notifications/unread/count'
+    ].map(fetchSummary)).then(([school, leaves, visitors, attendance, notifications]) => {
+      if (controller.signal.aborted) return;
+      const summary = attendance?.data;
+      setResult({
+        attempt,
+        failed: !school || !leaves || !visitors || !summary || !notifications,
+        totalStudents: school?.data?.quickStats?.totalStudents ?? '—',
+        pendingLeaves: leaves?.count ?? '—',
+        activeVisitors: visitors?.count ?? '—',
+        attendanceRate: summary?.totalRecords ? summary.overallPercentage + '%' : '—',
+        unread: notifications?.data?.unreadCount ?? notifications?.unreadCount ?? 0,
+      });
+    });
+    return () => controller.abort();
+  }, [attempt]);
+
+  if (!result) return <ActivityIndicator accessibilityLabel="Loading school summary" color={colors.primary} />;
+  const stats = result;
+  const unreadNotifs = stats.unread;
+  const refresh = () => setAttempt(previous => previous + 1);
 
   return (
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.contentContainer}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); loadAdminMetrics(); }} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
     >
+      {stats.failed && <TouchableOpacity accessibilityRole="button" onPress={refresh} style={{ padding: 14 }}>
+        <Text accessibilityRole="alert">Some figures are unavailable. Tap to retry.</Text>
+      </TouchableOpacity>}
       {/* ── 1. Executive Top Hero Banner ── */}
       <LinearGradient colors={['#0f172a', '#1e293b', '#1e3a8a']} style={styles.banner}>
         <View style={styles.bannerHeader}>
@@ -84,7 +74,7 @@ export default function AdminDashboardView({
             </View>
             <Text style={styles.userName} numberOfLines={1}>{user?.name || 'Administrator'}</Text>
             <Text style={styles.campusName} numberOfLines={1}>
-              {user?.franchise?.name || 'ArionSchool Main Campus'}
+              {user?.franchise?.name || 'School dashboard'}
             </Text>
           </View>
 
@@ -119,7 +109,7 @@ export default function AdminDashboardView({
             <Text style={styles.kpiTitle}>Enrolled Students</Text>
           </View>
           <View style={styles.kpiCard}>
-            <Text style={[styles.kpiNum, { color: '#38bdf8' }]}>{stats.attendanceRate}%</Text>
+            <Text style={[styles.kpiNum, { color: '#38bdf8' }]}>{stats.attendanceRate}</Text>
             <Text style={styles.kpiTitle}>Daily Attendance</Text>
           </View>
           <View style={styles.kpiCard}>
