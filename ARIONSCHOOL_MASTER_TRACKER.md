@@ -1,5 +1,15 @@
 # ARIONSCHOOL ERP — Master Development Tracker
 
+## 20 December 2026 • v2.0.190 and mobile v1.0.59 build 60
+
+**COMPLETED AND VERIFIED** • [Navigation](PORTAL_NAVIGATION_TEST_REPORT.md) covers 159 successful menu clicks across six accounts. The new staff choices API limits general staff and teachers to their own names and identifiers. Account responses now carry effective module grants. No new database migration or customer subscription edits. The production ERP, company console, landing and website builds passed. Android debug build installed. Native and web checks are separated in [mobile evidence](MOBILE_E2E_TEST_REPORT.md).
+
+The isolated 1,250-pupil check included duplicate import timestamps and another school. Full pages took 132–167 ms, picker pages 83–89 ms, exact test searches 171–252 ms, the dashboard 142 ms and attendance stats 20 ms on one local run. Five malformed requests returned HTTP 400. These timings do not predict production capacity.
+
+**IN PROGRESS** • The next vertical workflow is Android exam marks entry through publication, linked family results and an issued PDF report, including a second child and a different school. Also outstanding are native administration beyond daily operations, two-way communication, offline writes and token renewal. The mobile report details the boundaries. Older milestone scores below are historical.
+
+**BLOCKED — EXTERNAL DEPENDENCY** • See [providers and signing](DEPENDENCY_RESOLUTION_REPORT.md) and [pricing policy and billing](PRICING_IMPLEMENTATION.md). No deployment, store publication or real payments.
+
 ## v2.0.189 • Marketing and roster checks
 
 **COMPLETED AND VERIFIED** • Public site browser suite 5/5, launch quote to company inbox, 30 feature cards, school pilot article and demo form. [Website](WEBSITE_REDESIGN_TRACKER.md) · [Pricing](PRICING_IMPLEMENTATION.md) · [SEO](WEBSITE_SEO_REPORT.md). The isolated student list check passed for 1,250 pupils, scoped search, stable paging on equal timestamps and invalid queries. Full regression and device checks are recorded separately.

@@ -93,12 +93,13 @@ function accountDenial(access, role) {
   return null;
 }
 
-async function workspaceDenial(user, student) {
-  if (user.role === 'super_admin') return null;
+async function workspaceAccess(user, student) {
+  if (user.role === 'super_admin') return { workspaceDenied: null };
   const id = user.franchise || student?.franchise?._id || student?.franchise;
-  if (!id) return require('../utils/tenantAccess').isSchoolTenantUser(user)
-    ? denial(403, 'TENANT_MISSING', 'A school assignment is required.') : null;
-  return accountDenial(await schoolAccess(id), user.role);
+  if (!id) return { workspaceDenied: require('../utils/tenantAccess').isSchoolTenantUser(user)
+    ? denial(403, 'TENANT_MISSING', 'A school assignment is required.') : null };
+  const access = await schoolAccess(id);
+  return { workspaceDenied: accountDenial(access, user.role), moduleAccess: access.flags };
 }
 
-module.exports = { licensedModules, subscriptionState, moduleKeys, effectiveModules, accountDenial, workspaceDenial, schoolAccess, moduleFor, evaluateAccess };
+module.exports = { licensedModules, subscriptionState, moduleKeys, effectiveModules, accountDenial, workspaceAccess, schoolAccess, moduleFor, evaluateAccess };

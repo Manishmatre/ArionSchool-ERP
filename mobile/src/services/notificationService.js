@@ -28,7 +28,6 @@ export async function initNotifications() {
         importance: Notifications.AndroidImportance.MAX,
         vibrationPattern: [0, 250, 250, 250],
         lightColor: '#1e3a8a',
-        sound: 'default',
         enableLights: true,
         enableVibrate: true,
       });
@@ -39,7 +38,6 @@ export async function initNotifications() {
         importance: Notifications.AndroidImportance.HIGH,
         vibrationPattern: [0, 150, 100, 200],
         lightColor: '#10b981',
-        sound: 'default',
         enableLights: true,
         enableVibrate: true,
       });
@@ -50,7 +48,6 @@ export async function initNotifications() {
         importance: Notifications.AndroidImportance.HIGH,
         vibrationPattern: [0, 200, 150, 200],
         lightColor: '#2563eb',
-        sound: 'default',
         enableLights: true,
         enableVibrate: true,
       });

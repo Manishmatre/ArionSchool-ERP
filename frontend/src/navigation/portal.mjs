@@ -64,9 +64,31 @@ function lookup(path) {
   if (report && reportRoutes.some(p => p.split('/')[0] === report[2])) return registry['/' + report[1] + '/reports'];
   return patterns.find(([pattern]) => pattern.test(path))?.[1];
 }
-export function allowed(role, path) {
+// The server remains authoritative. Use the same effective module flags for
+// links, search and direct entry, including paid add-ons and campus switches.
+const modules = {
+  fees: ['payments','school-fees','fees','financial-ledger'],
+  attendance: ['attendance','school-attendance','staff-attendance'],
+  exams: ['exams','exam','examinations','marksheet-templates','generate-marksheet','marksheets','results'],
+  certificates: ['certificates','student-certificates'],
+  lms: ['homework','online-classes'], payroll:['staff-salary'],
+  aiCopilot:['ai-center'], hostel:['hostel'], library:['library'], transport:['transport']
+};
+export function available(user, href) {
+  if (!user) return true;
+  const [path, hash] = href.split('#');
+  const slug = path.split('/')[2]?.split('?')[0];
+  if (user.role === 'super_admin') {
+    return Boolean(user.franchise) || !['homework','leaves','communications'].includes(slug);
+  }
+  const key = Object.keys(modules).find(key => modules[key].includes(
+    user.role === 'parent' && hash ? hash : slug));
+  return !key || user.moduleAccess?.[key] !== false;
+}
+
+export function allowed(role, path, user) {
   const row = lookup(clean(path.split(/[?#]/)[0]));
-  return Boolean(row && row[1] !== 'Navigate' && isRoleAllowed(role, row[0]));
+  return Boolean(available(user, path) && row && row[1] !== 'Navigate' && isRoleAllowed(role, row[0]));
 }
 function config(role) {
   if (role === 'super_admin') return ['admin', multi];
@@ -75,7 +97,7 @@ function config(role) {
   return ['school', isTeacherRole(role) ? teachers : isSchoolAdminRole(role) ? school : specialized[role] || {}];
 }
 const titleCase = s => s.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-export function navigation(role, location) {
+export function navigation(role, location, user) {
   const [prefix, groups] = config(role);
   const home = getHomeRouteForRole(role);
   const portal = roles[role] || (isSchoolAdminRole(role) ? 'Campus Admin Portal' : isTeacherRole(role) ? 'Teacher Portal' : getRoleDisplayName(role));
@@ -83,7 +105,7 @@ export function navigation(role, location) {
     const [slug, label] = link.split('|');
     const path = slug.startsWith('/') ? slug : '/' + prefix + '/' + slug;
     return { path, label, group: section };
-  })).filter(item => allowed(role, item.path));
+  })).filter(item => allowed(role, item.path, user));
   const path = clean(location.pathname);
   const current = path + (location.hash || '');
   const page = lookup(path)?.[1];
@@ -108,12 +130,12 @@ export function navigation(role, location) {
     notices: items.find(i => i.path.endsWith('/notifications'))?.path };
 }
 
-export function searchLink(role, result) {
+export function searchLink(role, result, user) {
   const [prefix] = config(role);
   const id = encodeURIComponent(result._id);
   const root = '/' + prefix;
   const link = { course: root + '/courses/' + id, topic: root + '/topic/' + id,
     test: role === 'student' ? '/student/exam/' + id : root + '/exams/' + id,
     user: result.role === 'student' ? root + '/students/' + (result.studentId || id) : root + '/users' }[result.type];
-  return link && allowed(role, link) ? link : null;
+  return link && allowed(role, link, user) ? link : null;
 }

@@ -17,6 +17,18 @@ const authorize = require('../middlewares/roleCheck');
 // Protect all routes
 router.use(protect);
 
+// Choice lists must not expose salary, address or contact records to teachers.
+router.get('/choices', authorize('school_admin', 'teacher', 'class_teacher', 'staff', 'hr_manager'), async (req, res, next) => {
+  try {
+    const self = ['teacher', 'class_teacher', 'staff'].includes(req.user.role);
+    const query = req.user.role === 'super_admin' ? {} : { franchise: req.user.franchise };
+    if (self) query.user = req.user._id;
+    const data = await require('../models/Staff').find(query)
+      .select('personalInfo.firstName personalInfo.lastName staffId').sort({ 'personalInfo.firstName': 1, _id: 1 }).lean();
+    res.json({ success:true, data });
+  } catch (error) { next(error); }
+});
+
 router.get('/stats', authorize('super_admin', 'franchise_admin'), getStaffStats);
 
 router.route('/')

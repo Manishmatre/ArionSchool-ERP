@@ -1,5 +1,9 @@
 # Mobile dependencies · 1.0.58 build 59
 
+## v1.0.59 build 60 • COMPLETED AND VERIFIED
+
+The scoped override remains in place. Both audits returned zero findings again. Android Gradle debug assembly, installation, Android and iOS JavaScript exports, Expo web export, dependency alignment, Expo lint and TypeScript passed. The deployed AVD package reported versionCode 60 and versionName 1.0.59. [Device and role checks](MOBILE_E2E_TEST_REPORT.md) include the Android channel correction and the remaining external services.
+
 ## COMPLETED AND VERIFIED
 
 The three moderate npm findings were a single dependency chain in the mobile production graph. The affected package was minimatch 10.2.6. The second finding was its direct consumer @expo/fingerprint 0.20.17. The third was the parent Expo SDK 57 package. npm classified the latter two through the dependency chain. This affects file matching in Expo build and fingerprint tooling. None of the three required native or external credentials.

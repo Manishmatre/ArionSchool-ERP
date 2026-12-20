@@ -1,3 +1,5 @@
+import { useAuth } from '../../context/AuthContext';
+import { isTeacherRole } from '../../utils/roles';
 import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import Layout from '../../components/Layout';
@@ -17,6 +19,8 @@ const DAYS_OF_WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'S
 const PERIODS = [1, 2, 3, 4, 5, 6];
 
 const SchoolTimetable = () => {
+  const { user } = useAuth();
+  const teaching = isTeacherRole(user.role);
   const [loading, setLoading] = useState(true);
 
   // Masters
@@ -78,7 +82,7 @@ const SchoolTimetable = () => {
       const [classRes, subjRes, staffRes, sessRes] = await Promise.all([
         academicApi.getClasses(),
         academicApi.getSubjects(),
-        staffApi.getAllStaff(),
+        staffApi.choices(),
         academicApi.getSessions()
       ]);
       const clsList = classRes.data?.data || [];
@@ -291,7 +295,7 @@ const SchoolTimetable = () => {
           )}
         </div>
 
-        <div className="flex items-center space-x-3">
+        {!teaching && <div className="flex items-center space-x-3">
           <Button
             onClick={handleOpenAutoModal}
             className="bg-purple-600 hover:bg-purple-700 text-white flex items-center space-x-2 text-xs"
@@ -307,7 +311,7 @@ const SchoolTimetable = () => {
             <FiPlus className="w-4 h-4" />
             <span>Add Period Slot</span>
           </Button>
-        </div>
+        </div>}
       </div>
 
       {/* Timetable Weekly Grid */}
@@ -356,7 +360,7 @@ const SchoolTimetable = () => {
                           </div>
                           <div className="flex justify-between items-center text-[10px] text-gray-400 mt-1">
                             <span className="font-mono">{entry.roomNumber || 'Rm'}</span>
-                            <div className="opacity-0 group-hover:opacity-100 transition-opacity flex space-x-1">
+                            {!teaching && <div className="opacity-0 group-hover:opacity-100 transition-opacity flex space-x-1">
                               <button
                                 onClick={() => handleEditEntry(entry)}
                                 className="text-gray-500 hover:text-indigo-600 p-0.5"
@@ -371,10 +375,10 @@ const SchoolTimetable = () => {
                               >
                                 <FiTrash2 className="w-3 h-3" />
                               </button>
-                            </div>
+                            </div>}
                           </div>
                         </div>
-                      ) : (
+                      ) : teaching ? null : (
                         <div
                           onClick={() => handleOpenAddModal(day, period)}
                           className="h-full border-2 border-dashed border-gray-100 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 hover:border-indigo-300 cursor-pointer transition-all"

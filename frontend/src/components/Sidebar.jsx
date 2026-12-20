@@ -18,7 +18,7 @@ const Sidebar = ({ role, user, openAssistant, isOpen = true, toggleSidebar = () 
   const location = useLocation();
   const scrollRef = useRef(null);
   const { schoolName, shortName, logoUrl, branding, isLightSidebar } = useBranding();
-  const { portal: portalLabel, home, menu, active: current } = navigation(role, location);
+  const { portal: portalLabel, home, menu, active: current } = navigation(role, location, user);
 
   useLayoutEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollPositions.get(role) || 0;

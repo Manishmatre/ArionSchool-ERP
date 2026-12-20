@@ -46,6 +46,7 @@ export const getStaffStats = async () => {
 };
 
 const staffApi = {
+  choices: () => api.get('/staff/choices'),
   getAllStaff,
   getStaff,
   createStaff,

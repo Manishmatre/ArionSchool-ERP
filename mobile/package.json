@@ -1,6 +1,6 @@
 {
   "name": "mobile",
-  "version": "1.0.58",
+  "version": "1.0.59",
   "main": "index.js",
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
@@ -48,7 +48,9 @@
   },
   "private": true,
   "overrides": {
-    "@expo/fingerprint": { "minimatch": "11.0.19" }
+    "@expo/fingerprint": {
+      "minimatch": "11.0.19"
+    }
   },
   "devDependencies": {
     "eslint": "^9.0.0",

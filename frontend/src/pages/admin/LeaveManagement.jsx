@@ -1,3 +1,5 @@
+import { useAuth } from '../../context/AuthContext';
+import { isTeacherRole } from '../../utils/roles';
 import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import Modal from '../../components/ui/Modal';
@@ -15,6 +17,9 @@ import {
 } from '../../components/ui';
 
 const LeaveManagement = () => {
+  const { user } = useAuth();
+  const personal = isTeacherRole(user.role) || user.role === 'staff';
+  const canApplyForStudents = !personal && user.role !== 'hr_manager';
   const [loading, setLoading] = useState(true);
   const [leaves, setLeaves] = useState([]);
   const [statusFilter, setStatusFilter] = useState('');
@@ -58,10 +63,10 @@ const LeaveManagement = () => {
   const loadPeople = async () => {
     try {
       const [studRes, stfRes] = await Promise.all([
-        studentApi.getAllStudents({ limit: 50 }),
-        staffApi.getAllStaff()
+        !canApplyForStudents ? null : studentApi.getAllStudents({ limit: 50 }),
+        staffApi.choices()
       ]);
-      setStudents(studRes.data?.data || []);
+      setStudents(studRes?.data || []);
       setStaffList(stfRes.data?.data || []);
     } catch (e) {
       console.error(e);
@@ -120,7 +125,7 @@ const LeaveManagement = () => {
           >
             <option value="">All Applicants</option>
             <option value="staff">Staff Members</option>
-            <option value="student">Students</option>
+            {canApplyForStudents && <option value="student">Students</option>}
           </select>
         </div>
 
@@ -192,7 +197,7 @@ const LeaveManagement = () => {
                       />
                     </TableCell>
                     <TableCell>
-                      {l.status === 'pending' ? (
+                      {!personal && l.status === 'pending' ? (
                         <div className="flex items-center space-x-1">
                           <button
                             onClick={() => handleReview(l._id, 'approved')}
@@ -210,7 +215,7 @@ const LeaveManagement = () => {
                           </button>
                         </div>
                       ) : (
-                        <span className="text-[11px] text-gray-400 italic">Resolved</span>
+                        <span className="text-[11px] text-gray-400 italic">{l.status === 'pending' ? 'Awaiting review' : 'Resolved'}</span>
                       )}
                     </TableCell>
                   </TableRow>
@@ -236,7 +241,7 @@ const LeaveManagement = () => {
                     className="w-full px-3 py-2 border rounded-lg text-sm bg-gray-50"
                   >
                     <option value="staff">Staff Member</option>
-                    <option value="student">Student</option>
+                    {canApplyForStudents && <option value="student">Student</option>}
                   </select>
                 </div>
                 <div>

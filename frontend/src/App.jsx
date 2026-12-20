@@ -1,3 +1,4 @@
+import { available } from './navigation/portal.mjs';
 import { routeRoles } from './navigation/routes.mjs';
 import { BrowserRouter as Router, Routes, Route, Navigate, useParams, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
@@ -210,6 +211,15 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
     );
   }
 
+  if (!available(user, location.pathname)) {
+    const home = getHomeRouteForRole(user.role);
+    return <AuthLayout icon={FiLock} title="School module unavailable"
+      description={user.role === 'super_admin' ? 'Sign in with a school account to manage this campus activity.'
+        : 'Ask your school administrator to check whether this module is enabled for your campus.'}>
+      {home && home !== location.pathname && <a href={home} className="auth-submit">Return to your workspace</a>}
+      <button type="button" className="auth-secondary" onClick={() => logout()}>Sign out</button>
+    </AuthLayout>;
+  }
   return children;
 };
 

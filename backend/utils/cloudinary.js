@@ -450,7 +450,10 @@ const loadTemplateImageForCanvas = async (loadImageFn, templateImage, onUpgraded
   }
 };
 
+// Optional caching after rendering a document. Explicit uploads still require
+// a configured provider and continue to return their normal errors.
 const queueGeneratedImageUpload = (updateFn, buffer, folder) => {
+  if (!isConfigured()) return;
   uploadGeneratedImage(buffer, folder)
     .then((fileUrl) => updateFn(fileUrl))
     .catch((err) => console.error('Background image upload failed:', err.message));

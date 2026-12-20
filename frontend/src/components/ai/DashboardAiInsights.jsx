@@ -5,7 +5,7 @@ import {
 } from 'react-icons/fi';
 import { HiSparkles } from 'react-icons/hi';
 import { toast } from 'react-toastify';
-import { getDashboardAiInsights } from '../../api/aiApi';
+import { getAiConfig, getDashboardAiInsights } from '../../api/aiApi';
 import { useBranding } from '../../context/BrandingContext';
 
 export default function DashboardAiInsights() {
@@ -19,6 +19,12 @@ export default function DashboardAiInsights() {
     try {
       setLoadError('');
       if (showToast) setRefreshing(true);
+      const config = await getAiConfig();
+      if (!config.data?.data?.hasApiKey) {
+        setInsights(null);
+        setLoadError('AI insights are unavailable until the platform administrator connects the AI provider.');
+        return;
+      }
       const res = await getDashboardAiInsights({
         schoolName: schoolName || branding?.schoolName || 'ArionSchool ERP'
       });

@@ -16,12 +16,14 @@ export default function PlansPage() {
   const [plans, setPlans] = useState([]);
   const [modules, setModules] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY_PLAN);
 
   const load = async () => {
+    setLoadError(false);
     setLoading(true);
     try {
       const res = await platformApi.getPlans();
@@ -29,7 +31,9 @@ export default function PlansPage() {
       setDefaultTrial(res.data.defaultTrialDays);
       setPlans(res.data?.data || []);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to load subscription plans');
+      setLoadError(true);
+      setModules([]);
+      setDefaultTrial(null);
     } finally {
       setLoading(false);
     }
@@ -114,7 +118,7 @@ export default function PlansPage() {
       title="SaaS Subscription Plans & Pricing Engine"
       subtitle="Configure school subscription tiers, student limits, campus capacity, and feature access"
       actions={
-        <button disabled={!modules.length} onClick={openCreate} className="btn-primary text-xs py-2 px-4">
+        <button disabled={loading || !modules.length} onClick={openCreate} className="btn-primary text-xs py-2 px-4">
           <FiPlus className="w-4 h-4" />
           <span>Create Pricing Plan</span>
         </button>
@@ -122,6 +126,16 @@ export default function PlansPage() {
     >
       {loading ? (
         <div className="py-16 text-center text-sm text-slate-400">Loading plans...</div>
+      ) : loadError ? (
+        <section className="card p-6" role="alert">
+          <h2 className="font-semibold text-slate-900">Subscription plans could not load</h2>
+          <button type="button" className="btn-primary mt-4" onClick={load}>Try again</button>
+        </section>
+      ) : !plans.length ? (
+        <section className="card p-6">
+          <h2 className="text-lg font-semibold text-slate-900">No subscription plans yet</h2>
+          <p className="mt-2 text-sm text-slate-600">Use Create Pricing Plan to define the billing period, school capacity and included modules. Publish a plan when its price is ready for the website.</p>
+        </section>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
           {plans.map((p) => (

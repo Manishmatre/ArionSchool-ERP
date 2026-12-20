@@ -83,7 +83,7 @@ const Profile = () => {
   const fetchStudentStats = async () => {
     try {
       const [coursesRes, testsRes, certsRes] = await Promise.allSettled([
-        api.get('/courses/enrolled'),
+        api.get('/courses/my/enrolled'),
         api.get('/tests/my-results'),
         api.get('/student-certificates/my')
       ]);
@@ -113,7 +113,7 @@ const Profile = () => {
       const [studentsRes, coursesRes, certsRes, franchisesRes] = await Promise.allSettled([
         api.get('/students?limit=1'),
         api.get('/courses?limit=1'),
-        api.get('/student-certificates?limit=1'),
+        api.get('/student-certificates/generated?limit=1'),
         api.get('/campuses?limit=1')
       ]);
 

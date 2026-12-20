@@ -70,7 +70,7 @@ const SchoolHomework = () => {
       const [classRes, subjRes, staffRes] = await Promise.all([
         academicApi.getClasses(),
         academicApi.getSubjects(),
-        staffApi.getAllStaff()
+        staffApi.choices()
       ]);
       setClasses(classRes.data?.data || []);
       setSubjects(subjRes.data?.data || []);

@@ -4,7 +4,7 @@ const LoginActivity = require('../models/LoginActivity');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { sendPasswordResetEmail } = require('../utils/emailService');
-const { workspaceDenial } = require('../services/schoolAccess');
+const { workspaceAccess } = require('../services/schoolAccess');
 const { isSchoolTenantUser } = require('../utils/tenantAccess');
 
 // Generate JWT Token
@@ -340,7 +340,7 @@ exports.login = async (req, res) => {
         mobile: user.mobile,
         role: user.role,
         franchise: franchiseDetails,
-        workspaceDenied: await workspaceDenial(user, studentDetails),
+        ...await workspaceAccess(user, studentDetails),
         profilePicture,
         createdAt: user.createdAt,
         studentDetails
@@ -391,7 +391,7 @@ exports.getMe = async (req, res) => {
         mobile: user.mobile,
         role: user.role,
         franchise: franchiseDetails,
-        workspaceDenied: await workspaceDenial(user, studentDetails),
+        ...await workspaceAccess(user, studentDetails),
         profilePicture,
         createdAt: user.createdAt,
         studentDetails // will be null if not a student
@@ -556,7 +556,7 @@ exports.googleLogin = async (req, res) => {
         mobile: user.mobile,
         role: user.role,
         franchise: franchiseDetails,
-        workspaceDenied: await workspaceDenial(user, studentDetails),
+        ...await workspaceAccess(user, studentDetails),
         profilePicture,
         createdAt: user.createdAt,
         studentDetails

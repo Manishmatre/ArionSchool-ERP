@@ -1,5 +1,9 @@
 # Website SEO and performance • v2.0.189
 
+## v2.0.190 • COMPLETED AND VERIFIED
+
+Repeated the five public tests after the company empty-state fix. Both static builds, all 960 link checks across 29 destinations, the 320 px layout, keyboard actions, calculator, live plan table and five persisted enquiries passed. Chrome measured local load 319 ms, LCP 1,804 ms and CLS 0 on that run.
+
 **COMPLETED AND VERIFIED** • Both Vite distributions render 31 static documents. Each has a unique title, description and H1. The 28 indexable pages are in the sitemap. Login and both error documents remain excluded. Canonicals, redirects, error statuses, robots, image alternatives, Open Graph and Twitter metadata were checked against the builds. Added image dimensions and Twitter image text, Article markup for the pilot guide and ItemList markup for the nine module walkthroughs.
 
 The public site test followed the rendered link graph (960 links and 29 destinations), checked 1440, 820, 390 and 320 px widths, keyboard navigation, six invalid calculator entries, filter state, workflow steps and axe checks. The original scroll reveal faded offscreen text below the target contrast. The corrected animation moves content at full opacity. No reported axe violations, horizontal overflow or unexpected browser errors remained.

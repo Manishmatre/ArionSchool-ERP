@@ -15,7 +15,7 @@ export default function SectionNavTabs({ extraActions = null, portalRef = null }
   const navigate = useNavigate();
   const { user } = useAuth();
   const { isDarkCanvas, themeMode } = useBranding();
-  const nav = navigation(user?.role, location);
+  const nav = navigation(user?.role, location, user);
   const isSubPage = nav.detail;
   const { pathname, search, hash } = location;
 

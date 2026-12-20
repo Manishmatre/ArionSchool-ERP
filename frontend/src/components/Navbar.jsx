@@ -38,7 +38,7 @@ const Navbar = ({
   const searchRef = useRef(null);
   const searchInputRef = useRef(null);
 
-  const nav = navigation(user?.role, location);
+  const nav = navigation(user?.role, location, user);
   const getDashboardLink = () => nav.home;
   const visibleBreadcrumbItems = nav.breadcrumbs;
   const headerMeta = { title: nav.title || pageTitle };
@@ -69,7 +69,7 @@ const Navbar = ({
       const response = await api.get(`/search?q=${encodeURIComponent(query.trim())}`);
       const filtered = {};
       for (const key of ['courses', 'topics', 'tests', 'users']) {
-        filtered[key] = (response.data[key] || []).filter(item => searchLink(user.role, item));
+        filtered[key] = (response.data[key] || []).filter(item => searchLink(user.role, item, user));
       }
       setSearchResults(filtered);
       setIsSearchOpen(true);
@@ -97,7 +97,7 @@ const Navbar = ({
     setSearchQuery('');
     setMobileSearch(false);
     
-    const dest = searchLink(user.role, result);
+    const dest = searchLink(user.role, result, user);
     if (dest) navigate(dest);
   };
 

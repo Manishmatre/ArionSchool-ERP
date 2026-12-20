@@ -1,5 +1,13 @@
 # Portal navigation • v2.0.188
 
+## v2.0.190 • Runtime findings
+
+The API returns `moduleAccess` with the login, Google sign-in and current-user payloads. The same subscription and campus switch evaluation used by the API now filters navigation, search and direct page entry. Unscoped group administrators no longer open school-specific homework, leave or communication endpoints. School administrators retain those actions. Disabled campus modules show an explanation on direct entry. The server still enforces its own permissions.
+
+Teacher timetable, leave and homework pickers previously requested the complete protected employee directory. `GET /api/staff/choices` returns identifiers and names only, with school scope and a self-only filter for teaching and general staff. The full staff API remains restricted. The leave view now distinguishes pending self-service requests from resolved ones. Teachers no longer see timetable mutations. The profile uses the enrolled-course and generated-certificate endpoints.
+
+The AI page checks configuration before requesting insights. Missing credentials give an explicit setup message. Generated images skip optional cloud caching when the provider is absent. Required uploads still fail explicitly. The company plan catalog now has separate empty, loading and retry states.
+
 The school portal mixed separate path lists in the sidebar, top tabs, search, breadcrumbs and router. Prefix matching could select a sibling. The router contained 41 duplicate declarations including a transfer-certificate redirect to its own URL. A collection tab could be selected without rendering a payment desk.
 
 ## Sources of truth

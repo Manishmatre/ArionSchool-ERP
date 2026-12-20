@@ -43,6 +43,12 @@ test('each portal menu resolves to its actual guarded route and a single active 
       assert.deepEqual(state, navigation(role, new URL(location.href)));
     }
   }
+  const scoped = { role:'school_admin', moduleAccess:{ hostel:false, fees:false } };
+  assert.equal(allowed(scoped.role, '/school/payments', scoped), false);
+  assert.equal(allowed(scoped.role, '/school/hostel', scoped), false);
+  assert.ok(!navigation(scoped.role, {pathname:'/school/dashboard'},scoped).items.some(i => i.path.includes('hostel')));
+  assert.equal(allowed('super_admin','/admin/leaves',{role:'super_admin'}), false);
+  assert.equal(allowed('parent','/parent/dashboard#fees',{role:'parent',moduleAccess:{fees:false}}), false);
   assert.equal(navigation('unknown', { pathname: '/' }).items.length, 0);
   assert.equal(navigation('teacher', { pathname: '/school/students/123' }).parent, '/school/students');
   assert.equal(navigation('school_admin', { pathname: '/school/students/add' }).group, 'Admissions');

@@ -1,7 +1,7 @@
 // Mobile Application Version Configuration
 // Auto-generated during build process
-export const CURRENT_APP_VERSION = '1.0.58';
-export const CURRENT_APP_BUILD = 59;
+export const CURRENT_APP_VERSION = '1.0.59';
+export const CURRENT_APP_BUILD = 60;
 export const IS_OTA_ENABLED = false;
 
 export default {
