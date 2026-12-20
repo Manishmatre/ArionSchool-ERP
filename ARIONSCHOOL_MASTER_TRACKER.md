@@ -1,5 +1,11 @@
 # ARIONSCHOOL ERP — Master Development Tracker
 
+## 20 December 2026 • School product website v2.0.186
+
+Replaced the sample portal on both public builds and the signed-out ERP homepage with one school purchasing journey. The two locally served original illustrations, reduced-motion support, department selector, feature links and demo form are shared. Customer access is separate. Updated page metadata and removed the preview components.
+
+Website, landing, ERP and company console builds passed. Chrome and the isolated API passed 5/5 public tests and 2/2 desktop and phone lifecycle tests. Verified layouts from 320 to 1440 pixels, links, enquiries and transfers through year close. No deployment or live providers. Mobile workflow repairs are next.
+
 ## 20 December 2026 • Family records and school sessions v2.0.185 / mobile v1.0.56 build 57
 
 COMPLETED AND VERIFIED in the local API and Chrome harness. Document reads check school, linked child, student ownership and revocation. Mobile sign-in reaches the assigned admin dashboard without firing student requests. An empty campus shows zero counts and no attendance percentage. The core app and company console built. The isolated suite passed 157/157, website passed 5/5, mobile client and Expo web passed 6/6. No skipped or cancelled tests. The recovery drill restored 131 collections and 1,636 documents with login and balance checks in 23.194 seconds from restore start.

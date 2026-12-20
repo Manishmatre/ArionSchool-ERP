@@ -1,5 +1,11 @@
 # Public discovery and content checks · 20 December 2026
 
+## 20 December 2026 • School product website v2.0.186
+
+Replaced the sample portal on both public builds and the signed-out ERP homepage with one school purchasing journey. The two locally served original illustrations, reduced-motion support, department selector, feature links and demo form are shared. Customer access is separate. Updated page metadata and removed the preview components.
+
+Website, landing, ERP and company console builds passed. Chrome and the isolated API passed 5/5 public tests and 2/2 desktop and phone lifecycle tests. Verified layouts from 320 to 1440 pixels, links, enquiries and transfers through year close. No deployment or live providers. Mobile workflow repairs are next.
+
 ## Intent and editorial decisions
 
 The review looked at a [school ERP comparison](https://studybase.in/blogs/best-school-erp-software-india/), [pricing presentation](https://ellifo.com/pricing.html), [school workflows](https://www.proems.in/solutions/schools/) and [student records](https://www.classcare.in/features/student-management/). This is qualitative search intent research. No rank, keyword volume or growth estimates were measured.

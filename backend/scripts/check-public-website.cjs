@@ -94,7 +94,7 @@ test('production website to company console with a disposable database', { timeo
     });
   }
 
-  await t.test('responsive pages, local links, mobile keyboard, previews and accessibility', async () => {
+  await t.test('responsive pages, local links, mobile keyboard, buying journeys and accessibility', async () => {
     const page = await tab();
     const found = new Set(), issues = new Set();
     await page.addInitScript(() => {
@@ -121,7 +121,7 @@ test('production website to company console with a disposable database', { timeo
         found.add(pathname);
       }
       assert.equal(await page.locator('img:not([alt])').count(), 0);
-      assert.ok(await page.evaluate(() => [...document.images].every(i => i.naturalWidth > 0)));
+      await page.evaluate(() => Promise.all([...document.images].map(i => { i.loading = 'eager'; return i.decode(); })));
       await page.addScriptTag({ path: path.resolve(__dirname, '../../website/node_modules/axe-core/axe.min.js') });
       const violations = await page.evaluate(async () => (await axe.run({
         runOnly: { type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa'] }
@@ -141,13 +141,19 @@ test('production website to company console with a disposable database', { timeo
         await page.locator('header nav').waitFor();
         await page.keyboard.press('Escape');
         assert.equal(await menu.getAttribute('aria-expanded'), 'false');
-        await page.getByRole('button', { name: 'Report cards' }).click();
-        await page.getByRole('heading', { name: 'Annual report card' }).waitFor();
+        assert.equal(await page.locator('.portal-demo').count(),0);
+        await page.getByText('Explore features', {exact:true}).click();
+        for (const name of ['Finance','Admissions','Academics','Leadership']) {
+          const option = page.getByRole('button',{name,exact:true});
+          await option.click();
+          assert.equal(await option.getAttribute('aria-pressed'),'true');
+          assert.ok(paths.includes(await page.locator('.department a').getAttribute('href')));
+        }
         await page.locator('details summary').first().click();
         assert.equal(await page.locator('details[open]').count(), 1);
       }
       if (route === '/attendance-management/') {
-        await page.getByRole('heading', { name: 'Morning attendance' }).waitFor();
+        assert.equal(await page.locator('.portal-demo').count(),0);
         await page.getByRole('button', { name: 'Next step' }).click();
         assert.equal(await page.getByRole('button',{name:'Step 2'}).getAttribute('aria-pressed'), 'true');
       }

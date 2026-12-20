@@ -1,6 +1,6 @@
 # ArionSchool ERP by ArionexTech
 
-The public site serves prospective schools. The school ERP and company console have separate builds. The website and landing distributions share ../shared/marketing. Publish one canonical site. The hero is an existing asset from the school project.
+The public site serves prospective schools. The school ERP and company console have separate builds. The website and landing distributions share ../shared/marketing. Publish one canonical site. The public builds use two original ArionSchool illustrations in frontend/public.
 
 ## Run locally
 

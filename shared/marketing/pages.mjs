@@ -11,7 +11,7 @@ export const modules = [
       ['Close each record', 'Review decisions in batches. Check the destination register, final-year exits and historical report cards before closing the old year.']
     ],
     benefits: ['Reconcile intake, departures and progression by year.', 'Start the next term with the correct class list.', 'Keep earlier results associated with the year they were earned.'],
-    preview: 'tc', related: ['admissions-management', 'examinations-results']
+    related: ['admissions-management', 'examinations-results']
   },
   {
     slug: 'student-information-system', name: 'Student information system',
@@ -24,7 +24,7 @@ export const modules = [
       ['Follow the timeline', 'Check the history of class changes and exits. Use the historical year when looking up an older result.']
     ],
     benefits: ['Resolve duplicate entries before importing another list.', 'Work from the enrolment for the selected academic year.', 'Open the correct child’s information using a linked account.'],
-    preview: 'reportCard', related: ['parent-student-portals', 'attendance-management']
+    related: ['parent-student-portals', 'attendance-management']
   },
   {
     slug: 'admissions-management', name: 'Admissions management',
@@ -50,7 +50,7 @@ export const modules = [
       ['Correct an exception', 'Reopen the saved register for a late arrival, amend the entry and verify the updated totals.']
     ],
     benefits: ['Spot incomplete registers before preparing reports.', 'Correct a saved entry without retyping the class.', 'Review attendance for a linked child and raise questions with the school.'],
-    preview: 'attendance', related: ['teacher-management', 'parent-student-portals']
+    related: ['teacher-management', 'parent-student-portals']
   },
   {
     slug: 'fee-management', name: 'Fee management',
@@ -63,7 +63,7 @@ export const modules = [
       ['Reconcile the ledger', 'Compare the receipt with the new outstanding balance. For online payments, confirm the provider outcome before treating money as received.']
     ],
     benefits: ['Trace a payment back to its fee heads.', 'Direct account queries to the fee desk without handling money.', 'See the charges covered by a receipt and the remaining dues.'],
-    preview: 'fees', related: ['student-information-system', 'integrations']
+    related: ['student-information-system', 'integrations']
   },
   {
     slug: 'examinations-results', name: 'Examinations and results',
@@ -76,7 +76,7 @@ export const modules = [
       ['Publish and archive', 'Release approved results, open a report card for that year and retain the record when the student moves up.']
     ],
     benefits: ['Separate draft marks from published results.', 'Review subject scores before release.', 'Read a report for the selected year after promotion.'],
-    preview: 'reportCard', related: ['school-management-software', 'timetable-management']
+    related: ['school-management-software', 'timetable-management']
   },
   {
     slug: 'timetable-management', name: 'Timetable management',
@@ -106,8 +106,8 @@ export const modules = [
     related: ['timetable-management', 'examinations-results']
   },
   {
-    slug: 'parent-student-portals', name: 'Parent and student portals',
-    title: 'Keep siblings’ school records separate',
+    slug: 'parent-student-portals', name: 'Family access management',
+    title: 'Manage family access to school records',
     description: 'Give families access to the attendance, homework and fee details of their linked children. Students use their own school account.',
     problem: 'A guardian managing two school schedules needs a reliable way to tell whose homework, attendance or payment is on screen.',
     steps: [
@@ -116,14 +116,14 @@ export const modules = [
       ['Resolve a question', 'Use the date, assignment name or receipt reference when asking the school about a discrepancy.']
     ],
     benefits: ['Control which family accounts are linked.', 'Share work through the class record.', 'Review each child’s tasks and charges in context.'],
-    preview: 'attendance', related: ['mobile-apps', 'student-information-system']
+    related: ['mobile-apps', 'student-information-system']
   }
 ];
 
 export const questions = [
   ['How can we evaluate the ERP with our school’s workflow?', 'Request a demo with your school size and priorities. Ask to follow one example from admission through class attendance, fee collection and an annual report. Leave real student data out of the request.'],
   ['Can we move records from spreadsheets?', 'The admissions workflow includes CSV preview. Check duplicate admission numbers and class mappings first. Historical results, receipts and documents need a separate migration review.'],
-  ['How does a parent get access?', 'A school administrator links the family account to the relevant children. A parent can then select the child to review. Contact the school office if a record is missing.'],
+  ['Who controls access to pupil records?', 'School administrators assign staff roles and verify family relationships before linking an account to specific children. Review these links during onboarding and when enrolment changes.'],
   ['Do online payments and messages work immediately?', 'They require the right modules, provider configuration and verification for your school. Confirm gateway charges and message delivery with the team before rollout.'],
   ['Can we use our own school identity?', 'The portal supports a school name, logo, sign-in message and accent colour. Domain availability is a preliminary check. Activation and DNS setup are separate.'],
   ['How is a plan priced?', 'The public catalogue shows the billing cycle and limits of each published plan. Ask for a quote if you need a different campus count, migration support, extra modules or provider services.']
@@ -178,7 +178,7 @@ export const guides = [
 
 const page = (slug, name, title, description, sections) => ({ slug, name, title, description, sections });
 export const pages = [
-  page('', 'Home', 'School management software for Indian schools', 'ArionSchool ERP connects admissions, classes, attendance, fees, results and family access. Explore the school portal or book a demo with ArionexTech.'),
+  page('', 'Home', 'School management software for Indian schools', 'Evaluate ArionSchool ERP for your school or multi-campus group. Connect admissions, teaching, fees and results, and request a demonstration with ArionexTech.'),
   page('features', 'Features', 'Explore the school ERP', 'Follow student records, staff responsibilities and fee transactions across the school year. Try an interactive example or explore a module.'),
   page('solutions', 'Solutions', 'Choose a starting point for your team', 'Compare how principals, administrators, teachers, accounts teams and families use the same school records.'),
   ...modules,
@@ -206,12 +206,12 @@ export const pages = [
   page('privacy', 'Privacy policy', 'How this website uses information', 'Read what the public site collects when you request a demo, how to ask about a record and where to take school account questions.', [
     ['Enquiry information', 'When you submit a request we record the school, your contact details, the request type and any optional details you supply in the company CRM. We use them to respond, organise follow-up and prepare a proposal. Please do not send pupil information.'],
     ['Attribution and access', 'The request can include the referring page, selected plan and campaign labels from the link you followed. These labels may be kept in the browser tab for this visit. Authorised company staff use the CRM to handle enquiries. Hosting and communications providers may process request data.'],
-    ['School accounts', 'Portal records are managed separately by the school. Contact your school for corrections to academic records, access requests or family links. The public preview uses sample records only.'],
+    ['School accounts', 'Portal records are managed separately by the school. Contact your school for corrections to academic records, access requests or family links.'],
     ['Questions or removal requests', 'Use the contact form and choose General question. Give the contact email used for your enquiry and describe the request without attaching sensitive records. The team may need to verify your identity before making changes.']
   ]),
-  page('terms', 'Terms and conditions', 'Using this website and its previews', 'Understand the scope of the product previews, requests for quotes, acceptable use and the distinction between an enquiry and a school subscription.', [
+  page('terms', 'Terms and conditions', 'Using the ArionSchool website', 'Review the terms for requesting a school demonstration, evaluating the software and discussing a proposal with ArionexTech.', [
     ['Website use', 'Use this website to evaluate ArionSchool ERP or to reach your existing school portal. Provide accurate contact information and submit enquiries only on your own behalf or for a school you represent.'],
-    ['Examples and requests', 'A preview does not issue a certificate, collect a payment or create an academic record. A portal name check does not reserve the address. An enquiry does not by itself create a subscription or confirm a meeting time.'],
+    ['Examples and requests', 'A portal name check does not reserve the address. An enquiry does not by itself create a subscription or confirm a meeting time.'],
     ['Commercial scope', 'Review the written offer for the billing period, limits, applicable charges and provider requirements. The agreement with the school sets the terms of service, support and cancellation.'],
     ['Acceptable use', 'Do not submit misleading requests, interfere with service operation or attempt to access another person’s records. Report a problem using the contact form without sending passwords or personal student data.']
   ]),

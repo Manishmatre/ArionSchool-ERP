@@ -57,7 +57,7 @@ for (const page of pages) {
   const indexable = !error && slug !== 'login';
   const title = esc(page.title + (slug === 'about' ? '' : ' | ArionSchool ERP'));
   const description = esc(page.description);
-  const image = origin + '/school-morning.webp';
+  const image = origin + '/arion-campuses.webp';
   const head = `<title>${title}</title>
     <meta name="description" content="${description}">
     <meta name="robots" content="${indexable ? 'index,follow' : 'noindex,follow'}">
@@ -68,7 +68,7 @@ for (const page of pages) {
     <meta property="og:description" content="${description}">
     <meta property="og:url" content="${error ? origin + '/' + slug + '.html' : url(slug)}">
     <meta property="og:image" content="${image}">
-    <meta property="og:image:alt" content="Students arriving at school">
+    <meta property="og:image:alt" content="School leaders connecting two campuses">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="${title}">
     <meta name="twitter:description" content="${description}">

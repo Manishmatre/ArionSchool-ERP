@@ -1,5 +1,11 @@
 # Public website audit
 
+## 20 December 2026 • School product website v2.0.186
+
+Replaced the sample portal on both public builds and the signed-out ERP homepage with one school purchasing journey. The two locally served original illustrations, reduced-motion support, department selector, feature links and demo form are shared. Customer access is separate. Updated page metadata and removed the preview components.
+
+Website, landing, ERP and company console builds passed. Chrome and the isolated API passed 5/5 public tests and 2/2 desktop and phone lifecycle tests. Verified layouts from 320 to 1440 pixels, links, enquiries and transfers through year close. No deployment or live providers. Mobile workflow repairs are next.
+
 ## Baseline at aa65bdd
 
 The website (Vite 7) and landing (Vite 5) entries had duplicate single-page React implementations. Both used the shared sample portal, the public subdomain check and a demo POST. They lacked route-specific HTML, metadata, sitemap, resources and policy pages. The default API target was a developer machine. The website README described an obsolete business. The separate Vite 4 school app has public entry, login, recovery and verification routes. The platform-admin build is the company console.

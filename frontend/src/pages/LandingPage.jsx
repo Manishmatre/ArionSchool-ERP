@@ -1,25 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  FiMenu, FiShield, FiCheckCircle, FiArrowRight, FiBookOpen, FiCalendar,
-  FiUsers, FiCpu, FiCompass, FiPhone, FiMail, FiLayers, FiActivity,
-  FiClock, FiFileText, FiCheck, FiChevronRight, FiChevronDown,
-  FiSmartphone, FiGlobe, FiX
-} from 'react-icons/fi';
-import { TbCurrencyRupee } from 'react-icons/tb';
+import { FiMenu, FiCheck, FiX, FiChevronRight, FiCalendar } from 'react-icons/fi';
 import { HiSparkles } from 'react-icons/hi';
 import { APP_VERSION } from '../config/version';
 import { getHomeRouteForRole } from '../utils/roles';
 import { useAuth } from '../context/AuthContext';
-import { useBranding } from '../context/BrandingContext';
+
 import api from '../api/axios';
-import SchoolPreview from '../../../shared/SchoolPreview';
+import Overview from '../../../shared/marketing/Overview';
 
 export default function LandingPage() {
   const { user } = useAuth();
-  const { branding } = useBranding();
-
-  const [openFaqIndex, setOpenFaqIndex] = useState(0);
+  const site = (import.meta.env.VITE_PUBLIC_SITE_URL || (import.meta.env.DEV ? 'http://localhost:3001' : 'https://arionschool.com')).replace(/\/$/, '');
   const [demoModalOpen, setDemoModalOpen] = useState(false);
   const [demoForm, setDemoForm] = useState({
     schoolName: '',
@@ -33,8 +25,8 @@ export default function LandingPage() {
   const [demoSubmitting, setDemoSubmitting] = useState(false);
   const [demoError, setDemoError] = useState('');
 
-  const schoolName = branding?.identity?.schoolName || 'ArionSchool ERP';
-  const companyName = branding?.attribution?.developerCompany || 'ArionexTech';
+  const schoolName = 'ArionSchool ERP';
+  const companyName = 'ArionexTech';
 
   const [menuOpen, setMenuOpen] = useState(false);
   const header = useRef(null);
@@ -85,10 +77,9 @@ export default function LandingPage() {
   }
 
   const links = [
-    ['features', 'Core Modules'], ['preview', 'Interactive Demo'], ['compliance', 'Board Compliance'],
-    ['pricing', 'Pricing'], ['faq', 'FAQ']
+    ['#features', 'Features'], ['#rollout', 'Implementation'], [site + '/pricing/', 'Pricing'], ['#faq', 'FAQ']
   ].map(([id, label]) => (
-    <a key={id} href={'#' + id} className="flex items-center justify-between min-h-[46px] hover:text-primary-600"
+    <a key={id} href={id} className="flex items-center justify-between min-h-[46px] hover:text-primary-600"
       onClick={() => setMenuOpen(false)}>{label}<FiChevronRight className="xl:hidden text-slate-400" /></a>
   ));
 
@@ -127,22 +118,11 @@ export default function LandingPage() {
   const getDashboardLink = () => user ? getHomeRouteForRole(user.role) : '/login';
 
   return (
-    <div className="school-home min-h-screen bg-slate-50 text-slate-900 font-sans selection:bg-primary-500 selection:text-white">
-      <div className="bg-gradient-to-r from-amber-600 via-primary-700 to-indigo-900 text-white">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2 min-h-[42px] text-xs font-semibold">
-          <span className="sm:hidden">School ERP for India</span>
-          <span className="hidden sm:inline">One connected platform for everyday school operations</span>
-          <button type="button" onClick={openDemo}
-            className="flex items-center gap-2 py-2 pl-2 min-h-[42px] font-bold whitespace-nowrap hover:underline">
-            <FiCalendar aria-hidden="true" /> Book a Demo <FiArrowRight aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-
+    <div className="school-home marketing min-h-screen bg-white">
       <header ref={header} className="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-2xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[62px] lg:min-h-[72px] py-2 flex gap-2 sm:gap-4 items-center justify-between">
           <Link to="/" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <img src={branding?.visual?.logoUrl || '/arionschool-logo.png'} alt="" className="w-8 h-8 sm:w-10 sm:h-10 object-contain shrink-0" />
+            <img src={'/arionschool.svg'} alt="" className="w-8 h-8 sm:w-10 sm:h-10 object-contain shrink-0" />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="text-[14px] min-[370px]:text-base sm:text-xl font-black tracking-tight text-slate-900 leading-tight break-words min-w-0">{schoolName}</span>
@@ -178,609 +158,13 @@ export default function LandingPage() {
         </nav>
       </header>
 
-      {/* 3. HERO SECTION */}
-      <section className="relative overflow-hidden pt-8 pb-10 sm:pt-12 sm:pb-16 lg:pt-20 lg:pb-24 bg-gradient-to-b from-white via-slate-50 to-slate-100 border-b border-slate-200">
-        {/* Ambient Glow & Grid Backdrop */}
-        <div className="absolute inset-0 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:24px_24px] opacity-60 pointer-events-none" />
-        <div className="absolute -top-40 right-1/4 w-96 h-96 bg-primary-200/40 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute top-20 left-10 w-80 h-80 bg-indigo-200/40 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          {/* Aligned Badge */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary-50 border border-primary-200 text-primary-700 text-xs font-bold mb-5 shadow-2xs">
-            <span className="flex shrink-0 h-2 w-2 rounded-full bg-primary-600" />
-            <span>Multi-campus ERP for Indian schools</span>
-          </div>
-
-          {/* Master Heading */}
-          <h1 className="text-[clamp(2.1rem,8.5vw,3.2rem)] sm:text-5xl lg:text-6xl font-black text-slate-950 tracking-tight leading-[1.1] [text-wrap:balance] max-w-4xl mx-auto">
-            The Complete Operating System for <span className="bg-gradient-to-r from-primary-600 to-indigo-600 bg-clip-text text-transparent">Visionary Schools.</span>
-          </h1>
-
-          {/* Subtitle */}
-          <p className="mt-4 sm:mt-6 text-base sm:text-lg lg:text-xl text-slate-600 max-w-3xl mx-auto font-normal leading-relaxed">
-            Manage admissions, attendance, fees, exams and certificates across your campuses in one place.
-          </p>
-
-          {/* Action Buttons */}
-          <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row sm:flex-wrap items-center justify-center gap-2.5 sm:gap-4">
-            <Link
-              to="/login"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl font-bold text-white bg-primary-600 hover:bg-primary-700 shadow-md shadow-primary-500/25 transition transform hover:-translate-y-0.5 text-sm"
-            >
-              <span>Open School Portal</span>
-              <FiArrowRight className="w-4 h-4" />
-            </Link>
-            <button
-              onClick={openDemo}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl font-bold text-slate-800 bg-white hover:bg-slate-100 border border-slate-300 shadow-2xs transition text-sm"
-            >
-              <FiCalendar className="w-4 h-4 text-primary-600" />
-              <span>Request a Campus Demo</span>
-            </button>
-            <Link
-              to="/verify-certificate-public"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl font-semibold text-slate-600 hover:text-slate-900 text-sm transition"
-            >
-              <FiShield className="w-4 h-4 text-emerald-600" />
-              <span>Verify Student TC</span>
-            </Link>
-          </div>
-
-          {/* Trust Badges Bar */}
-          <div className="mt-6 sm:mt-12 pt-5 sm:pt-8 border-t border-slate-200/80 grid grid-cols-2 lg:grid-cols-4 gap-x-2 gap-y-5 sm:gap-6 home-benefits max-w-4xl mx-auto text-left">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-100">
-                <FiCheckCircle className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-slate-900">100% Board Ready</p>
-                <p className="text-[11px] text-slate-500">CBSE, ICSE & State</p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
-                <TbCurrencyRupee className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-slate-900">Razorpay Direct</p>
-                <p className="text-[11px] text-slate-500">Instant UPI & Receipts</p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 border border-purple-100">
-                <FiCpu className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-slate-900">AI Pedagogy Copilot</p>
-                <p className="text-[11px] text-slate-500">Lesson plans in seconds</p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-100">
-                <FiShield className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-slate-900">QR Cryptographic TC</p>
-                <p className="text-[11px] text-slate-500">Tamper-proof certificates</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <SchoolPreview id="preview" schoolName={schoolName} logoUrl={branding?.visual?.logoUrl || '/arionschool.svg'}
-        portalUrl={getDashboardLink()} />
-
-      {/* 5. COMPLETE SCHOOL ERP MODULES MATRIX */}
-      <section id="features" className="py-10 sm:py-16 lg:py-20 bg-slate-50 border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <span className="text-xs font-bold uppercase tracking-wider text-primary-600 bg-primary-50 px-3 py-1 rounded-full border border-primary-200">
-              Enterprise School Modules
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-950 mt-3">
-              Everything Your School Needs in One Single License
-            </h2>
-            <p className="text-slate-600 mt-3 text-sm sm:text-base">
-              No fragmented third-party plugins. Every module is deeply connected to your central student registry and financial ledger.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[
-              {
-                icon: FiUsers,
-                title: 'Student Admissions & Lifecycle',
-                desc: 'Online enquiry pipeline, document upload (Aadhaar, Birth Certificate), automatic scholar enrollment, and annual promotion/detention.',
-                badge: 'Core Registry'
-              },
-              {
-                icon: TbCurrencyRupee,
-                title: 'Automated Fees & Razorpay Gateway',
-                desc: 'Multi-head fee structures (Tuition, Lab, Transport), instant parent UPI payment links, late fine automation, and GST receipts.',
-                badge: 'Finance'
-              },
-              {
-                icon: FiLayers,
-                title: 'Anti-Cheat Seating & Exams',
-                desc: 'Automated zig-zag classroom seating planner, CBSE CCE continuous evaluation, marksheets, and printable admit cards.',
-                badge: 'Academics'
-              },
-              {
-                icon: HiSparkles,
-                title: 'AI Pedagogy & Lesson Planner',
-                desc: 'AI Teacher Assistant creates 45-minute structured lesson plans, remedial practice quizzes, and bilingual flashcards in seconds.',
-                badge: 'AI Powered'
-              },
-              {
-                icon: FiClock,
-                title: 'RFID & Biometric Attendance',
-                desc: 'Student gate scanning, staff punch-in tracking, instant WhatsApp/SMS absence alerts to parents, and monthly attendance registers.',
-                badge: 'Hardware Sync'
-              },
-              {
-                icon: FiCompass,
-                title: 'Transport GPS & Fleet Management',
-                desc: 'Bus routes, pickup point management, driver details, live vehicle GPS tracking, and transport fee allocation.',
-                badge: 'Logistics'
-              },
-              {
-                icon: FiBookOpen,
-                title: 'Digital Library & Barcode System',
-                desc: 'Book cataloging with ISBN/barcodes, student book checkout tracking, overdue fine calculation, and inventory audits.',
-                badge: 'Library'
-              },
-              {
-                icon: FiFileText,
-                title: 'Transfer Certificates (TC) & Bonafide',
-                desc: 'Official CBSE compliant Transfer Certificates, Character Certificates, and Bonafide letters with tamper-proof public QR verification.',
-                badge: 'Certification'
-              },
-              {
-                icon: FiActivity,
-                title: 'Staff HR, Payroll & Leaves',
-                desc: 'Teacher biometric integration, salary ledger, PF/ESI deductions, pay slip generation, and teacher timetable allocation.',
-                badge: 'Human Resources'
-              },
-              {
-                icon: FiSmartphone,
-                title: 'Parent & Student Mobile Apps',
-                desc: 'Dedicated Android app for fee payments, homework viewing, exam timetables, attendance reports, and push notifications.',
-                badge: 'Mobile First'
-              },
-              {
-                icon: FiGlobe,
-                title: 'Multi-Campus & Super Admin',
-                desc: 'Centralized control for multi-branch institutions. Consolidated fee revenue, inter-branch student transfers, and head office audit.',
-                badge: 'Institutional'
-              },
-              {
-                icon: FiShield,
-                title: 'Bank-Grade Data Security & Backups',
-                desc: '256-bit SSL encryption, granular Role-Based Access Control (RBAC), daily automated cloud backups, and zero data leakage.',
-                badge: 'Security'
-              }
-            ].map((module, i) => {
-              const Icon = module.icon;
-              return (
-                <div key={i} className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-2xs hover:shadow-md transition-all group flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="w-12 h-12 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center group-hover:bg-primary-600 group-hover:text-white transition">
-                        <Icon className="w-6 h-6" />
-                      </div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
-                        {module.badge}
-                      </span>
-                    </div>
-                    <h3 className="text-lg font-bold text-slate-900 group-hover:text-primary-600 transition">
-                      {module.title}
-                    </h3>
-                    <p className="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
-                      {module.desc}
-                    </p>
-                  </div>
-                  <div className="mt-5 pt-3 border-t border-slate-100 flex items-center text-xs font-bold text-primary-600 group-hover:text-primary-700">
-                    <span>Explore module</span>
-                    <FiChevronRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition transform" />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* 6. BUILT FOR INDIAN BOARDS & COMPLIANCE */}
-      <section id="compliance" className="py-10 sm:py-16 lg:py-20 bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
-                Statutory & Board Compliance
-              </span>
-              <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-950 mt-4 leading-tight">
-                Fully Aligned with CBSE, ICSE and NEP 2020 Guidelines
-              </h2>
-              <p className="mt-4 text-slate-600 text-sm sm:text-base leading-relaxed">
-                Schools can organize academic records and reports around their board and local requirements.
-              </p>
-
-              <div className="mt-6 space-y-4 text-sm text-slate-700">
-                <div className="flex items-start gap-3">
-                  <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
-                    <FiCheck className="w-3.5 h-3.5" />
-                  </div>
-                  <div>
-                    <strong className="text-slate-900">NEP 2020 Holistic Progress Card (HPC):</strong> Tracks 360-degree learner assessment including co-curricular, cognitive, socio-emotional, and physical domains.
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
-                    <FiCheck className="w-3.5 h-3.5" />
-                  </div>
-                  <div>
-                    <strong className="text-slate-900">CBSE Affiliation By-Laws Clause 14:</strong> Complete digital maintenance of student attendance, teacher qualification dossiers, and transparent fee disclosures.
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
-                    <FiCheck className="w-3.5 h-3.5" />
-                  </div>
-                  <div>
-                    <strong className="text-slate-900">UDISE+ Ready Data Structure:</strong> Effortlessly export student enrollment, Aadhaar validation status, and infrastructure metrics for government portal submissions.
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-8 flex items-center gap-4">
-                <button
-                  onClick={openDemo}
-                  className="px-5 py-3 rounded-xl font-bold text-white bg-primary-600 hover:bg-primary-700 text-xs sm:text-sm shadow-sm transition"
-                >
-                  Schedule Compliance Walkthrough
-                </button>
-              </div>
-            </div>
-
-            {/* Compliance Stats Box */}
-            <div className="bg-gradient-to-tr from-primary-50 via-white to-primary-50 text-slate-900 p-5 sm:p-8 rounded-3xl border border-primary-100 shadow-sm relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-primary-500/10 rounded-full blur-2xl pointer-events-none" />
-              
-              <h3 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
-                <FiShield className="text-emerald-600" /> Government & Board Audit Readiness
-              </h3>
-
-              <div className="space-y-5">
-                <div className="bg-white p-4 rounded-xl border border-slate-200">
-                  <span className="text-xs text-slate-600 block">Student Register Verification</span>
-                  <span className="text-lg font-bold text-slate-900">Full Admission Register (Form 12)</span>
-                  <p className="text-[11px] text-slate-600 mt-1">Permanent scholar numbers with father, mother, category & Aadhaar.</p>
-                </div>
-
-                <div className="bg-white p-4 rounded-xl border border-slate-200">
-                  <span className="text-xs text-slate-600 block">Cryptographic Authentication</span>
-                  <span className="text-lg font-bold text-slate-900">Tamper-Proof Digital TC Verification</span>
-                  <p className="text-[11px] text-slate-600 mt-1">Instant public verification URL and scanable QR code on all issued certificates.</p>
-                </div>
-
-                <div className="bg-white p-4 rounded-xl border border-slate-200">
-                  <span className="text-xs text-slate-600 block">Financial Transparency</span>
-                  <span className="text-lg font-bold text-slate-900">GST & Non-Profit Compliant Ledger</span>
-                  <p className="text-[11px] text-slate-600 mt-1">Categorized fee heads, concession tracking, and audit-ready collection registers.</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 7. SCHOOL ERP PLANS & ONBOARDING */}
-      <section id="pricing" className="py-10 sm:py-16 lg:py-20 bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-14">
-            <span className="px-3.5 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-extrabold uppercase tracking-wider border border-amber-300">
-              School ERP
-            </span>
-            <h2 className="text-2xl sm:text-5xl font-black text-slate-950 mt-3">
-              One platform for <span className="text-primary-600">your school’s daily operations</span>
-            </h2>
-            <p className="text-slate-600 text-sm sm:text-base mt-3">
-              Request a walkthrough to discuss modules, subscriptions and onboarding for your school.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 max-w-6xl mx-auto items-stretch">
-            {/* Starter Plan */}
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-7 flex flex-col justify-between shadow-2xs">
-              <div>
-                <h3 className="text-lg font-bold text-slate-900">Starter Campus</h3>
-                <p className="text-xs text-slate-500 mt-1">For primary schools and pre-schools.</p>
-                <div className="mt-4 pb-4 border-b border-slate-200">
-                  <span className="text-3xl font-black text-slate-900">School</span>
-                  <span className="text-xs text-slate-500 font-medium"> ERP</span>
-                </div>
-                <ul className="mt-5 space-y-3 text-xs text-slate-700">
-                  <li className="flex items-center gap-2">
-                    <FiCheck className="text-emerald-600 shrink-0" />
-                    <span>Admissions, fees and student records</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <FiCheck className="text-emerald-600 shrink-0" />
-                    <span>Admissions & Fee Management</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <FiCheck className="text-emerald-600 shrink-0" />
-                    <span>Student Report Cards</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <FiCheck className="text-emerald-600 shrink-0" />
-                    <span>School Subdomain Access</span>
-                  </li>
-                </ul>
-              </div>
-              <button
-                onClick={openDemo}
-                className="mt-8 w-full py-2.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold transition"
-              >
-                Request a demo
-              </button>
-            </div>
-
-            {/* COMPLETE SCHOOL ERP */}
-            <div className="relative bg-gradient-to-b from-primary-50 via-white to-white text-slate-900 border-2 border-primary-500 rounded-2xl p-5 sm:p-7 flex flex-col justify-between shadow-md lg:-translate-y-2">
-              <div className="whitespace-nowrap absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-primary-600 text-white text-[11px] font-black uppercase tracking-wider shadow">
-                ArionSchool ERP
-              </div>
-              <div>
-                <h3 className="text-xl font-bold text-slate-900">Complete School ERP</h3>
-                <p className="text-xs text-slate-600 mt-1">Review modules and access needs with the onboarding team.</p>
-                <div className="mt-4 pb-4 border-b border-primary-200">
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-black text-primary-700">Flexible</span>
-                  </div>
-                  <p className="text-[11px] text-emerald-700 font-semibold mt-1">
-                    Plan details confirmed during onboarding
-                  </p>
-                </div>
-                <ul className="mt-5 space-y-3 text-xs text-slate-700">
-                  <li className="flex items-center gap-2">
-                    <FiCheck className="text-primary-600 shrink-0 font-bold" />
-                    <span><strong>All Modules:</strong> Fees, CCE, RFID, AI, TC, Seating</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <FiCheck className="text-primary-600 shrink-0 font-bold" />
-                    <span>School portal and custom domain setup</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <FiCheck className="text-primary-600 shrink-0 font-bold" />
-                    <span><strong>Automated Razorpay Fee Desk</strong> with split heads</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <FiCheck className="text-primary-600 shrink-0 font-bold" />
-                    <span><strong>Teacher AI Copilot:</strong> Lesson plans & quiz generator</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <FiCheck className="text-primary-600 shrink-0 font-bold" />
-                    <span>Data migration planned with your school team</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <FiCheck className="text-primary-600 shrink-0 font-bold" />
-                    <span>Onboarding and support for school staff</span>
-                  </li>
-                </ul>
-              </div>
-              <button
-                onClick={openDemo}
-                className="mt-8 w-full py-3 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-black text-sm transition shadow-sm hover:scale-[1.02]"
-              >
-                Request a school demo
-              </button>
-            </div>
-
-            {/* Enterprise / Trust Plan */}
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-7 flex flex-col justify-between shadow-2xs">
-              <div>
-                <h3 className="text-lg font-bold text-slate-900">Multi-Campus Trust</h3>
-                <p className="text-xs text-slate-500 mt-1">For educational groups managing 3+ branches.</p>
-                <div className="mt-4 pb-4 border-b border-slate-200">
-                  <span className="text-3xl font-black text-slate-900">Custom</span>
-                  <span className="text-xs text-slate-500 font-medium"> Group Licensing</span>
-                </div>
-                <ul className="mt-5 space-y-3 text-xs text-slate-700">
-                  <li className="flex items-center gap-2">
-                    <FiCheck className="text-emerald-600 shrink-0" />
-                    <span>Unlimited Campuses & Branches</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <FiCheck className="text-emerald-600 shrink-0" />
-                    <span>Central Trust Headquarters Console</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <FiCheck className="text-emerald-600 shrink-0" />
-                    <span>Cross-Campus Student Transfers</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <FiCheck className="text-emerald-600 shrink-0" />
-                    <span>Custom ERP Integration APIs</span>
-                  </li>
-                </ul>
-              </div>
-              <button
-                onClick={openDemo}
-                className="mt-8 w-full py-2.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold transition"
-              >
-                Contact Enterprise
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 8. FREQUENTLY ASKED QUESTIONS */}
-      <section id="faq" className="py-10 sm:py-16 lg:py-20 bg-slate-50 border-b border-slate-200">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <span className="text-xs font-bold uppercase tracking-wider text-primary-600 bg-primary-50 px-3 py-1 rounded-full border border-primary-200">
-              Got Questions?
-            </span>
-            <h2 className="text-3xl font-extrabold text-slate-950 mt-3">
-              Frequently Asked Questions
-            </h2>
-          </div>
-
-          <div className="space-y-4">
-            {[
-              {
-                q: 'How long does it take to migrate our existing school data?',
-                a: 'Most schools transition within 24 to 48 hours. Our automated Excel / CSV importer quickly ingests student rosters, pending fee balances, and staff profiles with zero disruption.'
-              },
-              {
-                q: 'Does ArionSchool ERP support multiple school campuses?',
-                a: 'Yes! Built on a modern multi-tenant architecture, school management groups can oversee all branches with centralized financial dashboards while each campus principal maintains independent daily control.'
-              },
-              {
-                q: 'Can parents pay school fees online using UPI, Credit Cards, or Net Banking?',
-                a: 'Directly integrated with Razorpay, parents can settle tuition and transport fees instantly via Google Pay, PhonePe, Paytm, cards, or net banking. Fee receipts with official QR verification are generated automatically.'
-              },
-              {
-                q: 'How does the Anti-Cheat Exam Seating system work?',
-                a: 'The system inputs room capacity and student roll numbers across multiple classes (e.g. Class 9 and Class 10), automatically generating an interleaved zig-zag desk allocation and printing room door charts and desk labels in one click.'
-              },
-              {
-                q: 'Is our student and financial data safe and backed up?',
-                a: 'Yes. We employ 256-bit AES encryption at rest and in transit, strict Role-Based Access Control (RBAC), and automated daily cloud snapshots so your records are protected permanently against data loss.'
-              }
-            ].map((faq, index) => {
-              const isOpen = openFaqIndex === index;
-              return (
-                <div key={index} className="bg-white rounded-xl border border-slate-200/90 overflow-hidden shadow-2xs">
-                  <button
-                    onClick={() => setOpenFaqIndex(isOpen ? -1 : index)}
-                    className="w-full py-4 px-5 text-left flex items-center justify-between font-bold text-slate-900 text-sm sm:text-base hover:bg-slate-50 transition"
-                  >
-                    <span>{faq.q}</span>
-                    <FiChevronDown className={`w-5 h-5 text-slate-400 transition-transform ${isOpen ? 'rotate-180 text-primary-600' : ''}`} />
-                  </button>
-                  {isOpen && (
-                    <div className="px-5 pb-5 text-xs sm:text-sm text-slate-600 border-t border-slate-100 pt-3 leading-relaxed">
-                      {faq.a}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* 8. CALL TO ACTION BANNER */}
-      <section className="py-16 bg-gradient-to-r from-primary-50 via-white to-primary-50 text-slate-900 text-center relative overflow-hidden">
-        <div className="max-w-4xl mx-auto px-4 relative z-10">
-          <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
-            Ready to Transform Your School Operations?
-          </h2>
-          <p className="mt-4 text-slate-600 text-sm sm:text-base max-w-2xl mx-auto">
-            Join modern educational institutions delivering seamless administrative excellence for teachers, students, and parents.
-          </p>
-
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link
-              to="/login"
-              className="w-full sm:w-auto px-6 py-3.5 rounded-xl font-bold text-white bg-primary-600 hover:bg-primary-500 shadow-lg shadow-primary-500/30 transition transform hover:-translate-y-0.5 text-sm"
-            >
-              Sign In to ERP Portal
-            </Link>
-            <button
-              onClick={openDemo}
-              className="w-full sm:w-auto px-6 py-3.5 rounded-xl font-bold text-primary-700 border border-primary-200 bg-white hover:bg-slate-100 shadow-sm transition text-sm"
-            >
-              Book Personal Demo
-            </button>
-            <Link
-              to="/verify-certificate-public"
-              className="w-full sm:w-auto px-5 py-3.5 rounded-xl font-semibold text-slate-600 hover:text-primary-700 text-sm transition"
-            >
-              Public Certificate Verification
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* 9. ENTERPRISE FOOTER */}
-      <footer className="bg-slate-50 border-t border-slate-200 text-slate-600 text-xs py-12 border-t border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-slate-200/80">
-            {/* Col 1: Brand Info */}
-            <div className="md:col-span-1 space-y-3">
-              <div className="flex items-center gap-2">
-                <img src={branding?.visual?.logoUrl || '/arionschool-logo.png'} alt="" className="w-9 h-9 object-contain" />
-                <span className="text-slate-900 font-bold text-base tracking-tight">{schoolName}</span>
-              </div>
-              <p className="text-slate-600 text-xs leading-relaxed">
-                Dedicated School Management ERP & Academic Administration Platform.
-              </p>
-              <div className="pt-2 text-slate-600 text-[11px] space-y-1">
-                {import.meta.env.VITE_SUPPORT_EMAIL && <a href={'mailto:' + import.meta.env.VITE_SUPPORT_EMAIL} className="flex items-center gap-1.5"><FiMail /> {import.meta.env.VITE_SUPPORT_EMAIL}</a>}
-                {import.meta.env.VITE_SUPPORT_PHONE && <a href={'tel:' + import.meta.env.VITE_SUPPORT_PHONE} className="flex items-center gap-1.5"><FiPhone /> {import.meta.env.VITE_SUPPORT_PHONE}</a>}
-                <button type="button" onClick={openDemo} className="font-semibold text-primary-700 hover:underline">Contact ArionexTech</button>
-              </div>
-            </div>
-
-            {/* Col 2: ERP Portals */}
-            <div>
-              <p className="text-slate-900 font-bold text-xs uppercase tracking-wider mb-3">ERP Portals</p>
-              <ul className="space-y-2">
-                <li><Link to="/login" className="hover:text-primary-700 transition">Admin & Principal Portal</Link></li>
-                <li><Link to="/login" className="hover:text-primary-700 transition">Teacher & Staff Desk</Link></li>
-                <li><Link to="/login" className="hover:text-primary-700 transition">Student & Parent Portal</Link></li>
-                <li><Link to="/verify-certificate-public" className="hover:text-primary-700 transition">Verify Student Certificate</Link></li>
-              </ul>
-            </div>
-
-            {/* Col 3: Modules */}
-            <div>
-              <p className="text-slate-900 font-bold text-xs uppercase tracking-wider mb-3">Core Modules</p>
-              <ul className="space-y-2">
-                <li><a href="#features" className="hover:text-primary-700 transition">Admissions & Scholar Register</a></li>
-                <li><a href="#features" className="hover:text-primary-700 transition">Razorpay Fee Desk</a></li>
-                <li><a href="#features" className="hover:text-primary-700 transition">Anti-Cheat Seating Matrix</a></li>
-                <li><a href="#features" className="hover:text-primary-700 transition">CBSE CCE Report Cards</a></li>
-                <li><a href="#features" className="hover:text-primary-700 transition">RFID Attendance System</a></li>
-              </ul>
-            </div>
-
-            {/* Col 4: Platform Attribution */}
-            <div>
-              <p className="text-slate-900 font-bold text-xs uppercase tracking-wider mb-3">Engineering & Support</p>
-              <p className="text-slate-600 text-xs leading-relaxed">
-                Engineered and maintained by <strong className="text-slate-800">{companyName}</strong>.
-              </p>
-              <div className="mt-4 p-3 bg-white rounded-lg border border-slate-200">
-                <span className="text-xs font-semibold text-slate-800">ArionSchool ERP</span>
-                <span className="text-xs text-slate-600 block mt-1">Web version {APP_VERSION}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-600 gap-3">
-            <p>© {new Date().getFullYear()} {schoolName} by {companyName}. All rights reserved.</p>
-            <div className="flex items-center gap-4">
-              <Link to="/verify-certificate-public" className="hover:text-slate-800">Public TC Verification</Link>
-              <span>•</span>
-              <a href="#compliance" className="hover:text-slate-800">Board Compliance</a>
-              <span>•</span>
-              <Link to="/login" className="hover:text-slate-800">Sign In</Link>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <main><Overview site={site} onDemo={openDemo} /></main>
+      <footer className="site-footer"><div className="site-wrap">
+        <div><strong>ArionSchool ERP</strong>by ArionexTech · v{APP_VERSION}</div>
+        <a href={site + '/about/'}>About the product</a>
+        <a href={site + '/privacy/'}>Privacy policy</a>
+        <a href={site + '/terms/'}>Terms of use</a>
+      </div></footer>
 
       {/* 10. BOOK DEMO MODAL */}
       {demoModalOpen && (
@@ -807,7 +191,7 @@ export default function LandingPage() {
               <>
                 <div className="mb-5 pr-8">
                   <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-50 text-primary-700 text-xs font-bold mb-2">
-                    <HiSparkles className="w-3.5 h-3.5 text-primary-600" /> Free Campus Onboarding Demo
+                    <HiSparkles className="w-3.5 h-3.5 text-primary-600" /> School software demo
                   </div>
                   <h3 className="text-xl font-bold text-slate-950">Schedule a Live ERP Walkthrough</h3>
                   <p className="text-xs text-slate-500 mt-1">

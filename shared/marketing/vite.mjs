@@ -3,20 +3,23 @@ import path from 'node:path';
 import { bySlug, slugFor, pathFor } from './pages.mjs';
 
 export function marketing() {
-  let image;
+  const images = ['arion-campuses.webp', 'arion-team.webp'];
+  let assetDir;
   return {
     name: 'arion-public-website',
     configResolved(config) {
-      image = path.resolve(config.root, '../frontend/src/assets/school-morning.webp');
+      assetDir = path.resolve(config.root, '../frontend/public');
     },
     configureServer(server) {
-      server.middlewares.use('/school-morning.webp', (_req, res) => {
+      for (const name of images) server.middlewares.use('/' + name, (_req, res) => {
         res.setHeader('Content-Type', 'image/webp');
-        res.end(fs.readFileSync(image));
+        res.end(fs.readFileSync(path.join(assetDir, name)));
       });
     },
     generateBundle() {
-      this.emitFile({ type: 'asset', fileName: 'school-morning.webp', source: fs.readFileSync(image) });
+      for (const fileName of images) {
+        this.emitFile({ type: 'asset', fileName, source: fs.readFileSync(path.join(assetDir, fileName)) });
+      }
     },
     configurePreviewServer(server) {
       const dist = path.resolve(server.config.root, server.config.build.outDir);

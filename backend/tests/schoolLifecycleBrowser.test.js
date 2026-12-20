@@ -13,7 +13,7 @@ async function assertFits(page, step) {
   await page.evaluate(() => document.fonts.ready);
   const overflow = await page.evaluate(() => {
     const boxes = [document.documentElement, ...document.querySelectorAll(
-      '.school-home header, .erp-navbar, .erp-section-bar, .erp-actions, main, .erp-modal-body, dialog[open], .erp-records, .home-preview, .demo-card, .demo-tabs, .demo-marks'
+      '.school-home header, .erp-navbar, .erp-section-bar, .erp-actions, main, .erp-modal-body, dialog[open], .erp-records, .site-hero, .product-strip, .department, .product-teams'
     )];
     return boxes.filter(el => el.scrollWidth > el.clientWidth + 1)
       .map(el => [el.className || el.tagName, el.scrollWidth, el.clientWidth]);
@@ -39,42 +39,16 @@ async function checkSmallScreens(page, base, button) {
   }
   await page.setViewportSize({ width: 320, height: 568 });
   await button('Open navigation').tap();
-  await page.locator('#site-menu a[href="#preview"]').tap();
+  await page.locator('#site-menu a[href="#features"]').tap();
   await page.locator('#site-menu').waitFor({ state: 'hidden' });
-  const preview = page.locator('#preview');
-  const tabs = preview.locator('button[aria-pressed]');
-  const amount = preview.locator('.demo-balance strong');
-  assert.equal(await amount.innerText(), '₹22,000');
-  await preview.getByRole('checkbox', { name: 'Tuition fee' }).uncheck();
-  assert.equal(await amount.innerText(), '₹7,500');
-  await preview.getByRole('combobox', { name: 'Payment method' }).selectOption('Cash');
-  await button('Preview receipt').tap();
-  await preview.getByText('Sample fee receipt').waitFor();
-  assert.equal(await preview.getByText('Tuition fee').count(), 0);
-  assert.equal(await preview.getByText('Cash').count(), 1);
-  assert.equal(await amount.innerText(), '₹7,500');
-  await assertFits(page, 'Sample receipt');
-  await button('Edit selection').tap();
-  assert.equal(await preview.locator('input:checked').count(), 3);
-  for (const box of await preview.getByRole('checkbox').all()) await box.uncheck();
-  assert.equal(await amount.innerText(), '₹0');
-  assert.ok(await button('Preview receipt').isDisabled());
-  assert.equal(await tabs.count(), 5);
-  for (const tab of await tabs.all()) {
-    await tab.tap();
-    assert.equal(await tab.getAttribute('aria-pressed'), 'true');
-    assert.equal(await preview.locator('.demo-card').first().evaluate(el =>
-      getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
-    if (await tab.innerText() === 'Exam seating') {
-      await preview.getByRole('combobox', { name: 'Exam hall' }).selectOption('4');
-      assert.equal(await preview.locator('.demo-seat').count(), 12);
-      assert.match(await preview.locator('.demo-seat').first().innerText(), /Roll 1007/);
-    }
-    if (await tab.innerText() === 'Teacher AI') {
-      await preview.getByText('Show answer').tap();
-      assert.ok(await preview.locator('details[open]').isVisible());
-    }
-    await assertFits(page, 'Product preview');
+  assert.equal(await page.locator('.portal-demo').count(),0);
+  await page.locator('.site-scene img').evaluate(el => el.decode());
+  for (const name of ['Admissions','Finance','Academics','Leadership']) {
+    const department = page.getByRole('button',{name,exact:true});
+    await department.tap();
+    assert.equal(await department.getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator('.department li').count(),2);
+    await assertFits(page, 'School buying journey');
   }
   await button('Open navigation').tap();
   await page.locator('#site-menu button').tap();
