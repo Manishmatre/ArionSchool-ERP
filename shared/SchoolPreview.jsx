@@ -188,8 +188,8 @@ function Attendance() {
 
 const panels = { fees: FeeDesk, reportCard: ReportCard, seating: Seating, ai: LessonPlan, tc: Certificate, attendance: Attendance };
 
-export default function SchoolPreview({ id, portalUrl, schoolName = 'ArionSchool ERP', logoUrl = '/arionschool.svg', includeAttendance = false }) {
-  const [active, setActive] = useState('fees');
+export default function SchoolPreview({ id, portalUrl, schoolName = 'ArionSchool ERP', logoUrl = '/arionschool.svg', includeAttendance = false, initialTab = 'fees' }) {
+  const [active, setActive] = useState(initialTab);
   const Panel = panels[active];
 
   // A direct link can arrive before React has mounted the anchor.

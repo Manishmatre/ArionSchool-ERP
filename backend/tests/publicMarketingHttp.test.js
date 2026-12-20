@@ -49,6 +49,8 @@ test('company publication controls public prices and attributed enquiries reach 
   assert.deepEqual(item.allowedModules, plan.allowedModules);
   for (const key of ['_id', 'code', 'isActive', '__v', 'createdAt', 'activeTenants']) assert.equal(key in item, false);
   await Lead.init();
+  const index = (await Lead.collection.indexes()).find(i => i.key.requestId === 1);
+  assert.ok(index?.unique && index.sparse, 'The request ID index must support encrypted backup and restore');
   const contact = { schoolName: 'Test school', contactName: 'Test contact', phone: '+91 98765 43210',
     email: 'enquiry' + id + '@example.org', plan: plan.name, intent: 'quote', utmCampaign: id, sourcePage: '/pricing/',
     requestId: crypto.randomUUID(), status: 'converted', source: 'manual' };

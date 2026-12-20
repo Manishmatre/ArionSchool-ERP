@@ -1,5 +1,11 @@
 # Release decision
 
+## 20 December 2026 • Public website and CRM acceptance v2.0.184
+
+COMPLETED AND VERIFIED locally. Both public builds now share 23 requested destinations and four guides with static HTML, social metadata, sitemap and error documents. School, company, website and landing builds passed. The isolated Chrome website check passed 5/5 including company publication, live quote, demo, contact, pricing filters, saved attribution and rate limiting. The full suite passed 153/153 with zero skips. The first backup drill rejected the new partial index. The unique sparse replacement preserves retry protection. A fresh backup and restore verified login, school, class, student and fee balance with 131 collections and 1,620 documents in 21.901 s from restore start through API checks. See SEO_AUDIT.md and PUBLIC_WEBSITE_AUDIT.md.
+
+Hold live release. Confirm canonical host, routing, public plan selections, privacy and terms approval, CDN and real-device acceptance. No deployment. Next address mobile session persistence and family document access.
+
 **Hold commercial launch.** Score = passed acceptance gates divided by the 18 criteria in section 17 of the directive, equally weighted. No partial credit. This is an evidence score, not a percentage of code written. At baseline 1/18 (5.6%) passed. **Current evidence covers 2/18 (11.1%)**. The earlier denominator combined user documentation with known limitations. The historical entries below use the corrected count.
 
 - [x] Production web builds for ERP, console and both public sites

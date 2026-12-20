@@ -1,3 +1,4 @@
+import { marketing } from '../shared/marketing/vite.mjs';
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -5,7 +6,7 @@ import path from 'path'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
-  plugins: [
+  plugins: [marketing(),
     react(),
     VitePWA({
       registerType: 'autoUpdate',
@@ -23,7 +24,8 @@ export default defineConfig({
         icons: [{ src: '/arionschool.svg', sizes: 'any', type: 'image/svg+xml' }]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg}'],
+        navigateFallback: null,
+        globPatterns: ['**/*.{js,css,ico,png,svg,jpg,jpeg,webp}'],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -43,7 +45,7 @@ export default defineConfig({
       }
     })
   ],
-  server: { fs: { allow: [fileURLToPath(new URL('.', import.meta.url)), fileURLToPath(new URL('../shared', import.meta.url))] } },
+  server: { proxy: { '/api': 'http://localhost:5000' }, fs: { allow: [fileURLToPath(new URL('.', import.meta.url)), fileURLToPath(new URL('../shared', import.meta.url))] } },
   resolve: {
     dedupe: ['react', 'react-dom', 'react-icons'],
     alias: {

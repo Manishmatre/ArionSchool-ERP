@@ -100,7 +100,7 @@ const platformLeadSchema = new mongoose.Schema({
   timestamps: true
 });
 
-platformLeadSchema.index({ requestId: 1 }, { unique: true, partialFilterExpression: { requestId: { $type: 'string' } } });
+platformLeadSchema.index({ requestId: 1 }, { unique: true, sparse: true });
 platformLeadSchema.index({ status: 1, createdAt: -1 });
 platformLeadSchema.index({ createdAt: -1 });
 platformLeadSchema.index({ convertedSchool: 1 });

@@ -141,7 +141,7 @@ export default function LeadsPage() {
                     <td className="py-3.5 px-4">
                       <p className="font-bold text-slate-900 text-sm">{l.schoolName}</p>
                       <p className="text-[11px] text-slate-500">
-                        {l.board} • {[l.city, l.state].filter(Boolean).join(', ') || 'India'}
+                        {[l.city, l.state].filter(Boolean).join(', ')}
                         {l.requestedSubdomain && (
                           <span className="ml-2 font-mono text-brand-600">Portal requested: {l.requestedSubdomain}</span>
                         )}
