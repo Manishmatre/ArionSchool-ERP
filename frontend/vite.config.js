@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import fs from 'node:fs'
@@ -24,7 +25,9 @@ const publicAssets = {
 export default defineConfig({
   plugins: [react(), publicAssets],
   build: { copyPublicDir: false },
+  resolve: { dedupe: ['react', 'react-dom', 'react-icons'] },
   server: {
+    fs: { allow: [fileURLToPath(new URL('.', import.meta.url)), fileURLToPath(new URL('../shared', import.meta.url))] },
     port: 3000,
     proxy: {
       '/socket.io': {

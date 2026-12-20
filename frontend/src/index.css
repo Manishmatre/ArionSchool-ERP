@@ -608,94 +608,95 @@ input:disabled, select:disabled, textarea:disabled {
    All Dark Mode (Noir Night) — Complete High-Contrast Skin
    Triggered when data-theme-mode="full-dark" is active on <html>
    ============================================================ */
-html[data-theme-mode="full-dark"] body {
+/* Public pages keep a light canvas even when the portal uses dark mode. */
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) body {
   background-color: #090e1a;
   color: #f1f5f9;
 }
 
-html[data-theme-mode="full-dark"] .card,
-html[data-theme-mode="full-dark"] .bg-white {
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .card,
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .bg-white {
   background-color: #111827 !important;
   border-color: #1f2937 !important;
 }
 
-html[data-theme-mode="full-dark"] .bg-slate-50,
-html[data-theme-mode="full-dark"] .bg-slate-50\/70,
-html[data-theme-mode="full-dark"] .bg-slate-100,
-html[data-theme-mode="full-dark"] .bg-\[\#F8FAFC\] {
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .bg-slate-50,
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .bg-slate-50\/70,
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .bg-slate-100,
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .bg-\[\#F8FAFC\] {
   background-color: #0f172a !important;
 }
 
-html[data-theme-mode="full-dark"] .border-slate-100,
-html[data-theme-mode="full-dark"] .border-slate-200,
-html[data-theme-mode="full-dark"] .border-slate-200\/90,
-html[data-theme-mode="full-dark"] .border-slate-300,
-html[data-theme-mode="full-dark"] .divide-slate-100 > * + *,
-html[data-theme-mode="full-dark"] .divide-slate-200 > * + * {
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .border-slate-100,
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .border-slate-200,
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .border-slate-200\/90,
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .border-slate-300,
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .divide-slate-100 > * + *,
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .divide-slate-200 > * + * {
   border-color: #1e293b !important;
 }
 
-html[data-theme-mode="full-dark"] .text-slate-900,
-html[data-theme-mode="full-dark"] .text-slate-950,
-html[data-theme-mode="full-dark"] .text-slate-800 {
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .text-slate-900,
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .text-slate-950,
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .text-slate-800 {
   color: #f1f5f9 !important;
 }
 
-html[data-theme-mode="full-dark"] .text-slate-700,
-html[data-theme-mode="full-dark"] .text-slate-600 {
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .text-slate-700,
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .text-slate-600 {
   color: #cbd5e1 !important;
 }
 
-html[data-theme-mode="full-dark"] .text-slate-500,
-html[data-theme-mode="full-dark"] .text-slate-400 {
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .text-slate-500,
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .text-slate-400 {
   color: #94a3b8 !important;
 }
 
-html[data-theme-mode="full-dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
-html[data-theme-mode="full-dark"] select,
-html[data-theme-mode="full-dark"] textarea,
-html[data-theme-mode="full-dark"] option {
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) select,
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) textarea,
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) option {
   background-color: #0f172a !important;
   color: #f8fafc !important;
   border-color: #334155 !important;
 }
 
-html[data-theme-mode="full-dark"] input::placeholder,
-html[data-theme-mode="full-dark"] textarea::placeholder {
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) input::placeholder,
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) textarea::placeholder {
   color: #64748b !important;
 }
 
-html[data-theme-mode="full-dark"] .btn-secondary {
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .btn-secondary {
   background-color: #1e293b !important;
   color: #f1f5f9 !important;
   border-color: #334155 !important;
 }
 
-html[data-theme-mode="full-dark"] .btn-secondary:hover {
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .btn-secondary:hover {
   background-color: #334155 !important;
 }
 
-html[data-theme-mode="full-dark"] table thead,
-html[data-theme-mode="full-dark"] table thead tr,
-html[data-theme-mode="full-dark"] th {
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) table thead,
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) table thead tr,
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) th {
   background-color: #0f172a !important;
   color: #cbd5e1 !important;
 }
 
-html[data-theme-mode="full-dark"] tbody tr:hover {
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) tbody tr:hover {
   background-color: rgba(30, 41, 59, 0.55) !important;
 }
 
-html[data-theme-mode="full-dark"] .bg-primary-50 {
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .bg-primary-50 {
   background-color: rgb(var(--brand-600) / 0.16) !important;
 }
 
-html[data-theme-mode="full-dark"] .text-primary-600,
-html[data-theme-mode="full-dark"] .text-primary-700 {
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .text-primary-600,
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .text-primary-700 {
   color: rgb(var(--brand-300)) !important;
 }
 
-html[data-theme-mode="full-dark"] .badge-primary {
+html[data-theme-mode="full-dark"]:not(:where(:has(.school-home))) .badge-primary {
   background-color: rgb(var(--brand-600) / 0.24) !important;
   color: rgb(var(--brand-200)) !important;
 }
@@ -713,15 +714,10 @@ html[data-theme-mode="full-dark"] .badge-primary {
   .school-home h2 { text-wrap: balance; line-height: 1.2; }
   .home-benefits > div { flex-direction: column; align-items: start; gap: .5rem; }
   .home-benefits p { font-size: .9rem; line-height: 1.4; }
-  .home-preview .justify-between { gap: .5rem; flex-wrap: wrap; }
-  .home-preview .p-5 { padding: .875rem; }
-  .home-preview .flex > svg { flex-shrink: 0; }
   .school-home footer a { display: inline-flex; align-items: center; min-height: 2.3rem; }
 }
 
 /* Keep scrolling local to the data or tab strip. Printouts retain the table layout. */
-.home-preview table { min-width: 31rem; overflow-wrap: normal; }
-.home-preview th { white-space: nowrap; }
 .erp-shell { height: 100dvh; }
 .erp-table-scroll, .erp-tabs {
   overscroll-behavior-x: contain;

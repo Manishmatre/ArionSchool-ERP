@@ -4,8 +4,9 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 4rem;
   scrollbar-width: thin;
-  scrollbar-color: rgba(99, 102, 241, 0.4) #0a0e1a;
+  scrollbar-color: rgba(99, 102, 241, 0.4) #f8fafc;
 }
 
 ::-webkit-scrollbar {
@@ -13,7 +14,7 @@ html {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0a0e1a;
+  background: #f8fafc;
 }
 ::-webkit-scrollbar-thumb {
   background: rgba(99, 102, 241, 0.45);

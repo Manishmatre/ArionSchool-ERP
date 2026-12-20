@@ -1,11 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
-  FiMenu, FiShield, FiCheckCircle, FiArrowRight, FiBookOpen, FiAward,
-  FiCalendar, FiCreditCard, FiUsers, FiCpu, FiCompass, FiLock,
-  FiPhone, FiMail, FiMapPin, FiLayers, FiActivity, FiClock,
-  FiFileText, FiCheck, FiChevronRight, FiChevronDown, FiStar,
-  FiSmartphone, FiServer, FiGlobe, FiHelpCircle, FiX, FiShare2
+  FiMenu, FiShield, FiCheckCircle, FiArrowRight, FiBookOpen, FiCalendar,
+  FiUsers, FiCpu, FiCompass, FiPhone, FiMail, FiLayers, FiActivity,
+  FiClock, FiFileText, FiCheck, FiChevronRight, FiChevronDown,
+  FiSmartphone, FiGlobe, FiX
 } from 'react-icons/fi';
 import { TbCurrencyRupee } from 'react-icons/tb';
 import { HiSparkles } from 'react-icons/hi';
@@ -14,13 +13,12 @@ import { getHomeRouteForRole } from '../utils/roles';
 import { useAuth } from '../context/AuthContext';
 import { useBranding } from '../context/BrandingContext';
 import api from '../api/axios';
+import SchoolPreview from '../../../shared/SchoolPreview';
 
 export default function LandingPage() {
-  const navigate = useNavigate();
   const { user } = useAuth();
   const { branding } = useBranding();
 
-  const [activePreviewTab, setActivePreviewTab] = useState('fees');
   const [openFaqIndex, setOpenFaqIndex] = useState(0);
   const [demoModalOpen, setDemoModalOpen] = useState(false);
   const [demoForm, setDemoForm] = useState({
@@ -273,323 +271,8 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 4. INTERACTIVE PRODUCT PREVIEW SHOWCASE */}
-      <section id="preview" className="py-10 sm:py-16 lg:py-20 bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-12">
-            <span className="text-xs font-bold uppercase tracking-wider text-primary-600 bg-primary-50 px-3 py-1 rounded-full border border-primary-200">
-              Live Interactive Interface
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-950 mt-3">
-              Designed for How Schools Truly Operate
-            </h2>
-            <p className="text-slate-600 mt-3 text-sm sm:text-base">
-              Explore the actual interfaces crafted with meticulous attention to Indian school workflows, fee heads, examination seating, and student records.
-            </p>
-          </div>
-
-          {/* Tab Selector Strip */}
-          <div className="flex flex-wrap items-center justify-center gap-2 mb-5 sm:mb-8">
-            {[
-              { id: 'fees', label: 'Smart Fee Desk & Razorpay', icon: TbCurrencyRupee },
-              { id: 'reportCard', label: 'CBSE CCE Report Cards', icon: FiAward },
-              { id: 'seating', label: 'Anti-Cheat Seating Matrix', icon: FiLayers },
-              { id: 'ai', label: 'Teacher AI Copilot', icon: HiSparkles },
-              { id: 'tc', label: 'QR Transfer Certificates', icon: FiFileText },
-            ].map(tab => {
-              const Icon = tab.icon;
-              const isActive = activePreviewTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  aria-pressed={isActive} onClick={() => setActivePreviewTab(tab.id)}
-                  className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-4 min-h-[42px] rounded-xl text-xs sm:text-sm font-bold transition-all ${
-                    isActive
-                      ? 'bg-slate-950 text-white shadow-md'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-primary-400' : 'text-slate-500'}`} />
-                  <span className="lg:hidden">{{fees: 'Fees', reportCard: 'Report cards', seating: 'Seating', ai: 'Teacher AI', tc: 'Certificates'}[tab.id]}</span><span className="hidden lg:inline">{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Interactive Screen Container */}
-          <div className="home-preview bg-slate-900 rounded-2xl p-2.5 sm:p-6 shadow-2xl border border-slate-800 text-slate-100 max-w-5xl mx-auto">
-            {/* Window Top Bar */}
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800 text-xs text-slate-400">
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-rose-500 inline-block" />
-                <span className="w-3 h-3 rounded-full bg-amber-500 inline-block" />
-                <span className="w-3 h-3 rounded-full bg-emerald-500 inline-block" />
-                <span className="hidden md:block ml-2 font-mono text-slate-500 text-[11px]">school-portal.example</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="hidden sm:block bg-slate-800 px-2.5 py-1 rounded-md text-[11px] font-mono text-slate-300">
-                  Campus: Example School
-                </span>
-                <span className="bg-slate-700 text-slate-300 px-2 py-0.5 rounded text-[10px] font-semibold">
-                  INTERACTIVE SAMPLE
-                </span>
-              </div>
-            </div>
-
-            {/* TAB CONTENT: 1. FEES */}
-            {activePreviewTab === 'fees' && (
-              <div className="pt-4 grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <div className="lg:col-span-2 bg-slate-800/80 rounded-xl p-5 border border-slate-700/60">
-                  <div className="flex items-center justify-between mb-4">
-                    <div>
-                      <h4 className="text-base font-bold text-white">Student Fee Collection Desk</h4>
-                      <p className="text-xs text-slate-400">Aarav Sharma • Class 10-A • Roll #14 • Adm #2026-0142</p>
-                    </div>
-                    <span className="bg-amber-500/20 text-amber-300 text-xs px-2.5 py-1 rounded-full font-bold">
-                      Term 2 Pending
-                    </span>
-                  </div>
-
-                  <div className="space-y-2 text-xs">
-                    <div className="flex justify-between py-2 border-b border-slate-700 text-slate-300">
-                      <span>Tuition Fee (Quarterly)</span>
-                      <span className="font-semibold text-white">₹14,500.00</span>
-                    </div>
-                    <div className="flex justify-between py-2 border-b border-slate-700 text-slate-300">
-                      <span>Computer & Science Lab Fee</span>
-                      <span className="font-semibold text-white">₹2,800.00</span>
-                    </div>
-                    <div className="flex justify-between py-2 border-b border-slate-700 text-slate-300">
-                      <span>School Bus Transport Route #4</span>
-                      <span className="font-semibold text-white">₹3,200.00</span>
-                    </div>
-                    <div className="flex justify-between py-2 text-slate-300">
-                      <span>Examination & Board Registration</span>
-                      <span className="font-semibold text-white">₹1,500.00</span>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 pt-4 border-t border-slate-700 flex items-center justify-between">
-                    <div>
-                      <span className="text-xs text-slate-400 block">Total Payable</span>
-                      <span className="text-2xl font-black text-emerald-400">₹22,000.00</span>
-                    </div>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => navigate('/login')}
-                        className="bg-primary-600 hover:bg-primary-500 text-white font-bold text-xs px-4 py-2.5 rounded-lg transition flex items-center gap-1.5"
-                      >
-                        <TbCurrencyRupee className="w-4 h-4" /> Collect via Razorpay / UPI
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Receipt Card Preview */}
-                <div className="bg-white text-slate-900 rounded-xl p-5 shadow-lg border border-slate-200 text-xs flex flex-col justify-between">
-                  <div>
-                    <div className="text-center pb-3 border-b border-slate-200">
-                      <p className="font-black text-sm text-slate-900">{schoolName}</p>
-                      <p className="text-[10px] text-slate-500">Official Fee Receipt #REC-2026-9041</p>
-                    </div>
-                    <div className="mt-3 space-y-1.5 text-[11px]">
-                      <div className="flex justify-between"><span className="text-slate-500">Date:</span><span className="font-semibold">17 Nov 2026</span></div>
-                      <div className="flex justify-between"><span className="text-slate-500">Payment Mode:</span><span className="font-semibold text-primary-700">Razorpay UPI</span></div>
-                      <div className="flex justify-between"><span className="text-slate-500">Txn Ref:</span><span className="font-mono font-semibold">pay_Q8aN9xL201</span></div>
-                      <div className="flex justify-between"><span className="text-slate-500">Status:</span><span className="text-emerald-700 font-bold">CLEARED (Success)</span></div>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 pt-3 border-t border-dashed border-slate-300 text-center">
-                    <div className="w-16 h-16 bg-slate-100 border border-slate-300 rounded mx-auto flex items-center justify-center text-[9px] text-slate-400 font-mono mb-2">
-                      [QR VERIFY]
-                    </div>
-                    <p className="text-[9px] text-slate-400">Scan to verify authentic fee receipt on school portal</p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* TAB CONTENT: 2. REPORT CARD */}
-            {activePreviewTab === 'reportCard' && (
-              <div className="pt-6">
-                <div className="bg-slate-800/80 rounded-xl p-5 border border-slate-700/60">
-                  <div className="flex items-center justify-between mb-4">
-                    <div>
-                      <h4 className="text-base font-bold text-white">CBSE Continuous and Comprehensive Evaluation (CCE) Card</h4>
-                      <p className="text-xs text-slate-400">Class 10 Annual Academic Performance • Roll #14</p>
-                    </div>
-                    <span className="bg-emerald-500/20 text-emerald-300 text-xs px-2.5 py-1 rounded-full font-bold">
-                      Grade: A1 (94.2%)
-                    </span>
-                  </div>
-
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-xs text-left">
-                      <thead className="bg-slate-900/80 text-slate-300 uppercase text-[10px] tracking-wider">
-                        <tr>
-                          <th className="py-2.5 px-3">Subject</th>
-                          <th className="py-2.5 px-3">Theory (80)</th>
-                          <th className="py-2.5 px-3">Internal (20)</th>
-                          <th className="py-2.5 px-3">Total (100)</th>
-                          <th className="py-2.5 px-3">Grade</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-700/60 text-slate-200">
-                        <tr>
-                          <td className="py-2.5 px-3 font-semibold text-white">English Language & Literature</td>
-                          <td className="py-2.5 px-3">74</td>
-                          <td className="py-2.5 px-3">19</td>
-                          <td className="py-2.5 px-3 font-bold text-white">93</td>
-                          <td className="py-2.5 px-3 text-emerald-400 font-bold">A1</td>
-                        </tr>
-                        <tr>
-                          <td className="py-2.5 px-3 font-semibold text-white">Mathematics Standard</td>
-                          <td className="py-2.5 px-3">78</td>
-                          <td className="py-2.5 px-3">20</td>
-                          <td className="py-2.5 px-3 font-bold text-white">98</td>
-                          <td className="py-2.5 px-3 text-emerald-400 font-bold">A1</td>
-                        </tr>
-                        <tr>
-                          <td className="py-2.5 px-3 font-semibold text-white">Science (Phy/Chem/Bio)</td>
-                          <td className="py-2.5 px-3">72</td>
-                          <td className="py-2.5 px-3">19</td>
-                          <td className="py-2.5 px-3 font-bold text-white">91</td>
-                          <td className="py-2.5 px-3 text-emerald-400 font-bold">A1</td>
-                        </tr>
-                        <tr>
-                          <td className="py-2.5 px-3 font-semibold text-white">Social Science</td>
-                          <td className="py-2.5 px-3">76</td>
-                          <td className="py-2.5 px-3">19</td>
-                          <td className="py-2.5 px-3 font-bold text-white">95</td>
-                          <td className="py-2.5 px-3 text-emerald-400 font-bold">A1</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-
-                  <div className="mt-4 pt-3 border-t border-slate-700 flex items-center justify-between text-xs text-slate-400">
-                    <p>Co-Scholastic: Work Education (A), Art Education (A), Health & Physical (A)</p>
-                    <button onClick={() => navigate('/login')} className="text-primary-400 hover:text-primary-300 font-semibold flex items-center gap-1">
-                      Print CBSE Marksheet <FiArrowRight />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* TAB CONTENT: 3. SEATING MATRIX */}
-            {activePreviewTab === 'seating' && (
-              <div className="pt-6">
-                <div className="bg-slate-800/80 rounded-xl p-5 border border-slate-700/60">
-                  <div className="flex items-center justify-between mb-4">
-                    <div>
-                      <h4 className="text-base font-bold text-white">Anti-Cheat Examination Room Seating Generator</h4>
-                      <p className="text-xs text-slate-400">Hall #3 • Alternating Zig-Zag Roll Allocation (Class 9 & Class 10)</p>
-                    </div>
-                    <span className="bg-primary-500/20 text-primary-300 text-xs px-2.5 py-1 rounded-full font-bold">
-                      Zero Cheating Matrix
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-4">
-                    <div className="bg-slate-900 p-3 rounded-lg border border-slate-700 text-center">
-                      <span className="text-[10px] text-slate-500 block">DESK A-1</span>
-                      <span className="text-xs font-bold text-emerald-400">Class 10-A</span>
-                      <span className="text-[11px] text-slate-300 block font-mono">Roll: 1001</span>
-                    </div>
-                    <div className="bg-slate-900 p-3 rounded-lg border border-slate-700 text-center">
-                      <span className="text-[10px] text-slate-500 block">DESK A-2</span>
-                      <span className="text-xs font-bold text-indigo-400">Class 9-B</span>
-                      <span className="text-[11px] text-slate-300 block font-mono">Roll: 9001</span>
-                    </div>
-                    <div className="bg-slate-900 p-3 rounded-lg border border-slate-700 text-center">
-                      <span className="text-[10px] text-slate-500 block">DESK A-3</span>
-                      <span className="text-xs font-bold text-emerald-400">Class 10-A</span>
-                      <span className="text-[11px] text-slate-300 block font-mono">Roll: 1002</span>
-                    </div>
-                    <div className="bg-slate-900 p-3 rounded-lg border border-slate-700 text-center">
-                      <span className="text-[10px] text-slate-500 block">DESK A-4</span>
-                      <span className="text-xs font-bold text-indigo-400">Class 9-B</span>
-                      <span className="text-[11px] text-slate-300 block font-mono">Roll: 9002</span>
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-slate-400">
-                    Generates door seating charts and student desk stickers with roll numbers and student photos in 1 click.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {/* TAB CONTENT: 4. AI PEDAGOGY */}
-            {activePreviewTab === 'ai' && (
-              <div className="pt-6">
-                <div className="bg-slate-800/80 rounded-xl p-5 border border-slate-700/60 font-mono text-xs">
-                  <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-700">
-                    <div className="flex items-center gap-2 text-amber-400 font-bold">
-                      <HiSparkles className="w-4 h-4" />
-                      <span>ArionSchool ERP Teacher Copilot • Lesson Planning</span>
-                    </div>
-                    <span className="text-slate-400 text-[11px]">Prompt: Class 10 Physics - Reflection of Light</span>
-                  </div>
-
-                  <div className="space-y-3 text-slate-300 leading-relaxed">
-                    <p className="text-emerald-400">✓ Learning Objective: Understand Laws of Reflection, Concave & Convex Mirrors.</p>
-                    <p className="text-slate-200 font-sans">
-                      <strong className="text-white">Lesson Structure (45 Mins):</strong><br/>
-                      • 0-10 Min: Hook & Real-world Demonstration (Spoon reflection experiment)<br/>
-                      • 10-25 Min: Interactive Ray Diagram Drawing (Principal Focus & Center of Curvature)<br/>
-                      • 25-35 Min: Group Activity: Determining focal length of concave mirror<br/>
-                      • 35-45 Min: Formative 5-Question MCQ Assessment via School ERP App
-                    </p>
-                    <div className="p-3 bg-slate-900 rounded-lg border border-slate-700 font-sans">
-                      <span className="text-xs font-bold text-primary-400 block mb-1">Generated Assessment Question:</span>
-                      <p className="text-xs text-slate-200">Where should an object be placed in front of a concave mirror to get an image of the same size? <span className="text-emerald-400 font-semibold">[Ans: At Center of Curvature (C)]</span></p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* TAB CONTENT: 5. TC GENERATOR */}
-            {activePreviewTab === 'tc' && (
-              <div className="pt-6">
-                <div className="bg-slate-800/80 rounded-xl p-5 border border-slate-700/60">
-                  <div className="flex items-center justify-between mb-4">
-                    <div>
-                      <h4 className="text-base font-bold text-white">CBSE Aligned School Transfer Certificate (TC)</h4>
-                      <p className="text-xs text-slate-400">Official Leaving Certificate with Cryptographic QR Code</p>
-                    </div>
-                    <span className="bg-emerald-500/20 text-emerald-300 text-xs px-2.5 py-1 rounded-full font-bold">
-                      Verified & Issued
-                    </span>
-                  </div>
-
-                  <div className="bg-white text-slate-900 p-4 rounded-xl border border-slate-200 text-xs">
-                    <div className="flex justify-between items-start border-b border-slate-200 pb-3">
-                      <div>
-                        <h5 className="font-black text-sm text-slate-950 uppercase">{schoolName}</h5>
-                        <p className="text-[10px] text-slate-500">Affiliation No. 1030999 • School Code: 50921</p>
-                      </div>
-                      <span className="font-mono font-bold text-primary-700">TC-2026-088</span>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 mt-3 text-[11px]">
-                      <div><span className="text-slate-500">Student:</span> <strong className="text-slate-800">Priya Patel</strong></div>
-                      <div><span className="text-slate-500">Mother/Father:</span> <strong className="text-slate-800">Smt. Meera / Shri Rajesh Patel</strong></div>
-                      <div><span className="text-slate-500">Class Last Studied:</span> <strong className="text-slate-800">Class 12th (Science Stream)</strong></div>
-                      <div><span className="text-slate-500">Reason for Leaving:</span> <strong className="text-slate-800">Completed Higher Secondary</strong></div>
-                      <div><span className="text-slate-500">General Conduct:</span> <strong className="text-emerald-700 font-bold">Exemplary / Very Good</strong></div>
-                      <div><span className="text-slate-500">Fees Paid Upto:</span> <strong className="text-slate-800">March 2026 (All Cleared)</strong></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
+      <SchoolPreview id="preview" schoolName={schoolName} logoUrl={branding?.visual?.logoUrl || '/arionschool.svg'}
+        portalUrl={getDashboardLink()} />
 
       {/* 5. COMPLETE SCHOOL ERP MODULES MATRIX */}
       <section id="features" className="py-10 sm:py-16 lg:py-20 bg-slate-50 border-b border-slate-200">
@@ -758,7 +441,7 @@ export default function LandingPage() {
               <div className="mt-8 flex items-center gap-4">
                 <button
                   onClick={openDemo}
-                  className="px-5 py-3 rounded-xl font-bold text-white bg-slate-900 hover:bg-slate-800 text-xs sm:text-sm shadow-sm transition"
+                  className="px-5 py-3 rounded-xl font-bold text-white bg-primary-600 hover:bg-primary-700 text-xs sm:text-sm shadow-sm transition"
                 >
                   Schedule Compliance Walkthrough
                 </button>
@@ -766,30 +449,30 @@ export default function LandingPage() {
             </div>
 
             {/* Compliance Stats Box */}
-            <div className="bg-gradient-to-tr from-slate-900 via-primary-950 to-slate-900 text-white p-5 sm:p-8 rounded-3xl border border-slate-800 shadow-xl relative overflow-hidden">
+            <div className="bg-gradient-to-tr from-primary-50 via-white to-primary-50 text-slate-900 p-5 sm:p-8 rounded-3xl border border-primary-100 shadow-sm relative overflow-hidden">
               <div className="absolute top-0 right-0 w-64 h-64 bg-primary-500/10 rounded-full blur-2xl pointer-events-none" />
               
-              <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
-                <FiShield className="text-emerald-400" /> Government & Board Audit Readiness
+              <h3 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
+                <FiShield className="text-emerald-600" /> Government & Board Audit Readiness
               </h3>
 
               <div className="space-y-5">
-                <div className="bg-white/5 p-4 rounded-xl border border-white/10">
-                  <span className="text-xs text-slate-400 block">Student Register Verification</span>
-                  <span className="text-lg font-bold text-white">Full Admission Register (Form 12)</span>
-                  <p className="text-[11px] text-slate-400 mt-1">Permanent scholar numbers with father, mother, category & Aadhaar.</p>
+                <div className="bg-white p-4 rounded-xl border border-slate-200">
+                  <span className="text-xs text-slate-600 block">Student Register Verification</span>
+                  <span className="text-lg font-bold text-slate-900">Full Admission Register (Form 12)</span>
+                  <p className="text-[11px] text-slate-600 mt-1">Permanent scholar numbers with father, mother, category & Aadhaar.</p>
                 </div>
 
-                <div className="bg-white/5 p-4 rounded-xl border border-white/10">
-                  <span className="text-xs text-slate-400 block">Cryptographic Authentication</span>
-                  <span className="text-lg font-bold text-white">Tamper-Proof Digital TC Verification</span>
-                  <p className="text-[11px] text-slate-400 mt-1">Instant public verification URL and scanable QR code on all issued certificates.</p>
+                <div className="bg-white p-4 rounded-xl border border-slate-200">
+                  <span className="text-xs text-slate-600 block">Cryptographic Authentication</span>
+                  <span className="text-lg font-bold text-slate-900">Tamper-Proof Digital TC Verification</span>
+                  <p className="text-[11px] text-slate-600 mt-1">Instant public verification URL and scanable QR code on all issued certificates.</p>
                 </div>
 
-                <div className="bg-white/5 p-4 rounded-xl border border-white/10">
-                  <span className="text-xs text-slate-400 block">Financial Transparency</span>
-                  <span className="text-lg font-bold text-white">GST & Non-Profit Compliant Ledger</span>
-                  <p className="text-[11px] text-slate-400 mt-1">Categorized fee heads, concession tracking, and audit-ready collection registers.</p>
+                <div className="bg-white p-4 rounded-xl border border-slate-200">
+                  <span className="text-xs text-slate-600 block">Financial Transparency</span>
+                  <span className="text-lg font-bold text-slate-900">GST & Non-Profit Compliant Ledger</span>
+                  <p className="text-[11px] text-slate-600 mt-1">Categorized fee heads, concession tracking, and audit-ready collection registers.</p>
                 </div>
               </div>
             </div>
@@ -850,51 +533,51 @@ export default function LandingPage() {
             </div>
 
             {/* COMPLETE SCHOOL ERP */}
-            <div className="relative bg-gradient-to-b from-indigo-900 via-primary-900 to-indigo-950 text-white border-2 border-amber-400 rounded-2xl p-5 sm:p-7 flex flex-col justify-between shadow-xl lg:-translate-y-2">
-              <div className="whitespace-nowrap absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 text-indigo-950 text-[11px] font-black uppercase tracking-wider shadow">
+            <div className="relative bg-gradient-to-b from-primary-50 via-white to-white text-slate-900 border-2 border-primary-500 rounded-2xl p-5 sm:p-7 flex flex-col justify-between shadow-md lg:-translate-y-2">
+              <div className="whitespace-nowrap absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-primary-600 text-white text-[11px] font-black uppercase tracking-wider shadow">
                 ArionSchool ERP
               </div>
               <div>
-                <h3 className="text-xl font-bold text-white">Complete School ERP</h3>
-                <p className="text-xs text-amber-200 mt-1">Review modules and access needs with the onboarding team.</p>
-                <div className="mt-4 pb-4 border-b border-indigo-800">
+                <h3 className="text-xl font-bold text-slate-900">Complete School ERP</h3>
+                <p className="text-xs text-slate-600 mt-1">Review modules and access needs with the onboarding team.</p>
+                <div className="mt-4 pb-4 border-b border-primary-200">
                   <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-black text-amber-300">Flexible</span>
+                    <span className="text-3xl font-black text-primary-700">Flexible</span>
                   </div>
-                  <p className="text-[11px] text-emerald-300 font-semibold mt-1">
+                  <p className="text-[11px] text-emerald-700 font-semibold mt-1">
                     Plan details confirmed during onboarding
                   </p>
                 </div>
-                <ul className="mt-5 space-y-3 text-xs text-indigo-100">
+                <ul className="mt-5 space-y-3 text-xs text-slate-700">
                   <li className="flex items-center gap-2">
-                    <FiCheck className="text-amber-400 shrink-0 font-bold" />
+                    <FiCheck className="text-primary-600 shrink-0 font-bold" />
                     <span><strong>All Modules:</strong> Fees, CCE, RFID, AI, TC, Seating</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <FiCheck className="text-amber-400 shrink-0 font-bold" />
+                    <FiCheck className="text-primary-600 shrink-0 font-bold" />
                     <span>School portal and custom domain setup</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <FiCheck className="text-amber-400 shrink-0 font-bold" />
+                    <FiCheck className="text-primary-600 shrink-0 font-bold" />
                     <span><strong>Automated Razorpay Fee Desk</strong> with split heads</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <FiCheck className="text-amber-400 shrink-0 font-bold" />
+                    <FiCheck className="text-primary-600 shrink-0 font-bold" />
                     <span><strong>Teacher AI Copilot:</strong> Lesson plans & quiz generator</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <FiCheck className="text-amber-400 shrink-0 font-bold" />
+                    <FiCheck className="text-primary-600 shrink-0 font-bold" />
                     <span>Data migration planned with your school team</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <FiCheck className="text-amber-400 shrink-0 font-bold" />
+                    <FiCheck className="text-primary-600 shrink-0 font-bold" />
                     <span>Onboarding and support for school staff</span>
                   </li>
                 </ul>
               </div>
               <button
                 onClick={openDemo}
-                className="mt-8 w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 text-indigo-950 font-black text-sm transition shadow-lg shadow-amber-400/20 hover:scale-[1.02]"
+                className="mt-8 w-full py-3 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-black text-sm transition shadow-sm hover:scale-[1.02]"
               >
                 Request a school demo
               </button>
@@ -997,12 +680,12 @@ export default function LandingPage() {
       </section>
 
       {/* 8. CALL TO ACTION BANNER */}
-      <section className="py-16 bg-gradient-to-r from-primary-900 via-slate-900 to-primary-950 text-white text-center relative overflow-hidden">
+      <section className="py-16 bg-gradient-to-r from-primary-50 via-white to-primary-50 text-slate-900 text-center relative overflow-hidden">
         <div className="max-w-4xl mx-auto px-4 relative z-10">
           <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
             Ready to Transform Your School Operations?
           </h2>
-          <p className="mt-4 text-slate-300 text-sm sm:text-base max-w-2xl mx-auto">
+          <p className="mt-4 text-slate-600 text-sm sm:text-base max-w-2xl mx-auto">
             Join modern educational institutions delivering seamless administrative excellence for teachers, students, and parents.
           </p>
 
@@ -1015,13 +698,13 @@ export default function LandingPage() {
             </Link>
             <button
               onClick={openDemo}
-              className="w-full sm:w-auto px-6 py-3.5 rounded-xl font-bold text-slate-900 bg-white hover:bg-slate-100 shadow-sm transition text-sm"
+              className="w-full sm:w-auto px-6 py-3.5 rounded-xl font-bold text-primary-700 border border-primary-200 bg-white hover:bg-slate-100 shadow-sm transition text-sm"
             >
               Book Personal Demo
             </button>
             <Link
               to="/verify-certificate-public"
-              className="w-full sm:w-auto px-5 py-3.5 rounded-xl font-semibold text-slate-300 hover:text-white text-sm transition"
+              className="w-full sm:w-auto px-5 py-3.5 rounded-xl font-semibold text-slate-600 hover:text-primary-700 text-sm transition"
             >
               Public Certificate Verification
             </Link>
@@ -1030,73 +713,69 @@ export default function LandingPage() {
       </section>
 
       {/* 9. ENTERPRISE FOOTER */}
-      <footer className="bg-slate-950 text-slate-400 text-xs py-12 border-t border-slate-800">
+      <footer className="bg-slate-50 border-t border-slate-200 text-slate-600 text-xs py-12 border-t border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-slate-800/80">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-slate-200/80">
             {/* Col 1: Brand Info */}
             <div className="md:col-span-1 space-y-3">
               <div className="flex items-center gap-2">
                 <img src={branding?.visual?.logoUrl || '/arionschool-logo.png'} alt="" className="w-9 h-9 object-contain" />
-                <span className="text-white font-bold text-base tracking-tight">{schoolName}</span>
+                <span className="text-slate-900 font-bold text-base tracking-tight">{schoolName}</span>
               </div>
-              <p className="text-slate-400 text-xs leading-relaxed">
+              <p className="text-slate-600 text-xs leading-relaxed">
                 Dedicated School Management ERP & Academic Administration Platform.
               </p>
-              <div className="pt-2 text-slate-400 text-[11px] space-y-1">
+              <div className="pt-2 text-slate-600 text-[11px] space-y-1">
                 {import.meta.env.VITE_SUPPORT_EMAIL && <a href={'mailto:' + import.meta.env.VITE_SUPPORT_EMAIL} className="flex items-center gap-1.5"><FiMail /> {import.meta.env.VITE_SUPPORT_EMAIL}</a>}
                 {import.meta.env.VITE_SUPPORT_PHONE && <a href={'tel:' + import.meta.env.VITE_SUPPORT_PHONE} className="flex items-center gap-1.5"><FiPhone /> {import.meta.env.VITE_SUPPORT_PHONE}</a>}
-                <button type="button" onClick={openDemo} className="font-semibold text-primary-300 hover:underline">Contact ArionexTech</button>
+                <button type="button" onClick={openDemo} className="font-semibold text-primary-700 hover:underline">Contact ArionexTech</button>
               </div>
             </div>
 
             {/* Col 2: ERP Portals */}
             <div>
-              <p className="text-white font-bold text-xs uppercase tracking-wider mb-3">ERP Portals</p>
+              <p className="text-slate-900 font-bold text-xs uppercase tracking-wider mb-3">ERP Portals</p>
               <ul className="space-y-2">
-                <li><Link to="/login" className="hover:text-white transition">Admin & Principal Portal</Link></li>
-                <li><Link to="/login" className="hover:text-white transition">Teacher & Staff Desk</Link></li>
-                <li><Link to="/login" className="hover:text-white transition">Student & Parent Portal</Link></li>
-                <li><Link to="/verify-certificate-public" className="hover:text-white transition">Verify Student Certificate</Link></li>
+                <li><Link to="/login" className="hover:text-primary-700 transition">Admin & Principal Portal</Link></li>
+                <li><Link to="/login" className="hover:text-primary-700 transition">Teacher & Staff Desk</Link></li>
+                <li><Link to="/login" className="hover:text-primary-700 transition">Student & Parent Portal</Link></li>
+                <li><Link to="/verify-certificate-public" className="hover:text-primary-700 transition">Verify Student Certificate</Link></li>
               </ul>
             </div>
 
             {/* Col 3: Modules */}
             <div>
-              <p className="text-white font-bold text-xs uppercase tracking-wider mb-3">Core Modules</p>
+              <p className="text-slate-900 font-bold text-xs uppercase tracking-wider mb-3">Core Modules</p>
               <ul className="space-y-2">
-                <li><a href="#features" className="hover:text-white transition">Admissions & Scholar Register</a></li>
-                <li><a href="#features" className="hover:text-white transition">Razorpay Fee Desk</a></li>
-                <li><a href="#features" className="hover:text-white transition">Anti-Cheat Seating Matrix</a></li>
-                <li><a href="#features" className="hover:text-white transition">CBSE CCE Report Cards</a></li>
-                <li><a href="#features" className="hover:text-white transition">RFID Attendance System</a></li>
+                <li><a href="#features" className="hover:text-primary-700 transition">Admissions & Scholar Register</a></li>
+                <li><a href="#features" className="hover:text-primary-700 transition">Razorpay Fee Desk</a></li>
+                <li><a href="#features" className="hover:text-primary-700 transition">Anti-Cheat Seating Matrix</a></li>
+                <li><a href="#features" className="hover:text-primary-700 transition">CBSE CCE Report Cards</a></li>
+                <li><a href="#features" className="hover:text-primary-700 transition">RFID Attendance System</a></li>
               </ul>
             </div>
 
             {/* Col 4: Platform Attribution */}
             <div>
-              <p className="text-white font-bold text-xs uppercase tracking-wider mb-3">Engineering & Support</p>
-              <p className="text-slate-400 text-xs leading-relaxed">
-                Engineered and maintained by <strong className="text-slate-200">{companyName}</strong>.
+              <p className="text-slate-900 font-bold text-xs uppercase tracking-wider mb-3">Engineering & Support</p>
+              <p className="text-slate-600 text-xs leading-relaxed">
+                Engineered and maintained by <strong className="text-slate-800">{companyName}</strong>.
               </p>
-              <div className="mt-4 p-3 bg-slate-900 rounded-lg border border-slate-800">
-                <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold block">System Status</span>
-                <span className="text-emerald-400 font-bold text-xs flex items-center gap-1.5 mt-0.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-ping" />
-                  ArionSchool ERP
-                </span>
-                <span className="text-[10px] text-slate-400 block mt-1 font-mono">v{APP_VERSION} (Web Core)</span>
+              <div className="mt-4 p-3 bg-white rounded-lg border border-slate-200">
+                <span className="text-xs font-semibold text-slate-800">ArionSchool ERP</span>
+                <span className="text-xs text-slate-600 block mt-1">Web version {APP_VERSION}</span>
               </div>
             </div>
           </div>
 
-          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-400 gap-3">
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-600 gap-3">
             <p>© {new Date().getFullYear()} {schoolName} by {companyName}. All rights reserved.</p>
             <div className="flex items-center gap-4">
-              <Link to="/verify-certificate-public" className="hover:text-slate-200">Public TC Verification</Link>
+              <Link to="/verify-certificate-public" className="hover:text-slate-800">Public TC Verification</Link>
               <span>•</span>
-              <a href="#compliance" className="hover:text-slate-200">Board Compliance</a>
+              <a href="#compliance" className="hover:text-slate-800">Board Compliance</a>
               <span>•</span>
-              <Link to="/login" className="hover:text-slate-200">Sign In</Link>
+              <Link to="/login" className="hover:text-slate-800">Sign In</Link>
             </div>
           </div>
         </div>

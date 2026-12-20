@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
@@ -42,7 +43,9 @@ export default defineConfig({
       }
     })
   ],
+  server: { fs: { allow: [fileURLToPath(new URL('.', import.meta.url)), fileURLToPath(new URL('../shared', import.meta.url))] } },
   resolve: {
+    dedupe: ['react', 'react-dom', 'react-icons'],
     alias: {
       '@': path.resolve(__dirname, './src'),
     },

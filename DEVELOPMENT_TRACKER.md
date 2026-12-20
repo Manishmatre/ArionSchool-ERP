@@ -1,5 +1,13 @@
 # ArionSchool ERP Development Tracker
 
+## 20 December 2026 • Light school portal preview v2.0.181
+
+The ERP homepage and both public sites now share the light preview in `shared/SchoolPreview.jsx` and `shared/SchoolPreview.css`. The ERP homepage uses the school name, logo and accent. The signed-in portal keeps its chosen theme. Open `/#preview` in the ERP or `/#live-previews` on the standalone sites.
+
+Visitors can change fee selections, preview a matching receipt, explore the report card, switch exam halls, reveal the answer in a sample lesson and view a transfer certificate. The standalone sites also show attendance. These examples use local sample records. They cannot collect payments, issue records or change school data.
+
+Chrome checks covered 320–1366 px layouts, all 16 fee combinations, five payment methods, keyboard navigation, direct links and the portal login link. The four print views each rendered as a single A4 page. All four web builds passed. The initial concurrent run hit the local socket connection limit in the tenant test. That test passed independently and all 151 tests passed with `node scripts/isolated-check.js --recovery --test-concurrency=1` and browser checks enabled. Recovery restored 131 collections and 1,607 documents. A final browser run after the direct-link fix passed 3/3, including the public preview and desktop and phone school workflows.
+
 ## 20 December 2026 • ArionSchool ERP by ArionexTech v2.0.180
 
 Updated the public sites, school and company portals, mobile app v1.0.55 build 56, email and report defaults, app icons, documents and release names. The logo source is [the vector master](scripts/arionschool.svg). Run `node scripts/render-brand.js` with backend dependencies installed to regenerate bundled art. Known factory settings are mapped on read. Custom school logos, white labels, historical record IDs and the native application identifiers are retained. New app installers require actual release binaries.

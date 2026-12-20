@@ -1,6 +1,6 @@
 {
   "name": "arion-school-platform-admin",
-  "version": "2.0.180",
+  "version": "2.0.181",
   "private": true,
   "type": "module",
   "scripts": {
