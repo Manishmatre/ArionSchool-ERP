@@ -56,7 +56,7 @@ test('production website to company console with a disposable database', { timeo
       (site === base ? 'website' : 'landing'), async () => {
       const sitemap = await (await fetch(site + '/sitemap.xml')).text();
       const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => new URL(m[1]));
-      assert.equal(urls.length, 26);
+      assert.equal(urls.length, 28);
       assert.deepEqual(urls.map(u => u.pathname), index);
       const origin = urls[0].origin;
       assert.ok((await (await fetch(site + '/robots.txt')).text()).includes('Sitemap: ' + origin + '/sitemap.xml'));
@@ -83,10 +83,11 @@ test('production website to company console with a disposable database', { timeo
         const types = graph.flatMap(n => n['@type']);
         assert.ok(types.includes('Organization'));
         assert.ok(types.includes(page.slug ? 'BreadcrumbList' : 'SoftwareApplication'));
-        if (guides.includes(page)) assert.ok(types.includes('Article'));
+        if (guides.includes(page) || page.slug === 'blog') assert.ok(types.includes('Article'));
+        if (page.slug === 'features') assert.equal(graph.find(n => n['@type'] === 'ItemList').itemListElement.length, 9);
         if (page.slug === 'faq') assert.equal(graph.find(n => n['@type'] === 'FAQPage').mainEntity.length, questions.length);
       }
-      for (const unique of [titles,descriptions,headings]) assert.equal(unique.size,29);
+      for (const unique of [titles,descriptions,headings]) assert.equal(unique.size,31);
       const redirect = await fetch(site + '/pricing?utm_source=one', { redirect: 'manual' });
       assert.equal(redirect.status,301);
       assert.equal(redirect.headers.get('location'),'/pricing/?utm_source=one');
@@ -151,6 +152,33 @@ test('production website to company console with a disposable database', { timeo
         }
         await page.locator('details summary').first().click();
         assert.equal(await page.locator('details[open]').count(), 1);
+      }
+      if (route === '/features/') {
+        const cards = page.locator('.directory article');
+        assert.equal(await cards.count(), 30);
+        assert.equal(await cards.locator('a[href^="/contact/"]').count(), 30);
+        await page.getByRole('button', {name:'Teaching',exact:true}).click();
+        assert.equal(await cards.count(), 6);
+        await cards.first().locator('summary').click();
+        await cards.first().getByText('Book a demo').waitFor();
+        await page.getByRole('button', {name:'All',exact:true}).click();
+        assert.equal(await cards.count(), 30);
+      }
+      if (route === '/pricing/') {
+        for (const n of ['100','500','1,000']) {
+          await page.getByText(n + ' students = ₹' + n + '/month', {exact:true}).click();
+          assert.equal(await page.locator('#monthly strong').innerText(), '₹' + n);
+        }
+        for (const bad of ['','0','-4','1.9','1e4','10000001']) {
+          await page.locator('#enrolment').fill(bad);
+          assert.equal(await page.locator('.launch-box button:disabled').count(), 1);
+        }
+        await page.locator('#enrolment').fill('1250');
+        assert.equal(await page.locator('#monthly strong').innerText(),'₹1,250');
+        await page.getByText('Contact us for renewal pricing').waitFor();
+        await page.screenshot({ path: 'logs/launch-phone.png' });
+        await page.setViewportSize({ width:1440, height:1000 });
+        await page.screenshot({ path: 'logs/launch.png' });
       }
       if (route === '/attendance-management/') {
         assert.equal(await page.locator('.portal-demo').count(),0);
@@ -236,6 +264,22 @@ test('production website to company console with a disposable database', { timeo
     assert.match(await result.innerText(), /Web Monthly.*\/pricing\/.*brochure.*print.*annual-meeting/);
     await admin.getByRole('searchbox', {name: 'Search leads'}).fill('different-campaign');
     await result.waitFor({state:'hidden'});
+    await page.goto(base + '/pricing/');
+    await page.locator('#enrolment').fill('1875');
+    await page.getByText('Request offer details').click();
+    await page.locator('.site-plan').getByText('Remove').waitFor();
+    assert.equal(await page.locator('input[name=studentCount]').inputValue(),'1875');
+    await fill({schoolName:'Offer QA', contactName:values.contactName, phone:values.phone, email:'launch@example.org'});
+    await submit(/received your quote request/);
+    const offer = await Lead.findOne({email:'launch@example.org'});
+    assert.equal(offer.offerCode,'SCHOOL_FIRST_YEAR');
+    assert.equal(offer.studentCount,'1875');
+    assert.equal(offer.enquiry.page,'/pricing/');
+    assert.ok(!offer.enquiry.plan);
+    assert.equal(await Plan.countDocuments(),3);
+    await admin.reload();
+    await admin.getByRole('searchbox', { name:'Search leads' }).fill('Offer QA');
+    await admin.locator('tr').filter({hasText:'Offer QA'}).getByText(/First-Year Launch Offer/).waitFor();
     await page.goto(alternate + '/admissions-management/');
     await page.locator('.site-title').getByText('Book a demo').click();
     await fill({...values,email:'demo@example.org'});
@@ -249,17 +293,26 @@ test('production website to company console with a disposable database', { timeo
     await fill({notes:'How do we correct a record?'});
     await submit(/received your question/);
     assert.equal((await Lead.findOne({email:'question@example.org'})).enquiry.intent, 'contact');
+    await page.goto(base + '/blog/');
+    await page.setViewportSize({width: 1280, height: 850});
+    await page.locator('.site-header .site-btn').click();
+    await page.waitForURL(base + '/book-a-demo/');
+    await fill({...values,email:'walkthrough@example.org'});
+    await submit(/received your demo request/);
+    assert.equal((await Lead.findOne({email:'walkthrough@example.org'})).enquiry.page,'/book-a-demo/');
     assert.deepEqual(errors, []);
     await page.close();
     await admin.close();
 
-    // Three accepted submissions. Invalid requests count against the remaining five slots.
-    for (let i = 0; i < 6; i++) {
+    // Five accepted submissions. Invalid requests count against the remaining three slots.
+    const invalid = [{studentCount:'-5'}, {intent:'demo'}, {plan:'Web Monthly'}, {}, {}, {}];
+    for (let i = 0; i < invalid.length; i++) {
       const r = await fetch(base + '/api/platform-admin/public/leads', {
-        method: 'POST', headers: { 'Content-Type':'application/json' }, body: '{}'
+        method: 'POST', headers: { 'Content-Type':'application/json' },
+        body: JSON.stringify({ ...values, intent:'quote', offer:'launch', ...invalid[i] })
       });
-      assert.equal(r.status, i < 5 ? 400 : 429);
+      assert.equal(r.status, i < 3 ? 400 : 429);
     }
-    assert.equal(await Lead.countDocuments({}), 3);
+    assert.equal(await Lead.countDocuments({}), 5);
   });
 });

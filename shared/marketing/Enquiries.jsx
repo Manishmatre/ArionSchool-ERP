@@ -27,16 +27,19 @@ export function rememberCampaign() {
   }
 }
 
-export function Enquiry({ from, type = 'demo', plan, children, className = 'site-btn' }) {
+export function Enquiry({ from, type = 'demo', plan, launchCount, children, className = 'site-btn' }) {
   const q = new URLSearchParams({ type, from: pathFor(from) });
+  if (launchCount) { q.set('offer', 'launch'); q.set('students', launchCount); }
   if (plan) q.set('plan', plan);
   return <a className={className} href={'/contact/?' + q}>{children || types[type]}<FiArrowRight /></a>;
 }
 
-export function Contact({ api }) {
+export function Contact({ api, from = 'contact' }) {
   const [type, choose] = useState('demo');
+  const [launch, setLaunch] = useState(false);
+  const [count, setCount] = useState('');
   const [plan, setPlan] = useState('');
-  const [source, setSource] = useState('/contact/');
+  const [source, setSource] = useState(pathFor(from));
   const [message, setMessage] = useState('');
   const [status, setStatus] = useState('idle');
   const [address, setAddress] = useState('');
@@ -49,7 +52,10 @@ export function Contact({ api }) {
   useEffect(() => {
     const q = new URLSearchParams(location.search);
     if (Object.hasOwn(types, q.get('type'))) choose(q.get('type'));
-    if (q.get('type') === 'quote') setPlan((q.get('plan') || '').slice(0, 120));
+    if (q.get('type') === 'quote' && q.get('offer') === 'launch') {
+      setLaunch(true);
+      if (validCount(q.get('students'))) setCount(q.get('students'));
+    } else if (q.get('type') === 'quote') setPlan((q.get('plan') || '').slice(0, 120));
     if (q.has('from') && slugFor(q.get('from')) !== '404') setSource(pathFor(slugFor(q.get('from'))));
   }, []);
   useEffect(() => { if (status === 'sent') result.current?.focus(); }, [status]);
@@ -83,6 +89,7 @@ export function Contact({ api }) {
     try {
       key.current ||= Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
       const body = { ...Object.fromEntries(form), intent: type, requestId: key.current, plan: type === 'quote' ? plan : '',
+        offer: launch && type === 'quote' ? 'launch' : '',
         sourcePage: source, utmSource: campaign?.utmSource || 'website', utmMedium: campaign?.utmMedium,
         utmCampaign: campaign?.utmCampaign, requestedSubdomain: availability?.available ? availability.subdomain : '' };
       await request(api, 'leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -105,6 +112,8 @@ export function Contact({ api }) {
       <div className="site-options">{Object.entries(types).map(([value, label]) =>
         <label key={value}><input type="radio" name="intent" value={value} checked={type === value} onChange={() => choose(value)} /><span>{label}</span></label>
       )}</div>
+      {launch && type === 'quote' && <p className="site-plan">First-Year Launch Offer • ₹1 per student per month for the first year
+        <button type="button" onClick={() => { setLaunch(false); key.current = ''; setMessage(''); }}>Remove</button></p>}
       {plan && type === 'quote' && <p className="site-plan">Selected plan • {plan} <button type="button" onClick={() => { setPlan(''); key.current = ''; setMessage(''); }}>Remove</button></p>}
       <label className="bot-trap" aria-hidden="true">Leave empty<input name="website" autoComplete="off" tabIndex="-1" /></label>
       <div className="site-fields">
@@ -112,7 +121,8 @@ export function Contact({ api }) {
         <label>Your name<input name="contactName" autoComplete="name" maxLength="100" required /></label>
         <label>Work email<input type="email" name="email" maxLength="254" autoComplete="email" required /></label>
         <label>Phone number<input type="tel" name="phone" maxLength="32" autoComplete="tel" required /></label>
-        <label>Number of students (optional)<input name="studentCount" type="number" min="1" max="10000000" /></label>
+        <label>Number of students{launch && type === 'quote' ? '' : ' (optional)'}<input name="studentCount"
+          value={count} required={launch && type === 'quote'} onChange={e => setCount(e.target.value)} type="number" min="1" max="10000000" /></label>
         <label>School board (optional)<input name="board" maxLength="64" /></label>
       </div>
       <label>{type === 'contact' ? 'Your question' : 'What should we cover? (optional)'}
@@ -137,6 +147,36 @@ export function Contact({ api }) {
   </form>;
 }
 
+const validCount = n => /^(?:[1-9]\d{0,6}|10000000)$/.test(n);
+const format = n => Number(n).toLocaleString('en-IN');
+
+function LaunchOffer() {
+  const [count, setCount] = useState('500');
+  const valid = validCount(count);
+  return <section className="launch" aria-labelledby="launch-title">
+    <div><span className="eyebrow">First-Year Launch Offer</span>
+      <h2 id="launch-title">₹1 per student per month</h2>
+      <p>For the first year only. Enter your enrolment to estimate the monthly promotional price.</p>
+      <ul>{[100,500,1000].map(n => <li key={n}>
+        <button type="button" aria-pressed={count === String(n)} onClick={() => setCount(String(n))}>
+          {format(n)} students = ₹{format(n)}/month
+        </button></li>)}</ul>
+      <Enquiry className="site-text" type="contact" from="pricing">Contact us for renewal pricing</Enquiry>
+    </div>
+    <div className="launch-box">
+      <label htmlFor="enrolment">Number of students</label>
+      <input id="enrolment" inputMode="numeric" value={count} aria-invalid={!valid} aria-describedby="monthly"
+        onChange={e => setCount(e.target.value)} />
+      <output htmlFor="enrolment" id="monthly" aria-live="polite">
+        {valid ? <><strong>₹{format(count)}</strong> / month in year one</> : 'Enter a whole number from 1 to 10,000,000.'}
+      </output>
+      {valid ? <Enquiry from="pricing" type="quote" launchCount={count}>Request offer details</Enquiry> :
+        <button className="site-btn" disabled>Request offer details</button>}
+      <small>Enquiry only. No payment is taken. Confirm modules, taxes, setup, onboarding, SMS, WhatsApp and other provider charges in your written quote.</small>
+    </div>
+  </section>;
+}
+
 export function Pricing({ api }) {
   const [cycle, setCycle] = useState('');
   const [plans, setPlans] = useState(null);
@@ -156,6 +196,9 @@ export function Pricing({ api }) {
     ['Additional features', p => p.features?.join(' · ') || '—']
   ];
   return <>
+    <LaunchOffer />
+    <h2>Compare published plans</h2>
+    <p>Check Standard or Premium options when listed below. Compare each plan’s actual limits, included modules and billing period. Launch offer terms are quoted separately.</p>
     {plans === null && <p role="status">Checking the published plans…</p>}
     {plans === false && <p role="alert">Plans could not load. <button onClick={() => { setPlans(null); setAttempt(attempt + 1); }}>Try again</button></p>}
     {plans?.length === 0 && <p>No standard plans are currently published. Request an individual proposal below.</p>}
@@ -173,7 +216,7 @@ export function Pricing({ api }) {
             <Enquiry from="pricing" type="quote" plan={p.name} className="site-text">Get a quote</Enquiry></td>)}</tr>
         </tbody></table>
     </div>}
-    <div className="site-box"><h2>Need a different combination?</h2>
+    <div className="site-box"><h2>Custom and enterprise plans</h2>
       <p>Tell us how many students, staff and campuses you have. Ask for separate pricing on extra modules, migration and provider charges. Confirm taxes and renewal terms in writing.</p>
       <Enquiry from="pricing" type="quote">Request a custom quote</Enquiry>
     </div>

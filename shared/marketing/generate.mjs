@@ -42,7 +42,11 @@ function schema(page) {
         '@type': 'ListItem', position: i + 1, name: bySlug[key].name, item: url(key)
       }))
     });
-    if (group === 'resources') graph.push({ '@type': 'Article', headline: title, description, publisher, url: url(slug) });
+    if (group === 'resources' || slug === 'blog') graph.push({ '@type': 'Article', headline: title, description, publisher, url: url(slug) });
+    if (slug === 'features') graph.push({
+      '@type': 'ItemList', name: 'School ERP modules',
+      itemListElement: modules.map((m,i) => ({ '@type':'ListItem', position:i + 1, name:m.name, url:url(m.slug) }))
+    });
     if (slug === 'faq') graph.push({
       '@type': 'FAQPage', mainEntity: questions.map(([name,text]) =>
         ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } }))
@@ -62,12 +66,15 @@ for (const page of pages) {
     <meta name="description" content="${description}">
     <meta name="robots" content="${indexable ? 'index,follow' : 'noindex,follow'}">
     ${error ? '' : `<link rel="canonical" href="${url(slug)}">`}
-    <meta property="og:type" content="${guides.includes(page) ? 'article' : 'website'}">
+    <meta property="og:type" content="${guides.includes(page) || slug === 'blog' ? 'article' : 'website'}">
     <meta property="og:site_name" content="ArionSchool ERP">
     <meta property="og:title" content="${title}">
     <meta property="og:description" content="${description}">
     <meta property="og:url" content="${error ? origin + '/' + slug + '.html' : url(slug)}">
     <meta property="og:image" content="${image}">
+    <meta property="og:image:width" content="1402">
+    <meta property="og:image:height" content="1122">
+    <meta name="twitter:image:alt" content="School leaders connecting two campuses">
     <meta property="og:image:alt" content="School leaders connecting two campuses">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="${title}">

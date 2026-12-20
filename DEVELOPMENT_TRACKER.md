@@ -1,5 +1,9 @@
 # ArionSchool ERP Development Tracker
 
+## v2.0.189 • Marketing and roster checks
+
+**COMPLETED AND VERIFIED** • Public site browser suite 5/5, launch quote to company inbox, 30 feature cards, school pilot article and demo form. [Website](WEBSITE_REDESIGN_TRACKER.md) · [Pricing](PRICING_IMPLEMENTATION.md) · [SEO](WEBSITE_SEO_REPORT.md). The isolated student list check passed for 1,250 pupils, scoped search, stable paging on equal timestamps and invalid queries. Full regression and device checks are recorded separately.
+
 ## v2.0.188 • Portal navigation
 
 **COMPLETED AND VERIFIED** • Role-based navigation registry and route checks. Desktop and phone lifecycle passed with isolated MongoDB. See [audit](PORTAL_NAVIGATION_AUDIT.md) and [test coverage](PORTAL_NAVIGATION_TEST_REPORT.md). Native Android and website work remain in progress.

@@ -41,6 +41,14 @@ exports.enquire = wrap(async (req, res) => {
   if (!/^\/[a-z0-9/-]*$/.test(page) || page.includes('//')) reject(400, 'Invalid source page.');
   const requestId = field(form.requestId, 64, 'submission reference');
   if (requestId && !/^[a-f0-9-]{32,64}$/i.test(requestId)) reject(400, 'Invalid submission reference.');
+  const offer = field(form.offer, 24, 'offer');
+  const studentCount = field(form.studentCount, 32, 'student count');
+  if (offer && (offer !== 'launch' || intent !== 'quote' || form.plan)) {
+    reject(400, 'Request a separate quote for the launch offer.');
+  }
+  if ((offer || studentCount) && !/^(?:[1-9]\d{0,6}|10000000)$/.test(studentCount)) {
+    reject(400, 'Enter a whole number of students between 1 and 10,000,000.');
+  }
   const planName = field(form.plan, 120, 'plan');
   if (planName && !await Plan.exists({ ...published, name: planName })) {
     reject(409, 'That plan is no longer listed. Choose a custom quote instead.');
@@ -52,9 +60,9 @@ exports.enquire = wrap(async (req, res) => {
     city: field(form.city, 100, 'city'), state: field(form.state, 100, 'state'),
     designation: field(form.designation, 100, 'designation'),
     board: field(form.board, 64, 'board'),
-    studentCount: field(form.studentCount, 32, 'student count'),
+    studentCount,
     notes: field(form.notes, 2000, 'message', intent === 'contact'),
-    offerCode: { demo: 'SCHOOL_DEMO', quote: 'SCHOOL_QUOTE', contact: 'SCHOOL_CONTACT' }[intent],
+    offerCode: offer ? 'SCHOOL_FIRST_YEAR' : { demo: 'SCHOOL_DEMO', quote: 'SCHOOL_QUOTE', contact: 'SCHOOL_CONTACT' }[intent],
     source: 'landing_page', status: 'new',
     enquiry: { intent, page, plan: planName, channel: field(form.utmSource, 80, 'channel'),
       medium: field(form.utmMedium, 80, 'medium'), campaign: field(form.utmCampaign, 120, 'campaign') },

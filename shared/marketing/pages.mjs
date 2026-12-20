@@ -179,10 +179,10 @@ export const guides = [
 const page = (slug, name, title, description, sections) => ({ slug, name, title, description, sections });
 export const pages = [
   page('', 'Home', 'School management software for Indian schools', 'Evaluate ArionSchool ERP for your school or multi-campus group. Connect admissions, teaching, fees and results, and request a demonstration with ArionexTech.'),
-  page('features', 'Features', 'Explore the school ERP', 'Follow student records, staff responsibilities and fee transactions across the school year. Try an interactive example or explore a module.'),
+  page('features', 'Features', 'School ERP features for every team', 'Explore 30 workflows, from admissions and attendance to fee collection and year-end reporting. Choose the tasks your school wants to test.'),
   page('solutions', 'Solutions', 'Choose a starting point for your team', 'Compare how principals, administrators, teachers, accounts teams and families use the same school records.'),
   ...modules,
-  page('mobile-apps', 'Mobile applications', 'School access beyond the office', 'Review the parent, teacher, student and administrator mobile experiences and the installation checks required for a school pilot.', [
+  page('mobile-apps', 'Mobile applications', 'One school management app for four roles', 'Review the parent, teacher, student and administrator mobile experiences and the installation checks required for a school pilot.', [
     ['For families', 'The parent experience includes child selection, fees and notices. The student workspace includes course access, a digital ID and QR attendance on supported campuses.'],
     ['For staff', 'Teacher screens cover class attendance, homework and timetable access. The administrator experience includes approvals and gate-pass records. Ask to verify your exact permissions on a pilot device.'],
     ['Before installing', 'Android and iOS release signing and store availability are pending. Use the mobile web portal in the meantime. Push delivery, offline sync and camera behaviour require device acceptance.']
@@ -193,13 +193,20 @@ export const pages = [
     ['School communication', 'Verify sender accounts, consent and delivery callbacks before using SMS or WhatsApp. A saved notice is distinct from confirmation that a provider delivered a message.'],
     ['Attendance equipment', 'Test a real scan on site, including a repeated scan and a pupil from another campus. Keep a manual register available during the pilot.']
   ]),
-  page('pricing', 'Pricing', 'Compare school ERP plans', 'Review published billing periods, student and staff capacity, storage and module access. Request a written quote for your school.'),
+  page('pricing', 'Pricing', 'School ERP pricing', 'Estimate your first year at ₹1 per student per month with the launch offer. Compare published plans and ask for a renewal quote.'),
   page('about', 'About', 'ArionSchool ERP by ArionexTech', 'Meet the product behind the school portal and learn how ArionexTech approaches a school rollout, from the first register to year-end review.', [
     ['Why we start with the register', 'An admission creates a record that teachers, the office and families will use for years. We build around that continuity so a class move does not erase the history of a pupil.'],
     ['How a pilot works', 'Choose one section, agree on staff responsibilities and check the roster, attendance and fee ledger together. Confirm a family can see the right child before inviting the wider community.'],
     ['What to bring to a demo', 'Tell us your approximate student count, number of campuses and the workflow that consumes the most staff time. Use examples without names or other student identifiers.']
   ]),
   page('contact', 'Contact', 'Book a school demo', 'Speak with ArionexTech about a walkthrough, a school-specific quotation or a product question. Tell us which workflow you want to see.'),
+  page('blog', 'Blog', 'How to run a parent and teacher app pilot', 'A field guide for school leaders preparing a pilot with one class, a teacher, a school administrator and two family accounts.', [
+    ['Start with a decision', 'Pick one handover that tends to fail. For example, the office may get calls from families who cannot see revised homework. Agree who owns each correction before opening the app.'],
+    ['Run a short lesson', 'Ask the teacher to set an assignment for one section. Sign in with a student from that section, submit an answer and request a revision. Check that the family can distinguish the new feedback from the original instructions.'],
+    ['Test the wrong account', 'Switch to a sibling in another section. The assignment must disappear. Repeat after closing and reopening the app, then sign out before handing the device to the next person. Use test records throughout.'],
+    ['Decide whether to expand', 'List any missing work, unexpected access and calls to the office. Assign an owner to each problem and repeat the same lesson after the fixes. Expand to another class only when the school can explain every handover.']
+  ]),
+  page('book-a-demo', 'Book a demo', 'Plan a school ERP walkthrough', 'Choose a process to test with ArionexTech. Bring your class structure, fee rules and reporting needs. Please leave student records out of the request.'),
   page('resources', 'Resources', 'Practical guides for school teams', 'Use these office checklists to compare ERP products, migrate records, reconcile daily collections and prepare for the next year.'),
   ...guides,
   page('faq', 'FAQs', 'Questions schools ask before a pilot', 'Find answers on spreadsheet migration, parent access, school branding, pricing and the provider checks needed for launch.'),

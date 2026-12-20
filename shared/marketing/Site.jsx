@@ -3,6 +3,7 @@ import { FiArrowRight, FiArrowUpRight, FiBookOpen, FiCalendar, FiCheckSquare, Fi
   FiFileText, FiGrid, FiMenu, FiSmartphone, FiUsers, FiX } from 'react-icons/fi';
 import { bySlug, pathFor, modules, questions, guides } from './pages.mjs';
 import { Contact, Pricing, Enquiry, rememberCampaign } from './Enquiries';
+import Directory from './Directory';
 import Overview from './Overview';
 import './site.css';
 
@@ -34,10 +35,10 @@ function Header({ slug }) {
       <nav id="site-links" aria-label="Primary navigation" className={open ? 'expanded' : ''}>
         {['features', 'solutions', 'pricing', 'resources', 'about'].map(to =>
           <PageLink key={to} slug={to} aria-current={to === slug ? 'page' : undefined} />)}
-        <PageLink slug="contact" className="site-mobile">Book a demo</PageLink>
+        <PageLink slug="book-a-demo" className="site-mobile">Book a demo</PageLink>
       </nav>
       <PageLink className="site-login" slug="login">Sign in <FiArrowUpRight /></PageLink>
-      <Enquiry from={slug} />
+      <PageLink className="site-btn" slug="book-a-demo">Book a demo <FiArrowRight /></PageLink>
     </div>
   </header>;
 }
@@ -82,14 +83,18 @@ function Interior({ page, api, portal }) {
   if (modules.includes(page)) return <Detail key={slug} page={page} />;
   if (slug === 'faq') return <section className="site-wrap site-block site-faq"><h2>Planning a rollout</h2>
     <div>{questions.map(([q,a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></section>;
-  if (slug === 'features') return <>
-    <section className="site-wrap site-block"><h2>Find a workflow</h2><Cards items={modules} /></section>
-
-  </>;
+  if (slug === 'features') return <><Directory /><section className="site-wrap site-block">
+    <h2>Step through a module</h2><Cards items={modules} /></section></>;
   if (slug === 'solutions') return <section className="site-wrap site-block site-article">{audiences.map(([name, text, to]) =>
     <div key={to}><h2>{name}</h2><p>{text}</p><PageLink className="site-text" slug={to}>{bySlug[to].name}<FiArrowRight /></PageLink></div>)}</section>;
-  if (slug === 'resources') return <section className="site-wrap site-block"><h2>Guides and checklists</h2><Cards items={guides} /></section>;
+  if (slug === 'resources') return <section className="site-wrap site-block"><h2>Guides and checklists</h2><Cards items={[...guides, bySlug.blog]} /></section>;
   if (slug === 'pricing') return <section className="site-wrap site-block site-pricing"><Pricing api={api} /></section>;
+  if (slug === 'book-a-demo') return <section className="site-wrap site-block site-case">
+    <div><span className="eyebrow">Your agenda</span><h2>Pick a starting point</h2>
+      <p>Admissions teams can follow an application into the register. Finance teams can trace a partial payment. Academic teams can check the handover between years.</p>
+      <p>Tell us which staff should attend and suggest a time in the message. Our team will follow up to arrange the session.</p>
+      <PageLink className="site-text" slug="features">Browse workflows <FiArrowRight /></PageLink>
+    </div><Contact api={api} from={slug} /></section>;
   if (slug === 'contact') return <div className="site-wrap site-block site-narrow"><Contact api={api} /></div>;
   if (slug === 'login') return <section className="site-wrap site-block site-narrow"><div className="site-box">
     <h2>Already have an account?</h2><p>Use your school’s address if you received one. Otherwise, open the shared portal and sign in with your registered email or mobile number.</p>
@@ -97,18 +102,32 @@ function Interior({ page, api, portal }) {
       <a href={new URL('/forgot-password',portal).href} className="site-text">Forgot password?</a></div>
     <p>Evaluating ArionSchool for your organisation? Use the demo request to speak with the team.</p>
   </div></section>;
-  if (page.sections) return <article className="site-wrap site-block site-article">{page.sections.map(([title,text]) =>
+  if (page.sections) return <>
+    {slug === 'mobile-apps' && <section className="night mobile-tour"><div className="site-wrap site-block">
+      <div><span className="eyebrow">Inside the app</span><h2>From a classroom register to the school office</h2>
+        <p>Teachers can save attendance for their section. Administrators review the school day and open their approval queue.</p>
+        <p>These screens show the app in a test environment.</p>
+        <PageLink className="site-text" slug="blog">Plan a pilot <FiArrowRight /></PageLink>
+      </div><div className="app-pair">
+        <img loading="lazy" src="/arion-office.png" width="390" height="844" alt="Administrator dashboard with approvals, visitors and attendance" />
+        <img loading="lazy" src="/arion-register.png" width="390" height="844" alt="Teacher marking attendance in a class register" />
+      </div>
+    </div></section>}
+    <article className="site-wrap site-block site-article">{page.sections.map(([title,text]) =>
     <div key={title}><h2>{title}</h2><p>{text}</p></div>)}
     {slug === 'mobile-apps' && <a className="site-btn" href={portal}>Open school sign-in <FiArrowUpRight /></a>}
     {['security','privacy','terms'].includes(slug) && <Enquiry from={slug} type="contact">Contact ArionexTech</Enquiry>}
-  </article>;
+  </article></>;
   return <div className="site-wrap site-block site-actions"><a className="site-btn" href="/">Return home</a><a className="site-text" href={portal}>Open school portal</a></div>;
 }
 
 export default function Site({ slug, api, portal, email, phone }) {
   const page = bySlug[slug];
   const group = modules.includes(page) ? 'features' : guides.includes(page) ? 'resources' : '';
-  const showDemo = slug && !['login','contact','404','500','privacy','terms','security'].includes(slug);
+  const Mark = icons[modules.indexOf(page)] || ({ pricing: FiCreditCard, features: FiGrid, solutions: FiUsers,
+    'mobile-apps': FiSmartphone, 'book-a-demo': FiCalendar, integrations: FiGrid, contact: FiCalendar,
+    about: FiUsers, security: FiCheckSquare, privacy: FiCheckSquare, terms: FiFileText })[slug] || FiBookOpen;
+  const showDemo = slug && !['login','contact','book-a-demo','404','500','privacy','terms','security'].includes(slug);
   useEffect(() => {
     rememberCampaign();
     const previous = { '#live-previews': '/features/', '#subdomains': '/contact/#subdomains', '#pricing': '/pricing/' };
@@ -124,7 +143,8 @@ export default function Site({ slug, api, portal, email, phone }) {
     <Header slug={slug} />
     <main id="main">
       {!slug ? <Overview /> : <>
-        <div className="site-band"><div className="site-wrap site-title">
+        <div className="site-band title-band"><div className="site-wrap site-title">
+          <div aria-hidden="true" className="title-orbit"><Mark /><i /><i /></div>
           <nav aria-label="Breadcrumb"><a href="/">Home</a> / {group && <><PageLink slug={group} /> / </>}{page.name}</nav>
           <h1>{page.title}</h1><p>{page.description}</p>
           {group === 'features' && <Enquiry from={slug} />}
@@ -143,7 +163,7 @@ export default function Site({ slug, api, portal, email, phone }) {
       </div>
       {[
         ['Product','features','solutions','pricing','mobile-apps','integrations'],
-        ['Company','about','contact','resources','faq','login'],
+        ['Company','about','contact','book-a-demo','blog','resources','faq','login'],
         ['Trust','security','privacy','terms']
       ].map(([heading,...links]) => <div key={heading}><strong>{heading}</strong>{links.map(key => <PageLink key={key} slug={key} />)}</div>)}
     </div></footer>

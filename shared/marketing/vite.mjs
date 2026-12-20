@@ -3,7 +3,7 @@ import path from 'node:path';
 import { bySlug, slugFor, pathFor } from './pages.mjs';
 
 export function marketing() {
-  const images = ['arion-campuses.webp', 'arion-team.webp'];
+  const images = ['arion-campuses.webp', 'arion-team.webp', 'arion-office.png', 'arion-register.png'];
   let assetDir;
   return {
     name: 'arion-public-website',
@@ -12,7 +12,7 @@ export function marketing() {
     },
     configureServer(server) {
       for (const name of images) server.middlewares.use('/' + name, (_req, res) => {
-        res.setHeader('Content-Type', 'image/webp');
+        res.setHeader('Content-Type', name.endsWith('.png') ? 'image/png' : 'image/webp');
         res.end(fs.readFileSync(path.join(assetDir, name)));
       });
     },

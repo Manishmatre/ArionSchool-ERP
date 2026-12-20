@@ -24,7 +24,7 @@ export default function Overview({ onDemo, site = '' }) {
         <div className="site-actions">{demo}<a className="site-outline" href="#features">Explore features</a></div>
       </div>
       <div className="site-scene">
-        <img src="/arion-campuses.webp" width="1402" height="1122" alt="School leaders connecting two campuses" />
+        <img fetchPriority="high" src="/arion-campuses.webp" width="1402" height="1122" alt="School leaders connecting two campuses" />
       </div>
     </section>
     <div className="site-band"><nav className="site-wrap product-strip" aria-label="School ERP modules">
@@ -50,7 +50,7 @@ export default function Overview({ onDemo, site = '' }) {
         </div>
       </div>
     </section>
-    <section className="site-band" id="rollout"><div className="site-wrap site-block site-links">
+    <section className="site-band night" id="rollout"><div className="site-wrap site-block site-links">
       <div><span className="eyebrow">Implementation</span><h2>Start with one campus or roll out across a group</h2>
         <p>Bring your current registers, reporting requirements and fee structure to a walkthrough. Agree on a migration plan before the first term begins.</p></div>
       <div>{[
@@ -60,6 +60,18 @@ export default function Overview({ onDemo, site = '' }) {
         ['pricing', 'Compare plans and request a quote']
       ].map(([path, text]) => <a key={path} href={site + '/' + path + '/'}>{text}<FiArrowRight /></a>)}</div>
     </div></section>
+    <section className="site-wrap site-block school-trail">
+      <span className="eyebrow">The academic year</span>
+      <h2>Follow a student record</h2>
+      <div className="site-flow">{[
+        ['Admit', 'Check documents', 'admissions-management', FiUsers],
+        ['Place', 'Assign a section', 'student-information-system', FiLayers],
+        ['Teach', 'Record attendance', 'attendance-management', FiCalendar],
+        ['Assess', 'Publish results', 'examinations-results', FiBookOpen],
+        ['Promote', 'Review the next class', 'resources/year-end', FiCheckCircle]
+      ].map(([title, text, path, Icon]) =>
+        <a key={path} href={site + '/' + path + '/'}><Icon aria-hidden="true" /><h3>{title}</h3><p>{text}</p></a>)}</div>
+    </section>
     <section className="site-wrap site-block site-faq" id="faq">
       <div><span className="eyebrow">Questions</span><h2>Before you get started</h2>
         <a className="site-text" href={site + '/faq/'}>All questions <FiArrowRight /></a></div>

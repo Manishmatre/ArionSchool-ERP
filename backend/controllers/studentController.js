@@ -184,9 +184,15 @@ exports.getAllStudents = async (req, res, next) => {
     }
 
     const isPicker = req.query.picker === 'true';
-    const search = require('./schoolIntake').literal((req.query.search || '').trim());
-    const limit = Math.min(parseInt(req.query.limit, 10) || (isPicker ? 50 : 0), 100);
-    const page = parseInt(req.query.page, 10) || 1;
+    const { search: term = '', limit: requested, page: requestedPage } = req.query;
+    const valid = value => value === undefined || (typeof value === 'string' && /^[1-9][0-9]{0,8}$/.test(value));
+    if (!valid(requestedPage) || !valid(requested) || typeof term !== 'string') {
+      return res.status(400).json({ success: false, message: 'Enter a search term and positive page and limit values.' });
+    }
+    const search = require('./schoolIntake').literal(term.trim());
+    // Preserve existing full-list exports when pagination is omitted.
+    const limit = Math.min(Number(requested) || (isPicker || requestedPage ? 50 : 0), 100);
+    const page = Number(requestedPage) || 1;
 
     if (search) {
       const searchConditions = [
@@ -209,7 +215,7 @@ exports.getAllStudents = async (req, res, next) => {
           path: 'enrolledCourses',
           populate: { path: 'course', select: 'title name duration' }
         })
-        .sort('-createdAt')
+        .sort({ createdAt: -1, _id: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
         .lean();
@@ -219,6 +225,8 @@ exports.getAllStudents = async (req, res, next) => {
       return res.status(200).json({
         success: true,
         count: students.length,
+        currentPage: page,
+        totalPages: Math.ceil(total / limit),
         total,
         data: students
       });
@@ -246,7 +254,7 @@ exports.getAllStudents = async (req, res, next) => {
           }
         }
       })
-      .sort('-createdAt');
+      .sort({ createdAt: -1, _id: -1 });
 
     if (limit > 0) {
       studentsQuery = studentsQuery.skip((page - 1) * limit).limit(limit);
