@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import {
   FiBookOpen, FiCheckCircle, FiClock, FiCreditCard, FiFileText, FiRefreshCw
@@ -29,6 +29,11 @@ export default function ParentDashboard() {
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [payObligation, setPayObligation] = useState(null);
 
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (loading || detailsLoading || !hash) return;
+    document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+  }, [hash, loading, detailsLoading]);
   const currentChild = children[selectedChildIndex] || null;
 
   const loadChildDetails = useCallback(async (child) => {
@@ -41,7 +46,7 @@ export default function ParentDashboard() {
     setDetailsLoading(true);
     const [feesResult, homeworkResult, attendanceResult] = await Promise.allSettled([
       schoolFeeApi.getStudentFees(child._id),
-      homeworkApi.getHomework(),
+      homeworkApi.getHomework({ student: child._id }),
       getStudentAttendance(child._id)
     ]);
     if (feesResult.status === 'fulfilled') {
@@ -175,7 +180,7 @@ export default function ParentDashboard() {
           </section>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <section className="rounded-2xl border border-slate-200 bg-white p-5">
+            <section id="fees" className="scroll-mt-6 rounded-2xl border border-slate-200 bg-white p-5">
               <h3 className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3 text-sm font-bold text-slate-900"><TbCurrencyRupee className="text-emerald-600" /> Fees, obligations & receipts</h3>
               {detailsLoading ? <p className="text-sm text-slate-500">Loading fee account…</p> : obligations.length === 0 && receipts.length === 0 ? (
                 <p className="text-sm text-slate-500">The school has not posted fee obligations or receipts for this student.</p>
@@ -201,7 +206,7 @@ export default function ParentDashboard() {
             </section>
 
             <section id="homework" className="scroll-mt-6 rounded-2xl border border-slate-200 bg-white p-5">
-              <h3 className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3 text-sm font-bold text-slate-900"><FiBookOpen className="text-primary-600" /> Homework for linked classes</h3>
+              <h3 className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3 text-sm font-bold text-slate-900"><FiBookOpen className="text-primary-600" /> Homework for this student</h3>
               {detailsLoading ? <p className="text-sm text-slate-500">Loading homework…</p> : homework.length === 0 ? (
                 <p className="text-sm text-slate-500">No homework assignments are currently posted for your linked students.</p>
               ) : (

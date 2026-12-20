@@ -1,34 +1,22 @@
 import React, { useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   FiBookOpen, FiGrid, FiLink2, FiActivity, FiLifeBuoy, FiBriefcase, FiBarChart2, FiLayers, FiPackage, FiCreditCard, FiInbox, FiGlobe,
   FiUsers, FiSettings, FiShield, FiLogOut, FiMenu, FiX, FiExternalLink
 } from 'react-icons/fi';
 import { useAuth, accessible } from '../context/AuthContext';
 
-const NAV_ITEMS = [
-  { to: '/', label: 'Executive Dashboard', icon: FiGrid, exact: true },
-  { to: '/reports', label: 'Company Reports', icon: FiBarChart2 },
-  { to: '/schools', label: 'Schools & Tenants', icon: FiLayers },
-  { to: '/plans', label: 'Subscription Plans', icon: FiPackage },
-  { to: '/billing', label: 'Billing & Invoices', icon: FiCreditCard },
-  { to: '/finance', label: 'Company finance', icon: FiBookOpen },
-  { to: '/leads', label: 'School Onboarding Leads', icon: FiInbox },
-  { to: '/domains', label: 'Subdomains & DNS', icon: FiGlobe },
-  { to: '/sales', label: 'Sales pipeline', icon: FiBriefcase },
-  { to: '/support', label: 'Customer support', icon: FiLifeBuoy },
-  { to: '/help', label: 'My school tickets', icon: FiLifeBuoy },
-  { to: '/team', label: 'Company team', icon: FiUsers },
-  { to: '/integrations', label: 'Integrations', icon: FiLink2 },
-  { to: '/health', label: 'System health', icon: FiActivity },
-  { to: '/users', label: 'Platform accounts', icon: FiUsers },
-  { to: '/audit', label: 'Audit & AI Usage', icon: FiShield },
-  { to: '/settings', label: 'System & Broadcasts', icon: FiSettings }
-];
+import { NAV_ITEMS } from '../portal.mjs';
+const icons = { FiGrid, FiBarChart2, FiLayers, FiPackage, FiCreditCard, FiBookOpen, FiInbox, FiGlobe, FiBriefcase, FiLifeBuoy, FiUsers, FiLink2, FiActivity, FiShield, FiSettings };
 
 export default function ConsoleLayout({ title, subtitle, actions, children }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  React.useEffect(() => {
+    document.title = [title, 'ArionSchool ERP'].join(' · ');
+    setSidebarOpen(false);
+  }, [pathname, title]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const erpUrl = import.meta.env.VITE_ERP_APP_URL || 'http://localhost:3000';
@@ -74,7 +62,7 @@ export default function ConsoleLayout({ title, subtitle, actions, children }) {
 
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
           {NAV_ITEMS.filter(item => accessible(user, item.to)).map((item) => {
-            const Icon = item.icon;
+            const Icon = icons[item.icon];
             return (
               <NavLink
                 key={item.to}

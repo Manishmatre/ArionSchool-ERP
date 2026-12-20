@@ -1,5 +1,9 @@
 # ARIONSCHOOL ERP — Master Development Tracker
 
+## v2.0.188 • Portal navigation
+
+**COMPLETED AND VERIFIED** • Role-based navigation registry and route checks. Desktop and phone lifecycle passed with isolated MongoDB. See [audit](PORTAL_NAVIGATION_AUDIT.md) and [test coverage](PORTAL_NAVIGATION_TEST_REPORT.md). Native Android and website work remain in progress.
+
 ## 20 December 2026 • Mobile v1.0.57 build 58 and school API v2.0.187
 
 Verified locally in the exported Expo web application and isolated HTTP server. Teachers recorded attendance, published and withdrew homework, requested revision and graded the revised response. Students and parents saw the saved feedback. The parent changed between linked children, checked fees, timetable, attendance and assigned transport, then requested leave. The administrator approved leave, reviewed concessions and a verified admission, and checked a visitor in and out. The teacher's staff leave was rejected. Tests covered cross-school access, unrelated students, repeated decisions, overlapping leave, and attendance conflicts.

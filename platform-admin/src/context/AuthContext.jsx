@@ -2,10 +2,8 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import api from '../api/platformApi';
 
 const AuthContext = createContext(null);
-const grants = { '/': 'overview', '/reports': 'reports', '/support': 'support', '/sales': 'sales', '/billing': 'finance', '/finance': 'finance', '/health': 'health' };
-export const can = (user, permission) => user?.role === 'super_admin' || !!user?.permissions?.includes(permission);
-export const accessible = (user, path) => user?.customer ? path === '/help' : !!user && path !== '/help' && can(user, grants[path] || 'admin');
-export const home = user => user?.customer ? '/help' : Object.keys(grants).find(path => accessible(user, path)) || '/login';
+import { accessible, home, can } from '../portal.mjs';
+export { accessible, home, can };
 const schoolRoles = ['school_owner','school_admin','principal','vice_principal','franchise_admin'];
 function clear() {
   localStorage.removeItem('arion_platform_token');

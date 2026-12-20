@@ -1,3 +1,4 @@
+import { navigation, searchLink } from '../navigation/portal.mjs';
 import { APP_VERSION } from '../config/version';
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
@@ -37,365 +38,13 @@ const Navbar = ({
   const searchRef = useRef(null);
   const searchInputRef = useRef(null);
 
-  const pathname = location.pathname;
-
-  const getDashboardLink = () => {
-    if (user?.role === 'super_admin') return '/admin/dashboard';
-    if (['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role)) return '/school/dashboard';
-    if (user?.role === 'teacher' || user?.role === 'class_teacher') return '/teacher/dashboard';
-    if (user?.role === 'parent') return '/parent/dashboard';
-    if (user?.role === 'accountant') return '/accountant/dashboard';
-    return '/student/dashboard';
-  };
-
-  // Auto-resolve title if not explicitly passed
-  const resolveHeaderMeta = () => {
-    if (pageTitle) {
-      return { title: pageTitle };
-    }
-
-    if (pathname.includes('/students/') && !pathname.endsWith('/add')) {
-      return { title: 'Student Details' };
-    }
-    if (pathname.includes('/students/add')) {
-      return { title: 'Add New Student' };
-    }
-    if (pathname.includes('/students')) {
-      return { title: 'Student Directory' };
-    }
-    if (pathname.includes('/attendance')) {
-      return { title: 'Attendance Management' };
-    }
-    if (pathname.includes('/student-certificates')) {
-      return { title: 'Student Certificates' };
-    }
-    if (pathname.includes('/marksheet-templates')) {
-      return { title: 'Marksheets & Transcripts' };
-    }
-    if (pathname.includes('/id-cards')) {
-      return { title: 'Student ID Cards' };
-    }
-    if (pathname.includes('/online-classes')) {
-      return { title: 'Online Classes & Live Sessions' };
-    }
-
-    if (pathname.includes('/courses/') && !pathname.endsWith('/add')) {
-      return { title: 'Course Details & Curriculum' };
-    }
-    if (pathname.includes('/courses/add')) {
-      return { title: 'Create New Course' };
-    }
-    if (pathname.includes('/courses')) {
-      return { title: 'Course Catalog & Curriculum' };
-    }
-    if (pathname.includes('/programs')) {
-      return { title: 'Academic Programs' };
-    }
-    if (pathname.includes('/mcqs')) {
-      return { title: 'MCQ Bank & Quizzes' };
-    }
-    if (pathname.includes('/exams')) {
-      return { title: 'Exams & Assessments' };
-    }
-    if (pathname.includes('/batches')) {
-      return { title: 'Batches & Scheduling' };
-    }
-
-    if (pathname.includes('/school-attendance')) {
-      return { title: 'Daily School Attendance' };
-    }
-    if (pathname.includes('/transfer-certificates')) {
-      return { title: 'Transfer Certificates (TC) & Bonafide' };
-    }
-    if (pathname.includes('/discipline')) {
-      return { title: 'Student Discipline & Merits' };
-    }
-    if (pathname.includes('/events-calendar')) {
-      return { title: 'Academic & School Events Calendar' };
-    }
-    if (pathname.includes('/surveys')) {
-      return { title: 'School Feedback & Satisfaction Surveys' };
-    }
-    if (pathname.includes('/academic-setup')) {
-      return { title: 'Academic Setup & Classes' };
-    }
-    if (pathname.includes('/school-fees')) {
-      return { title: 'School Fee Management' };
-    }
-    if (pathname.includes('/accounting-ledger')) {
-      return { title: 'Accounts & General Ledger' };
-    }
-    if (pathname.includes('/inventory')) {
-      return { title: 'Inventory & Asset Management' };
-    }
-    if (pathname.includes('/hostel')) {
-      return { title: 'Hostel & Residence Management' };
-    }
-    if (pathname.includes('/examinations')) {
-      return { title: 'Examinations & Report Cards' };
-    }
-    if (pathname.includes('/timetable')) {
-      return { title: 'Smart Timetable Engine' };
-    }
-    if (pathname.includes('/library')) {
-      return { title: 'School Library Management' };
-    }
-    if (pathname.includes('/homework')) {
-      return { title: 'Homework & Daily Dairy' };
-    }
-    if (pathname.includes('/visitor-pass')) {
-      return { title: 'Visitor Gate Pass & Security' };
-    }
-    if (pathname.includes('/transport')) {
-      return { title: 'School Transport & Fleet GPS' };
-    }
-    if (pathname.includes('/leaves')) {
-      return { title: 'Staff & Student Leave Management' };
-    }
-    if (pathname.includes('/communications')) {
-      return { title: 'Communications Hub & Parent Bot' };
-    }
-    if (pathname.includes('/onboarding')) {
-      return { title: 'Bulk Excel Onboarding' };
-    }
-
-    if (pathname.includes('/campuses') || pathname.includes('/campuses')) {
-      return { title: 'School Campuses & Branches' };
-    }
-
-    if (pathname.includes('/staff')) {
-      return { title: 'Staff Directory' };
-    }
-    if (pathname.includes('/financial-ledger')) {
-      return { title: 'Financial Ledger & P&L' };
-    }
-    if (pathname.includes('/payments')) {
-      return { title: 'Payment Transactions' };
-    }
-
-    if (pathname.includes('/enquiries')) {
-      return { title: 'CRM & Lead Management' };
-    }
-    if (pathname.includes('/admissions')) {
-      return { title: 'Admissions Pipeline' };
-    }
-    if (pathname.includes('/notifications')) {
-      return { title: 'Notifications & Broadcasts' };
-    }
-
-    if (pathname.includes('/website-settings')) {
-      return { title: 'Website Settings' };
-    }
-    if (pathname.includes('/testimonials')) {
-      return { title: 'Reviews & Testimonials' };
-    }
-    if (pathname.includes('/gallery')) {
-      return { title: 'Media Gallery' };
-    }
-
-    if (pathname.includes('/branding')) {
-      return { title: 'Branding & White-Label Theme' };
-    }
-    if (pathname.includes('/school-fees')) {
-      return { title: 'School Fee Desk & Receipts' };
-    }
-    if (pathname.includes('/accounting-ledger')) {
-      return { title: 'Accounting & Financial Ledger' };
-    }
-    if (pathname.includes('/classes') || pathname.includes('/sections')) {
-      return { title: 'Classes & Sections' };
-    }
-    if (pathname.includes('/academic-setup') || pathname.includes('/academic-years')) {
-      return { title: 'Academic Sessions & Master Setup' };
-    }
-    if (pathname.includes('/subjects')) {
-      return { title: 'Subjects & Curriculum' };
-    }
-    if (pathname.includes('/timetable')) {
-      return { title: 'Smart Timetable' };
-    }
-    if (pathname.includes('/homework')) {
-      return { title: 'Homework & Daily Diary' };
-    }
-    if (pathname.includes('/examinations') || pathname.includes('/exam-seating')) {
-      return { title: 'Examinations & Anti-Cheat Seating' };
-    }
-    if (pathname.includes('/transfer-certificates')) {
-      return { title: 'Transfer Certificates (TC) & Bonafide' };
-    }
-    if (pathname.includes('/student-promotion')) {
-      return { title: 'Student Promotion & Session Rollover' };
-    }
-    if (pathname.includes('/ai-center')) {
-      return { title: 'Arion AI Pedagogical Center' };
-    }
-    if (pathname.includes('/transport')) {
-      return { title: 'Transport Fleet & GPS Tracking' };
-    }
-    if (pathname.includes('/library')) {
-      return { title: 'School Library & Circulation' };
-    }
-    if (pathname.includes('/hostel')) {
-      return { title: 'Hostel & Dormitory Management' };
-    }
-    if (pathname.includes('/inventory')) {
-      return { title: 'Inventory & School Store' };
-    }
-    if (pathname.includes('/visitors')) {
-      return { title: 'Gate Security & Visitor Passes' };
-    }
-    if (pathname.includes('/events')) {
-      return { title: 'Events & School Calendar' };
-    }
-    if (pathname.includes('/discipline')) {
-      return { title: 'Behavior & Discipline Records' };
-    }
-    if (pathname.includes('/ptm')) {
-      return { title: 'Parent-Teacher Meetings (PTM)' };
-    }
-    if (pathname.includes('/activity')) {
-      return { title: 'Audit & Activity Logs' };
-    }
-    if (pathname.includes('/company-profile')) {
-      return { title: 'School Profile & Assets' };
-    }
-    if (pathname.includes('/users')) {
-      return { title: 'Users & Roles' };
-    }
-    if (pathname.includes('/app-management')) {
-      return { title: 'Mobile App Management' };
-    }
-    if (pathname.includes('/reports')) {
-      return { title: 'Reports & Analytics' };
-    }
-    if (pathname.includes('/profile')) {
-      return { title: 'User Profile' };
-    }
-    if (pathname.includes('/student/test')) {
-      return { title: 'Online Practice Tests' };
-    }
-    if (pathname.includes('/student/results')) {
-      return { title: 'Exam Results & Performance' };
-    }
-    if (pathname.includes('/student/id-card')) {
-      return { title: 'Digital Student ID Card' };
-    }
-    if (pathname.includes('/student/marksheets')) {
-      return { title: 'My Report Cards & Marksheets' };
-    }
-    if (pathname.includes('/student/certificates')) {
-      return { title: 'My Certificates & TC' };
-    }
-
-    return { title: 'Dashboard' };
-  };
-
-  const headerMeta = resolveHeaderMeta();
-
-  // Resolve breadcrumbs into a clean array of navigable items with Home icon at start
-  const resolveBreadcrumbItems = () => {
-    const rolePrefix = ['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role) ? 'school' : user?.role === 'student' ? 'student' : 'admin';
-
-    const sectionPathMap = {
-      'students': `/${rolePrefix}/students`,
-      'courses': `/${rolePrefix}/courses`,
-      'campuses': '/admin/campuses',
-      'franchises': '/admin/campuses',
-      'branches': '/admin/campuses',
-      'staff': `/${rolePrefix}/staff`,
-      'payments': `/${rolePrefix}/financial-ledger`,
-      'financial-ledger': `/${rolePrefix}/financial-ledger`,
-      'communication': '/admin/enquiries',
-      'crm': '/admin/enquiries',
-      'enquiries': '/admin/enquiries',
-      'admissions': '/admin/admissions',
-      'website': '/admin/website-settings',
-      'settings': '/admin/company-profile',
-      'reports': `/${rolePrefix}/reports`
-    };
-
-    if (pageBreadcrumbs) {
-      // Strip redundant "Dashboard /" or "Dashboard" if passed
-      const clean = pageBreadcrumbs.replace(/^Dashboard\s*\/?\s*/i, '').trim();
-      if (!clean) return [];
-
-      const parts = clean.split('/').map(p => p.trim()).filter(Boolean);
-      return parts.map((part, index) => {
-        const lower = part.toLowerCase();
-        const to = sectionPathMap[lower] || null;
-        return {
-          label: part,
-          to: index < parts.length - 1 ? to : null
-        };
-      });
-    }
-
-    // Auto-resolve from pathname
-    const pathSegments = pathname.split('/').filter(Boolean);
-    const meaningfulSegments = pathSegments.slice(1);
-
-    if (meaningfulSegments.length === 0 || meaningfulSegments[0] === 'dashboard') {
-      return [{ label: 'Overview', to: null }];
-    }
-
-    const segmentLabels = {
-      'students': 'Students',
-      'courses': 'Courses',
-      'programs': 'Programs',
-      'mcqs': 'MCQs',
-      'exams': 'Exams',
-      'batches': 'Batches',
-      'campuses': 'School Campuses',
-      'franchises': 'School Campuses',
-      'staff': 'Staff',
-      'financial-ledger': 'Payments & Ledger',
-      'payments': 'Payments',
-      'enquiries': 'CRM & Enquiries',
-      'admissions': 'Admissions',
-      'notifications': 'Notifications',
-      'website-settings': 'Website CMS',
-      'testimonials': 'Testimonials',
-      'gallery': 'Gallery',
-      'company-profile': 'Company Profile',
-      'users': 'Users',
-      'app-management': 'App Releases',
-      'reports': 'Reports',
-      'profile': 'Profile',
-      'attendance': 'Attendance',
-      'student-certificates': 'Certificates',
-      'marksheet-templates': 'Marksheets',
-      'id-cards': 'ID Cards',
-      'online-classes': 'Online Classes'
-    };
-
-    const firstSeg = meaningfulSegments[0];
-    const firstLabel = segmentLabels[firstSeg] || firstSeg.charAt(0).toUpperCase() + firstSeg.slice(1).replace(/-/g, ' ');
-    const firstTo = `/${rolePrefix}/${firstSeg}`;
-
-    if (meaningfulSegments.length === 1) {
-      return [{ label: firstLabel, to: null }];
-    }
-
-    const secondSeg = meaningfulSegments[1];
-    let secondLabel = secondSeg;
-    if (secondSeg === 'add') secondLabel = 'Add New';
-    else if (secondSeg === 'edit') secondLabel = 'Edit';
-    else if (meaningfulSegments.length > 2 && meaningfulSegments[2] === 'edit') secondLabel = 'Edit';
-    else if (/^[0-9a-fA-F]{24}$/.test(secondSeg) || /^[A-Z0-9_-]+$/.test(secondSeg)) secondLabel = 'Details';
-    else secondLabel = secondSeg.charAt(0).toUpperCase() + secondSeg.slice(1).replace(/-/g, ' ');
-
-    return [
-      { label: firstLabel, to: firstTo },
-      { label: secondLabel, to: null }
-    ];
-  };
-
-  const breadcrumbItems = resolveBreadcrumbItems();
-  // Keep the section crumb visible on one-level pages; on detail pages the
-  // current item is already represented by the page title below.
-  const visibleBreadcrumbItems = breadcrumbItems.length > 1
-    ? breadcrumbItems.slice(0, -1)
-    : breadcrumbItems;
+  const nav = navigation(user?.role, location);
+  const getDashboardLink = () => nav.home;
+  const visibleBreadcrumbItems = nav.breadcrumbs;
+  const headerMeta = { title: nav.title || pageTitle };
+  useEffect(() => {
+    document.title = [headerMeta.title, nav.portal, 'ArionSchool ERP'].join(' · ');
+  }, [headerMeta.title, nav.portal]);
 
   const openDownloadApp = (platform = 'android') => {
     setDownloadPlatform(platform);
@@ -418,7 +67,11 @@ const Navbar = ({
     setSearchLoading(true);
     try {
       const response = await api.get(`/search?q=${encodeURIComponent(query.trim())}`);
-      setSearchResults(response.data);
+      const filtered = {};
+      for (const key of ['courses', 'topics', 'tests', 'users']) {
+        filtered[key] = (response.data[key] || []).filter(item => searchLink(user.role, item));
+      }
+      setSearchResults(filtered);
       setIsSearchOpen(true);
     } catch (error) {
       console.error('Search error:', error);
@@ -444,19 +97,8 @@ const Navbar = ({
     setSearchQuery('');
     setMobileSearch(false);
     
-    if (result.type === 'course') {
-      navigate(`/${user?.role === 'student' ? 'student' : ['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role) ? 'franchise_admin' : 'admin'}/courses/${result._id}`);
-    } else if (result.type === 'topic') {
-      navigate(`/${user?.role === 'student' ? 'student' : 'admin'}/topic/${result._id}`);
-    } else if (result.type === 'test') {
-      navigate(`/${user?.role === 'student' ? 'student' : 'admin'}/exams/${result._id}`);
-    } else if (result.type === 'user') {
-      if (result.role === 'student') {
-        navigate(`/${['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role) ? 'franchise_admin' : 'admin'}/students/${result._id}`);
-      } else {
-        navigate(`/admin/users`);
-      }
-    }
+    const dest = searchLink(user.role, result);
+    if (dest) navigate(dest);
   };
 
   // Close search and profile dropdown when clicking outside
@@ -698,19 +340,15 @@ const Navbar = ({
             {mobileSearch ? <FiX size={18} /> : <FiSearch size={18} />}
           </button>
           {/* Notifications Bell */}
-          <button
+          {nav.notices && <button
             type="button"
-            onClick={() => {
-              if (user?.role === 'super_admin') navigate('/admin/notifications');
-              else if (['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role)) navigate('/school/notifications');
-              else navigate('/student/notifications');
-            }}
+            onClick={() => navigate(nav.notices)}
             className={`relative p-2 rounded-lg transition ${isLightHeader ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' : 'text-white/80 hover:text-white hover:bg-white/10'}`}
             title="Notifications"
           >
             <FiBell className="w-4 h-4" />
             <span className={`absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full ring-2 ${isLightHeader ? 'ring-white' : 'ring-white/25'}`} />
-          </button>
+          </button>}
 
           {/* Vertical Divider */}
           <span className={`h-6 w-px ${isLightHeader ? 'bg-slate-200' : 'bg-white/15'}`} aria-hidden="true" />
@@ -757,14 +395,13 @@ const Navbar = ({
                   </span>
                 </div>
 
-                <Link
-                  to={(user?.role === 'super_admin') ? '/admin/profile' : ['school_owner', 'school_admin', 'principal', 'vice_principal', 'franchise_admin'].includes(user?.role) ? '/school/profile' : '/student/profile'}
+                {nav.profile && <Link to={nav.profile}
                   onClick={() => setIsProfileOpen(false)}
                   className="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 hover:bg-slate-50 hover:text-primary-600 transition"
                 >
                   <FiUser className="w-3.5 h-3.5 text-slate-400" />
                   <span>User Profile</span>
-                </Link>
+                </Link>}
 
                 <Link
                   to={getDashboardLink()}

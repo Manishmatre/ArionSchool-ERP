@@ -174,6 +174,32 @@ for (const mobile of [false, true]) {
       await button('Open sidebar').tap();
       await button('Close sidebar').tap();
       await button('Open sidebar').tap();
+    } else {
+      const link = slug => page.locator('#erp-sidebar a[href="/school/' + slug + '"]');
+      const current = async slug => {
+        await page.waitForURL(base + '/school/' + slug);
+        await page.locator('#erp-sidebar a[aria-current="page"][href="/school/' + slug + '"]').waitFor();
+        assert.equal(await page.locator('#erp-sidebar [aria-current="page"]').count(), 1);
+      };
+      await button('Close sidebar').click();
+      await button('Expand sidebar').click();
+      await link('classes').click();
+      await current('classes');
+      await link('subjects').click();
+      await current('subjects');
+      await page.reload();
+      await current('subjects');
+      await page.goBack();
+      await current('classes');
+      await page.goForward();
+      await current('subjects');
+      await link('payments').click();
+      await current('payments');
+      await page.getByText('Fast Collection Counter', { exact: true }).first().waitFor();
+      await page.goto(base + '/school/school-fees/collect');
+      await page.getByText('Fast Collection Counter', { exact: true }).first().waitFor();
+      await page.locator('a[title="Go to Dashboard"]').click();
+      await current('dashboard');
     }
     await page.locator('#erp-sidebar a[href="/school/admissions"]').first().click();
     if (mobile) await page.locator('#erp-sidebar').waitFor({ state: 'hidden' });

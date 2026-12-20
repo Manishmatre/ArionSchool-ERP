@@ -16,7 +16,7 @@ const Layout = ({ children, title, breadcrumbs, actions }) => {
   const { pathname } = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => {
     if (typeof window === 'undefined') return true;
-    return window.innerWidth >= 1024;
+    return window.innerWidth >= 1024 && sessionStorage.getItem('erp:collapsed') !== '1';
   });
 
   useEffect(() => {
@@ -24,10 +24,10 @@ const Layout = ({ children, title, breadcrumbs, actions }) => {
 
     const mq = window.matchMedia('(min-width: 1024px)');
     const handleChange = (e) => {
-      setIsSidebarOpen(e.matches);
+      setIsSidebarOpen(e.matches && sessionStorage.getItem('erp:collapsed') !== '1');
     };
 
-    setIsSidebarOpen(mq.matches);
+    handleChange(mq);
 
     if (mq.addEventListener) {
       mq.addEventListener('change', handleChange);
@@ -57,7 +57,12 @@ const Layout = ({ children, title, breadcrumbs, actions }) => {
     return () => document.removeEventListener('keydown', closeOnEscape);
   }, [isSidebarOpen]);
 
-  const toggleSidebar = () => setIsSidebarOpen(open => !open);
+  const toggleSidebar = () => {
+    if (window.matchMedia('(min-width: 1024px)').matches) {
+      sessionStorage.setItem('erp:collapsed', isSidebarOpen ? '1' : '0');
+    }
+    setIsSidebarOpen(!isSidebarOpen);
+  };
 
   return (
     <div

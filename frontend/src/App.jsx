@@ -1,3 +1,4 @@
+import { routeRoles } from './navigation/routes.mjs';
 import { BrowserRouter as Router, Routes, Route, Navigate, useParams, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import { isRoleAllowed, getHomeRouteForRole } from './utils/roles';
@@ -198,7 +199,7 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
     );
   }
 
-  if (allowedRoles && !isRoleAllowed(user.role, allowedRoles)) {
+  if (!allowedRoles || !isRoleAllowed(user.role, allowedRoles)) {
     const home = getHomeRouteForRole(user.role);
     if (home && location.pathname !== home) return <Navigate to={home} replace />;
     return (
@@ -219,7 +220,7 @@ const RedirectCampusParam = ({ subPath = '' }) => {
 
 const LegacySchoolPathRedirect = () => {
   const location = useLocation();
-  const nextPath = location.pathname.replace(/^\/franchise_admin/, '/school') + (location.search || '');
+  const nextPath = location.pathname.replace(/^\/franchise_admin/, '/school') + (location.search || '') + location.hash;
   return <Navigate to={nextPath} replace />;
 };
 
@@ -255,7 +256,7 @@ function App() {
           <Route
             path="/super_admin/dashboard"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/super_admin/dashboard']}>
                 <PlatformDashboard />
               </ProtectedRoute>
             }
@@ -263,7 +264,7 @@ function App() {
           <Route
             path="/super_admin/plans"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/super_admin/plans']}>
                 <ManageSubscriptionPlans />
               </ProtectedRoute>
             }
@@ -271,7 +272,7 @@ function App() {
           <Route
             path="/admin/dashboard"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/dashboard']}>
                 <AdminDashboard />
               </ProtectedRoute>
             }
@@ -279,7 +280,7 @@ function App() {
           <Route
             path="/admin/ai-insights"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/ai-insights']}>
                 <AiInsightsPage />
               </ProtectedRoute>
             }
@@ -287,7 +288,7 @@ function App() {
           <Route
             path="/admin/ai-center"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/ai-center']}>
                 <AiInsightsPage />
               </ProtectedRoute>
             }
@@ -297,7 +298,7 @@ function App() {
           <Route
             path="/teacher/dashboard"
             element={
-              <ProtectedRoute allowedRoles={['teacher', 'class_teacher', 'school_admin', 'franchise_admin', 'super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/teacher/dashboard']}>
                 <TeacherDashboard />
               </ProtectedRoute>
             }
@@ -307,7 +308,7 @@ function App() {
           <Route
             path="/parent/dashboard"
             element={
-              <ProtectedRoute allowedRoles={['parent', 'student', 'super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/parent/dashboard']}>
                 <ParentDashboard />
               </ProtectedRoute>
             }
@@ -315,7 +316,7 @@ function App() {
           <Route
             path="/parent/notifications"
             element={
-              <ProtectedRoute allowedRoles={['parent']}>
+              <ProtectedRoute allowedRoles={routeRoles['/parent/notifications']}>
                 <Notifications />
               </ProtectedRoute>
             }
@@ -325,7 +326,7 @@ function App() {
           <Route
             path="/accountant/dashboard"
             element={
-              <ProtectedRoute allowedRoles={['accountant', 'school_admin', 'franchise_admin', 'super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/accountant/dashboard']}>
                 <AccountantDashboard />
               </ProtectedRoute>
             }
@@ -333,7 +334,7 @@ function App() {
           <Route
             path="/admin/users"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/users']}>
                 <ManageUsers />
               </ProtectedRoute>
             }
@@ -341,7 +342,7 @@ function App() {
           <Route
             path="/admin/activity"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/activity']}>
                 <ActivityLog />
               </ProtectedRoute>
             }
@@ -349,7 +350,7 @@ function App() {
           <Route
             path="/admin/courses"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/courses']}>
                 <ManageCourses />
               </ProtectedRoute>
             }
@@ -357,7 +358,7 @@ function App() {
           <Route
             path="/admin/courses/add"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/courses/add']}>
                 <AddCourse />
               </ProtectedRoute>
             }
@@ -365,7 +366,7 @@ function App() {
           <Route
             path="/admin/courses/:id/edit"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/courses/:id/edit']}>
                 <EditCourse />
               </ProtectedRoute>
             }
@@ -373,7 +374,7 @@ function App() {
           <Route
             path="/admin/courses/:courseId"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/courses/:courseId']}>
                 <CourseDetails />
               </ProtectedRoute>
             }
@@ -381,7 +382,7 @@ function App() {
           <Route
             path="/admin/courses/:courseId/add-lessons"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/courses/:courseId/add-lessons']}>
                 <BatchAddLessons />
               </ProtectedRoute>
             }
@@ -389,7 +390,7 @@ function App() {
           <Route
             path="/admin/courses/:courseId/mcqs/batch"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/courses/:courseId/mcqs/batch']}>
                 <BatchAddMCQs />
               </ProtectedRoute>
             }
@@ -397,7 +398,7 @@ function App() {
           <Route
             path="/school/courses/:courseId/add-lessons"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/courses/:courseId/add-lessons']}>
                 <BatchAddLessons />
               </ProtectedRoute>
             }
@@ -405,7 +406,7 @@ function App() {
           <Route
             path="/school/courses/:courseId/mcqs/batch"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/courses/:courseId/mcqs/batch']}>
                 <BatchAddMCQs />
               </ProtectedRoute>
             }
@@ -413,7 +414,7 @@ function App() {
           <Route
             path="/admin/lessons/add"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/lessons/add']}>
                 <BatchAddLessons />
               </ProtectedRoute>
             }
@@ -421,7 +422,7 @@ function App() {
           <Route
             path="/admin/mcqs/batch"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/mcqs/batch']}>
                 <BatchAddMCQs />
               </ProtectedRoute>
             }
@@ -429,7 +430,7 @@ function App() {
           <Route
             path="/admin/testimonials"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/testimonials']}>
                 <ManageTestimonials />
               </ProtectedRoute>
             }
@@ -437,7 +438,7 @@ function App() {
           <Route
             path="/admin/reviews"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/reviews']}>
                 <ManageTestimonials />
               </ProtectedRoute>
             }
@@ -445,7 +446,7 @@ function App() {
           <Route
             path="/admin/categories"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/categories']}>
                 <ManageCategories />
               </ProtectedRoute>
             }
@@ -453,7 +454,7 @@ function App() {
           <Route
             path="/admin/chapters"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/chapters']}>
                 <ManageChapters />
               </ProtectedRoute>
             }
@@ -461,7 +462,7 @@ function App() {
           <Route
             path="/admin/topics"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/topics']}>
                 <ManageTopics />
               </ProtectedRoute>
             }
@@ -469,7 +470,7 @@ function App() {
           <Route
             path="/admin/mcqs"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/mcqs']}>
                 <ManageMCQs />
               </ProtectedRoute>
             }
@@ -477,7 +478,7 @@ function App() {
           <Route
             path="/admin/exams"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/exams']}>
                 <ManageExams />
               </ProtectedRoute>
             }
@@ -485,7 +486,7 @@ function App() {
           <Route
             path="/admin/exams/:examId"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/exams/:examId']}>
                 <ExamDetails />
               </ProtectedRoute>
             }
@@ -493,7 +494,7 @@ function App() {
           <Route
             path="/admin/exams/preview/:examId"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/exams/preview/:examId']}>
                 <PreviewExam />
               </ProtectedRoute>
             }
@@ -501,7 +502,7 @@ function App() {
           <Route
             path="/admin/exams/:examId/edit"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/exams/:examId/edit']}>
                 <EditExam />
               </ProtectedRoute>
             }
@@ -509,7 +510,7 @@ function App() {
           <Route
             path="/admin/exams/:examId/analytics"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/exams/:examId/analytics']}>
                 <ExamAnalytics />
               </ProtectedRoute>
             }
@@ -517,7 +518,7 @@ function App() {
           <Route
             path="/admin/exams/add"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/exams/add']}>
                 <CreateExam />
               </ProtectedRoute>
             }
@@ -525,7 +526,7 @@ function App() {
           <Route
             path="/admin/exams/create"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/exams/create']}>
                 <CreateExam />
               </ProtectedRoute>
             }
@@ -533,7 +534,7 @@ function App() {
           <Route
             path="/admin/reports"
             element={
-              <ProtectedRoute allowedRoles={["super_admin", "school_admin", "school_owner", "franchise_admin", "principal"]}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/reports']}>
                 <ReportsLayout />
               </ProtectedRoute>
             }
@@ -558,7 +559,7 @@ function App() {
           <Route
             path="/admin/mcqs/add"
             element={
-              <ProtectedRoute allowedRoles={["super_admin"]}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/mcqs/add']}>
                 <BatchAddMCQs />
               </ProtectedRoute>
             }
@@ -566,7 +567,7 @@ function App() {
           <Route
             path="/admin/mcqs/edit/:id"
             element={
-              <ProtectedRoute allowedRoles={["super_admin"]}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/mcqs/edit/:id']}>
                 <AddEditMCQ />
               </ProtectedRoute>
             }
@@ -586,7 +587,7 @@ function App() {
           <Route
             path="/admin/franchises/:id"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/franchises/:id']}>
                 <RedirectCampusParam />
               </ProtectedRoute>
             }
@@ -594,7 +595,7 @@ function App() {
           <Route
             path="/admin/franchises/:id/edit"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/franchises/:id/edit']}>
                 <RedirectCampusParam subPath="/edit" />
               </ProtectedRoute>
             }
@@ -602,7 +603,7 @@ function App() {
           <Route
             path="/admin/seat-requests"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/seat-requests']}>
                 <Navigate to="/admin/campuses" replace />
               </ProtectedRoute>
             }
@@ -610,7 +611,7 @@ function App() {
           <Route
             path="/admin/franchise-plans"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/franchise-plans']}>
                 <Navigate to="/admin/campuses" replace />
               </ProtectedRoute>
             }
@@ -618,7 +619,7 @@ function App() {
           <Route
             path="/admin/franchise-plans/add"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/franchise-plans/add']}>
                 <Navigate to="/admin/campuses" replace />
               </ProtectedRoute>
             }
@@ -626,7 +627,7 @@ function App() {
           <Route
             path="/admin/franchise-plans/:id/edit"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/franchise-plans/:id/edit']}>
                 <Navigate to="/admin/campuses" replace />
               </ProtectedRoute>
             }
@@ -634,7 +635,7 @@ function App() {
           <Route
             path="/admin/franchise-plans/:id"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/franchise-plans/:id']}>
                 <Navigate to="/admin/campuses" replace />
               </ProtectedRoute>
             }
@@ -642,7 +643,7 @@ function App() {
           <Route
             path="/admin/students"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/students']}>
                 <ManageStudents />
               </ProtectedRoute>
             }
@@ -650,7 +651,7 @@ function App() {
           <Route
             path="/admin/students/add"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/students/add']}>
                 <AddStudent />
               </ProtectedRoute>
             }
@@ -658,7 +659,7 @@ function App() {
           <Route
             path="/admin/students/:id"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/students/:id']}>
                 <StudentDetails />
               </ProtectedRoute>
             }
@@ -666,7 +667,7 @@ function App() {
           <Route
             path="/admin/students/:id/edit"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/students/:id/edit']}>
                 <EditStudent />
               </ProtectedRoute>
             }
@@ -674,7 +675,7 @@ function App() {
           <Route
             path="/admin/staff"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/staff']}>
                 <ManageStaff />
               </ProtectedRoute>
             }
@@ -682,7 +683,7 @@ function App() {
           <Route
             path="/admin/staff/add"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/staff/add']}>
                 <AddStaff />
               </ProtectedRoute>
             }
@@ -690,7 +691,7 @@ function App() {
           <Route
             path="/admin/staff/:id"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/staff/:id']}>
                 <StaffDetails />
               </ProtectedRoute>
             }
@@ -698,7 +699,7 @@ function App() {
           <Route
             path="/admin/staff/:id/edit"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/staff/:id/edit']}>
                 <EditStaff />
               </ProtectedRoute>
             }
@@ -706,7 +707,7 @@ function App() {
           <Route
             path="/admin/staff-attendance"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/staff-attendance']}>
                 <StaffAttendance />
               </ProtectedRoute>
             }
@@ -714,7 +715,7 @@ function App() {
           <Route
             path="/admin/staff-salary"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/staff-salary']}>
                 <StaffSalary />
               </ProtectedRoute>
             }
@@ -722,7 +723,7 @@ function App() {
           <Route
             path="/admin/staff-salary/generate"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/staff-salary/generate']}>
                 <GenerateSalary />
               </ProtectedRoute>
             }
@@ -730,7 +731,7 @@ function App() {
           <Route
             path="/admin/staff-salary/:id"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin', 'school_owner', 'franchise_admin', 'principal', 'accountant', 'hr_manager']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/staff-salary/:id']}>
                 <StaffSalaryDetails />
               </ProtectedRoute>
             }
@@ -738,7 +739,7 @@ function App() {
           <Route
             path="/school/staff-salary"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin', 'school_owner', 'franchise_admin', 'principal', 'accountant', 'hr_manager']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/staff-salary']}>
                 <StaffSalary />
               </ProtectedRoute>
             }
@@ -746,7 +747,7 @@ function App() {
           <Route
             path="/school/staff-salary/generate"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin', 'school_owner', 'franchise_admin', 'principal', 'accountant', 'hr_manager']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/staff-salary/generate']}>
                 <GenerateSalary />
               </ProtectedRoute>
             }
@@ -754,7 +755,7 @@ function App() {
           <Route
             path="/school/staff-salary/:id"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin', 'school_owner', 'franchise_admin', 'principal', 'accountant', 'hr_manager']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/staff-salary/:id']}>
                 <StaffSalaryDetails />
               </ProtectedRoute>
             }
@@ -762,7 +763,7 @@ function App() {
           <Route
             path="/admin/advance-payment"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/advance-payment']}>
                 <AdvancePayment />
               </ProtectedRoute>
             }
@@ -770,7 +771,7 @@ function App() {
           <Route
             path="/admin/programs"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/programs']}>
                 <ManagePrograms />
               </ProtectedRoute>
             }
@@ -778,7 +779,7 @@ function App() {
           <Route
             path="/admin/academic-setup"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/academic-setup']}>
                 <AcademicSetup />
               </ProtectedRoute>
             }
@@ -786,7 +787,7 @@ function App() {
           <Route
             path="/admin/classes"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/classes']}>
                 <AcademicSetup defaultTab="classes" />
               </ProtectedRoute>
             }
@@ -794,7 +795,7 @@ function App() {
           <Route
             path="/admin/sections"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/sections']}>
                 <AcademicSetup defaultTab="classes" />
               </ProtectedRoute>
             }
@@ -802,7 +803,7 @@ function App() {
           <Route
             path="/admin/academic-years"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/academic-years']}>
                 <AcademicSetup defaultTab="sessions" />
               </ProtectedRoute>
             }
@@ -810,7 +811,7 @@ function App() {
           <Route
             path="/admin/subjects"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/subjects']}>
                 <AcademicSetup defaultTab="subjects" />
               </ProtectedRoute>
             }
@@ -818,7 +819,7 @@ function App() {
           <Route
             path="/school/academic-setup"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/academic-setup']}>
                 <AcademicSetup />
               </ProtectedRoute>
             }
@@ -826,7 +827,7 @@ function App() {
           <Route
             path="/school/classes"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/classes']}>
                 <AcademicSetup defaultTab="classes" />
               </ProtectedRoute>
             }
@@ -834,7 +835,7 @@ function App() {
           <Route
             path="/school/sections"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/sections']}>
                 <AcademicSetup defaultTab="classes" />
               </ProtectedRoute>
             }
@@ -842,7 +843,7 @@ function App() {
           <Route
             path="/school/academic-years"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/academic-years']}>
                 <AcademicSetup defaultTab="sessions" />
               </ProtectedRoute>
             }
@@ -850,7 +851,7 @@ function App() {
           <Route
             path="/school/subjects"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/subjects']}>
                 <AcademicSetup defaultTab="subjects" />
               </ProtectedRoute>
             }
@@ -858,7 +859,7 @@ function App() {
           <Route
             path="/admin/school-fees"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'accountant']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/school-fees']}>
                 <SchoolFees />
               </ProtectedRoute>
             }
@@ -866,7 +867,7 @@ function App() {
           <Route
             path="/school/school-fees"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'accountant']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/school-fees']}>
                 <SchoolFees />
               </ProtectedRoute>
             }
@@ -876,7 +877,7 @@ function App() {
           <Route
             path="/admin/student-promotion"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin', 'franchise_admin', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/student-promotion']}>
                 <StudentPromotion />
               </ProtectedRoute>
             }
@@ -884,7 +885,7 @@ function App() {
           <Route
             path="/school/student-promotion"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin', 'franchise_admin', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/student-promotion']}>
                 <StudentPromotion />
               </ProtectedRoute>
             }
@@ -894,24 +895,24 @@ function App() {
           <Route
             path="/admin/school-fees/collect"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'accountant']}>
-                <SchoolFees defaultTab="collect" />
+              <ProtectedRoute allowedRoles={routeRoles['/admin/school-fees/collect']}>
+                <ManagePayments />
               </ProtectedRoute>
             }
           />
           <Route
             path="/admin/fees"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'accountant']}>
-                <SchoolFees defaultTab="collect" />
+              <ProtectedRoute allowedRoles={routeRoles['/admin/fees']}>
+                <ManagePayments />
               </ProtectedRoute>
             }
           />
           <Route
             path="/school/school-fees/collect"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'accountant']}>
-                <SchoolFees defaultTab="collect" />
+              <ProtectedRoute allowedRoles={routeRoles['/school/school-fees/collect']}>
+                <CampusPayments />
               </ProtectedRoute>
             }
           />
@@ -920,7 +921,7 @@ function App() {
           <Route
             path="/admin/campuses"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/campuses']}>
                 <ManageCampuses />
               </ProtectedRoute>
             }
@@ -928,7 +929,7 @@ function App() {
           <Route
             path="/admin/campuses/add"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/campuses/add']}>
                 <AddCampus />
               </ProtectedRoute>
             }
@@ -936,7 +937,7 @@ function App() {
           <Route
             path="/admin/campuses/:id"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/campuses/:id']}>
                 <CampusDetails />
               </ProtectedRoute>
             }
@@ -944,7 +945,7 @@ function App() {
           <Route
             path="/admin/campuses/:id/edit"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/campuses/:id/edit']}>
                 <EditCampus />
               </ProtectedRoute>
             }
@@ -952,7 +953,7 @@ function App() {
           <Route
             path="/admin/settings"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/settings']}>
                 <WebsiteSettings />
               </ProtectedRoute>
             }
@@ -960,7 +961,7 @@ function App() {
           <Route
             path="/admin/audit-logs"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/audit-logs']}>
                 <ActivityLog />
               </ProtectedRoute>
             }
@@ -970,7 +971,7 @@ function App() {
           <Route
             path="/admin/settings/branding"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin', 'franchise_admin', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/settings/branding']}>
                 <SchoolBrandingSettings />
               </ProtectedRoute>
             }
@@ -978,7 +979,7 @@ function App() {
           <Route
             path="/admin/branding"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin', 'franchise_admin', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/branding']}>
                 <SchoolBrandingSettings />
               </ProtectedRoute>
             }
@@ -986,7 +987,7 @@ function App() {
           <Route
             path="/school/settings/branding"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin', 'franchise_admin', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/settings/branding']}>
                 <SchoolBrandingSettings />
               </ProtectedRoute>
             }
@@ -994,7 +995,7 @@ function App() {
           <Route
             path="/school/branding"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin', 'franchise_admin', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/branding']}>
                 <SchoolBrandingSettings />
               </ProtectedRoute>
             }
@@ -1002,7 +1003,7 @@ function App() {
           <Route
             path="/admin/accounting-ledger"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'accountant']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/accounting-ledger']}>
                 <AccountingLedger />
               </ProtectedRoute>
             }
@@ -1010,7 +1011,7 @@ function App() {
           <Route
             path="/school/accounting-ledger"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'accountant']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/accounting-ledger']}>
                 <AccountingLedger />
               </ProtectedRoute>
             }
@@ -1018,7 +1019,7 @@ function App() {
           <Route
             path="/admin/inventory"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'accountant', 'librarian']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/inventory']}>
                 <SchoolInventory />
               </ProtectedRoute>
             }
@@ -1026,7 +1027,7 @@ function App() {
           <Route
             path="/school/inventory"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'accountant', 'librarian']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/inventory']}>
                 <SchoolInventory />
               </ProtectedRoute>
             }
@@ -1034,7 +1035,7 @@ function App() {
           <Route
             path="/admin/hostel"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'accountant']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/hostel']}>
                 <HostelManagement />
               </ProtectedRoute>
             }
@@ -1042,7 +1043,7 @@ function App() {
           <Route
             path="/admin/examinations"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'vice_principal', 'teacher', 'class_teacher']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/examinations']}>
                 <SchoolExaminations />
               </ProtectedRoute>
             }
@@ -1050,7 +1051,7 @@ function App() {
           <Route
             path="/admin/exam-seating"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'vice_principal', 'teacher', 'class_teacher']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/exam-seating']}>
                 <SchoolExaminations initialTab="seating" />
               </ProtectedRoute>
             }
@@ -1058,7 +1059,7 @@ function App() {
           <Route
             path="/school/examinations"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'vice_principal', 'teacher', 'class_teacher']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/examinations']}>
                 <SchoolExaminations />
               </ProtectedRoute>
             }
@@ -1066,7 +1067,7 @@ function App() {
           <Route
             path="/school/exam-seating"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'vice_principal', 'teacher', 'class_teacher']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/exam-seating']}>
                 <SchoolExaminations initialTab="seating" />
               </ProtectedRoute>
             }
@@ -1074,7 +1075,7 @@ function App() {
           <Route
             path="/admin/timetable"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/timetable']}>
                 <SchoolTimetable />
               </ProtectedRoute>
             }
@@ -1082,7 +1083,7 @@ function App() {
           <Route
             path="/school/timetable"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher', 'class_teacher']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/timetable']}>
                 <SchoolTimetable />
               </ProtectedRoute>
             }
@@ -1090,7 +1091,7 @@ function App() {
           <Route
             path="/admin/library"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'librarian']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/library']}>
                 <SchoolLibrary />
               </ProtectedRoute>
             }
@@ -1098,7 +1099,7 @@ function App() {
           <Route
             path="/school/library"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'librarian']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/library']}>
                 <SchoolLibrary />
               </ProtectedRoute>
             }
@@ -1106,7 +1107,7 @@ function App() {
           <Route
             path="/admin/homework"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher', 'class_teacher']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/homework']}>
                 <SchoolHomework />
               </ProtectedRoute>
             }
@@ -1114,7 +1115,7 @@ function App() {
           <Route
             path="/school/homework"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher', 'class_teacher']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/homework']}>
                 <SchoolHomework />
               </ProtectedRoute>
             }
@@ -1122,7 +1123,7 @@ function App() {
           <Route
             path="/admin/visitor-pass"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'security_staff', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/visitor-pass']}>
                 <VisitorGatePass />
               </ProtectedRoute>
             }
@@ -1130,7 +1131,7 @@ function App() {
           <Route
             path="/school/visitor-pass"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'security_staff', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/visitor-pass']}>
                 <VisitorGatePass />
               </ProtectedRoute>
             }
@@ -1138,7 +1139,7 @@ function App() {
           <Route
             path="/admin/visitors"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'security_staff', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/visitors']}>
                 <VisitorGatePass />
               </ProtectedRoute>
             }
@@ -1146,7 +1147,7 @@ function App() {
           <Route
             path="/school/visitors"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'security_staff', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/visitors']}>
                 <VisitorGatePass />
               </ProtectedRoute>
             }
@@ -1154,7 +1155,7 @@ function App() {
           <Route
             path="/admin/transport"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'transport_manager', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/transport']}>
                 <TransportGPS />
               </ProtectedRoute>
             }
@@ -1162,7 +1163,7 @@ function App() {
           <Route
             path="/school/transport"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'transport_manager', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/transport']}>
                 <TransportGPS />
               </ProtectedRoute>
             }
@@ -1170,7 +1171,7 @@ function App() {
           <Route
             path="/admin/leaves"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'hr_manager', 'teacher', 'staff']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/leaves']}>
                 <LeaveManagement />
               </ProtectedRoute>
             }
@@ -1178,7 +1179,7 @@ function App() {
           <Route
             path="/school/leaves"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'hr_manager', 'teacher', 'staff']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/leaves']}>
                 <LeaveManagement />
               </ProtectedRoute>
             }
@@ -1186,7 +1187,7 @@ function App() {
           <Route
             path="/admin/shifts"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'hr_manager', 'teacher', 'staff']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/shifts']}>
                 <LeaveManagement />
               </ProtectedRoute>
             }
@@ -1194,7 +1195,7 @@ function App() {
           <Route
             path="/school/shifts"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'hr_manager', 'teacher', 'staff']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/shifts']}>
                 <LeaveManagement />
               </ProtectedRoute>
             }
@@ -1202,7 +1203,7 @@ function App() {
           <Route
             path="/admin/communications"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/communications']}>
                 <CommunicationsHub />
               </ProtectedRoute>
             }
@@ -1210,7 +1211,7 @@ function App() {
           <Route
             path="/school/communications"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/communications']}>
                 <CommunicationsHub />
               </ProtectedRoute>
             }
@@ -1218,7 +1219,7 @@ function App() {
           <Route
             path="/admin/onboarding"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/onboarding']}>
                 <ExcelOnboarding />
               </ProtectedRoute>
             }
@@ -1226,7 +1227,7 @@ function App() {
           <Route
             path="/school/onboarding"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/onboarding']}>
                 <ExcelOnboarding />
               </ProtectedRoute>
             }
@@ -1234,7 +1235,7 @@ function App() {
           <Route
             path="/admin/school-attendance"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher', 'class_teacher']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/school-attendance']}>
                 <SchoolAttendance />
               </ProtectedRoute>
             }
@@ -1242,7 +1243,7 @@ function App() {
           <Route
             path="/school/school-attendance"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher', 'class_teacher']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/school-attendance']}>
                 <SchoolAttendance />
               </ProtectedRoute>
             }
@@ -1250,7 +1251,7 @@ function App() {
           <Route
             path="/admin/transfer-certificates"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/transfer-certificates']}>
                 <SchoolTransferCertificates />
               </ProtectedRoute>
             }
@@ -1258,7 +1259,7 @@ function App() {
           <Route
             path="/school/transfer-certificates"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/transfer-certificates']}>
                 <SchoolTransferCertificates />
               </ProtectedRoute>
             }
@@ -1266,7 +1267,7 @@ function App() {
           <Route
             path="/admin/discipline"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher', 'class_teacher']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/discipline']}>
                 <StudentDiscipline />
               </ProtectedRoute>
             }
@@ -1274,7 +1275,7 @@ function App() {
           <Route
             path="/school/discipline"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher', 'class_teacher']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/discipline']}>
                 <StudentDiscipline />
               </ProtectedRoute>
             }
@@ -1282,7 +1283,7 @@ function App() {
           <Route
             path="/admin/events-calendar"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/events-calendar']}>
                 <SchoolEventsCalendar />
               </ProtectedRoute>
             }
@@ -1290,7 +1291,7 @@ function App() {
           <Route
             path="/school/events-calendar"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/events-calendar']}>
                 <SchoolEventsCalendar />
               </ProtectedRoute>
             }
@@ -1298,7 +1299,7 @@ function App() {
           <Route
             path="/admin/events"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/events']}>
                 <SchoolEventsCalendar />
               </ProtectedRoute>
             }
@@ -1306,7 +1307,7 @@ function App() {
           <Route
             path="/school/events"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/events']}>
                 <SchoolEventsCalendar />
               </ProtectedRoute>
             }
@@ -1314,7 +1315,7 @@ function App() {
           <Route
             path="/admin/surveys"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/surveys']}>
                 <SchoolSurveys />
               </ProtectedRoute>
             }
@@ -1322,7 +1323,7 @@ function App() {
           <Route
             path="/school/surveys"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/surveys']}>
                 <SchoolSurveys />
               </ProtectedRoute>
             }
@@ -1330,7 +1331,7 @@ function App() {
           <Route
             path="/school/hostel"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'accountant']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/hostel']}>
                 <HostelManagement />
               </ProtectedRoute>
             }
@@ -1338,7 +1339,7 @@ function App() {
           <Route
             path="/admin/clinic"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'nurse', 'staff']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/clinic']}>
                 <SchoolClinic />
               </ProtectedRoute>
             }
@@ -1346,7 +1347,7 @@ function App() {
           <Route
             path="/school/clinic"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'nurse', 'staff']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/clinic']}>
                 <SchoolClinic />
               </ProtectedRoute>
             }
@@ -1354,7 +1355,7 @@ function App() {
           <Route
             path="/admin/maintenance"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'facility_manager', 'staff']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/maintenance']}>
                 <CampusMaintenance />
               </ProtectedRoute>
             }
@@ -1362,7 +1363,7 @@ function App() {
           <Route
             path="/school/maintenance"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'facility_manager', 'staff']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/maintenance']}>
                 <CampusMaintenance />
               </ProtectedRoute>
             }
@@ -1370,7 +1371,7 @@ function App() {
           <Route
             path="/admin/workflows"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'vice_principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/workflows']}>
                 <ApprovalWorkflows />
               </ProtectedRoute>
             }
@@ -1378,7 +1379,7 @@ function App() {
           <Route
             path="/school/workflows"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'vice_principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/workflows']}>
                 <ApprovalWorkflows />
               </ProtectedRoute>
             }
@@ -1386,7 +1387,7 @@ function App() {
           <Route
             path="/admin/alumni"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/alumni']}>
                 <AlumniDirectory />
               </ProtectedRoute>
             }
@@ -1394,303 +1395,16 @@ function App() {
           <Route
             path="/school/alumni"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/alumni']}>
                 <AlumniDirectory />
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/admin/examinations"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'vice_principal', 'teacher', 'class_teacher']}>
-                <SchoolExaminations />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/exam-seating"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'vice_principal', 'teacher', 'class_teacher']}>
-                <SchoolExaminations initialTab="seating" />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/school/examinations"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'vice_principal', 'teacher', 'class_teacher']}>
-                <SchoolExaminations />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/school/exam-seating"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'vice_principal', 'teacher', 'class_teacher']}>
-                <SchoolExaminations initialTab="seating" />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/timetable"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
-                <SchoolTimetable />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/school/timetable"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher', 'class_teacher']}>
-                <SchoolTimetable />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/library"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'librarian']}>
-                <SchoolLibrary />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/school/library"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'librarian']}>
-                <SchoolLibrary />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/homework"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher', 'class_teacher']}>
-                <SchoolHomework />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/school/homework"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher', 'class_teacher']}>
-                <SchoolHomework />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/visitor-pass"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'security_staff', 'principal']}>
-                <VisitorGatePass />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/school/visitor-pass"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'security_staff', 'principal']}>
-                <VisitorGatePass />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/visitors"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'security_staff', 'principal']}>
-                <VisitorGatePass />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/school/visitors"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'security_staff', 'principal']}>
-                <VisitorGatePass />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/transport"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'transport_manager', 'principal']}>
-                <TransportGPS />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/school/transport"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'transport_manager', 'principal']}>
-                <TransportGPS />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/leaves"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'hr_manager', 'teacher', 'staff']}>
-                <LeaveManagement />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/school/leaves"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'hr_manager', 'teacher', 'staff']}>
-                <LeaveManagement />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/shifts"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'hr_manager', 'teacher', 'staff']}>
-                <LeaveManagement />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/school/shifts"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'hr_manager', 'teacher', 'staff']}>
-                <LeaveManagement />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/communications"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
-                <CommunicationsHub />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/school/communications"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
-                <CommunicationsHub />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/onboarding"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal']}>
-                <ExcelOnboarding />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/school/onboarding"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal']}>
-                <ExcelOnboarding />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/school-attendance"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher', 'class_teacher']}>
-                <SchoolAttendance />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/school/school-attendance"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher', 'class_teacher']}>
-                <SchoolAttendance />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/transfer-certificates"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal']}>
-                <SchoolTransferCertificates />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/school/transfer-certificates"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal']}>
-                <SchoolTransferCertificates />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/discipline"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher', 'class_teacher']}>
-                <StudentDiscipline />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/school/discipline"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher', 'class_teacher']}>
-                <StudentDiscipline />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/events-calendar"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
-                <SchoolEventsCalendar />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/school/events-calendar"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
-                <SchoolEventsCalendar />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/events"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
-                <SchoolEventsCalendar />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/school/events"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_owner', 'franchise_admin', 'school_admin', 'principal', 'teacher']}>
-                <SchoolEventsCalendar />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/surveys"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal']}>
-                <SchoolSurveys />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/school/surveys"
-            element={
-              <ProtectedRoute allowedRoles={['super_admin', 'franchise_admin', 'school_admin', 'principal']}>
-                <SchoolSurveys />
-              </ProtectedRoute>
-            }
-          />
+
           <Route
             path="/admin/batches"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/batches']}>
                 <ManageBatches />
               </ProtectedRoute>
             }
@@ -1698,7 +1412,7 @@ function App() {
           <Route
             path="/admin/batches/add"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/batches/add']}>
                 <AddBatch />
               </ProtectedRoute>
             }
@@ -1706,7 +1420,7 @@ function App() {
           <Route
             path="/admin/batches/:id"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/batches/:id']}>
                 <BatchDetails />
               </ProtectedRoute>
             }
@@ -1714,7 +1428,7 @@ function App() {
           <Route
             path="/admin/batches/:id/edit"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/batches/:id/edit']}>
                 <EditBatch />
               </ProtectedRoute>
             }
@@ -1722,7 +1436,7 @@ function App() {
           <Route
             path="/admin/financial-ledger"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/financial-ledger']}>
                 <FinancialTransactions />
               </ProtectedRoute>
             }
@@ -1730,7 +1444,7 @@ function App() {
           <Route
             path="/admin/payments"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/payments']}>
                 <ManagePayments />
               </ProtectedRoute>
             }
@@ -1738,7 +1452,7 @@ function App() {
           <Route
             path="/admin/payments/:id/edit"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/payments/:id/edit']}>
                 <EditPayment />
               </ProtectedRoute>
             }
@@ -1746,7 +1460,7 @@ function App() {
           <Route
             path="/admin/payments/add"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/payments/add']}>
                 <AddPayment />
               </ProtectedRoute>
             }
@@ -1754,7 +1468,7 @@ function App() {
           <Route
             path="/admin/certificates/generate"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/certificates/generate']}>
                 <GenerateCertificate />
               </ProtectedRoute>
             }
@@ -1762,7 +1476,7 @@ function App() {
           <Route
             path="/admin/id-cards"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/id-cards']}>
                 <IdCardManagement />
               </ProtectedRoute>
             }
@@ -1770,7 +1484,7 @@ function App() {
           <Route
             path="/admin/id-cards/generate"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/id-cards/generate']}>
                 <GenerateIdCard />
               </ProtectedRoute>
             }
@@ -1778,7 +1492,7 @@ function App() {
           <Route
             path="/admin/id-cards/templates/new"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/id-cards/templates/new']}>
                 <IdCardTemplateForm />
               </ProtectedRoute>
             }
@@ -1786,7 +1500,7 @@ function App() {
           <Route
             path="/admin/id-cards/templates/:id/edit"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/id-cards/templates/:id/edit']}>
                 <IdCardTemplateForm />
               </ProtectedRoute>
             }
@@ -1794,15 +1508,15 @@ function App() {
           <Route
             path="/admin/franchise-certificates"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/franchise-certificates']}>
                 <Navigate to="/admin/transfer-certificates" replace />
               </ProtectedRoute>
             }
           />
-          <Route path="/admin/franchise-certificates/*" element={<ProtectedRoute allowedRoles={['super_admin']}><Navigate to="/admin/transfer-certificates" replace /></ProtectedRoute>} />
+          <Route path="/admin/franchise-certificates/*" element={<ProtectedRoute allowedRoles={routeRoles['/admin/franchise-certificates/*']}><Navigate to="/admin/transfer-certificates" replace /></ProtectedRoute>} />
           <Route path="/admin/student-certificates"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/student-certificates']}>
                 <StudentCertificateManagement />
               </ProtectedRoute>
             }
@@ -1810,7 +1524,7 @@ function App() {
           <Route
             path="/admin/student-certificates/generate"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/student-certificates/generate']}>
                 <GenerateStudentCertificate />
               </ProtectedRoute>
             }
@@ -1818,7 +1532,7 @@ function App() {
           <Route
             path="/admin/student-certificates/templates/new"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/student-certificates/templates/new']}>
                 <StudentCertificateTemplateForm />
               </ProtectedRoute>
             }
@@ -1826,7 +1540,7 @@ function App() {
           <Route
             path="/admin/student-certificates/templates/:id/edit"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/student-certificates/templates/:id/edit']}>
                 <StudentCertificateTemplateForm />
               </ProtectedRoute>
             }
@@ -1834,7 +1548,7 @@ function App() {
           <Route
             path="/admin/student-certificates/templates/edit/:id"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/student-certificates/templates/edit/:id']}>
                 <StudentCertificateTemplateForm />
               </ProtectedRoute>
             }
@@ -1843,7 +1557,7 @@ function App() {
           <Route
             path="/admin/marksheet-templates"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/marksheet-templates']}>
                 <MarksheetManagement />
               </ProtectedRoute>
             }
@@ -1851,7 +1565,7 @@ function App() {
           <Route
             path="/admin/marksheet-templates/new"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin', 'principal', 'vice_principal', 'franchise_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/marksheet-templates/new']}>
                 <MarksheetTemplateForm />
               </ProtectedRoute>
             }
@@ -1859,7 +1573,7 @@ function App() {
           <Route
             path="/admin/marksheet-templates/edit/:id"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin', 'principal', 'vice_principal', 'franchise_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/marksheet-templates/edit/:id']}>
                 <MarksheetTemplateForm />
               </ProtectedRoute>
             }
@@ -1867,7 +1581,7 @@ function App() {
           <Route
             path="/admin/generate-marksheet"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/generate-marksheet']}>
                 <GenerateMarksheet />
               </ProtectedRoute>
             }
@@ -1875,7 +1589,7 @@ function App() {
           <Route
             path="/admin/company-profile"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/company-profile']}>
                 <CompanyProfile />
               </ProtectedRoute>
             }
@@ -1883,7 +1597,7 @@ function App() {
           <Route
             path="/admin/template-assets"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/template-assets']}>
                 <CompanyProfile />
               </ProtectedRoute>
             }
@@ -1891,7 +1605,7 @@ function App() {
           <Route
             path="/admin/online-classes"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/online-classes']}>
                 <ManageOnlineClasses />
               </ProtectedRoute>
             }
@@ -1899,7 +1613,7 @@ function App() {
           <Route
             path="/admin/online-classes/:classId"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/online-classes/:classId']}>
                 <OnlineClassDetails />
               </ProtectedRoute>
             }
@@ -1907,7 +1621,7 @@ function App() {
           <Route
             path="/admin/online-classes/:classId/edit"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/online-classes/:classId/edit']}>
                 <EditOnlineClass />
               </ProtectedRoute>
             }
@@ -1915,7 +1629,7 @@ function App() {
           <Route
             path="/admin/online-classes/add"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/online-classes/add']}>
                 <AddOnlineClass />
               </ProtectedRoute>
             }
@@ -1923,7 +1637,7 @@ function App() {
           <Route
             path="/admin/attendance"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/attendance']}>
                 <ManageAttendance />
               </ProtectedRoute>
             }
@@ -1931,7 +1645,7 @@ function App() {
           <Route
             path="/admin/enquiries"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/enquiries']}>
                 <ManageEnquiries />
               </ProtectedRoute>
             }
@@ -1939,7 +1653,7 @@ function App() {
           <Route
             path="/admin/admissions"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/admissions']}>
                 <ManageAdmissions />
               </ProtectedRoute>
             }
@@ -1947,7 +1661,7 @@ function App() {
           <Route
             path="/admin/gallery"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/gallery']}>
                 <ManageGallery />
               </ProtectedRoute>
             }
@@ -1955,7 +1669,7 @@ function App() {
           <Route
             path="/admin/website-settings"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/website-settings']}>
                 <WebsiteSettings />
               </ProtectedRoute>
             }
@@ -1963,7 +1677,7 @@ function App() {
           <Route
             path="/admin/app-management"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/app-management']}>
                 <AppManagement />
               </ProtectedRoute>
             }
@@ -1971,7 +1685,7 @@ function App() {
           <Route
             path="/admin/notifications"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/notifications']}>
                 <ManageNotifications />
               </ProtectedRoute>
             }
@@ -1979,7 +1693,7 @@ function App() {
           <Route
             path="/admin/profile"
             element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/admin/profile']}>
                 <Profile />
               </ProtectedRoute>
             }
@@ -1989,7 +1703,7 @@ function App() {
           <Route
             path="/school/dashboard"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/dashboard']}>
                 <CampusDashboard />
               </ProtectedRoute>
             }
@@ -1997,7 +1711,7 @@ function App() {
           <Route
             path="/school/ai-insights"
             element={
-              <ProtectedRoute allowedRoles={['school_admin', 'school_owner', 'principal', 'vice_principal', 'franchise_admin', 'super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/ai-insights']}>
                 <AiInsightsPage />
               </ProtectedRoute>
             }
@@ -2005,7 +1719,7 @@ function App() {
           <Route
             path="/school/ai-center"
             element={
-              <ProtectedRoute allowedRoles={['school_admin', 'school_owner', 'principal', 'vice_principal', 'franchise_admin', 'super_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/ai-center']}>
                 <AiInsightsPage />
               </ProtectedRoute>
             }
@@ -2013,7 +1727,7 @@ function App() {
           <Route
             path="/school/admissions"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin', 'principal', 'vice_principal', 'franchise_admin', 'admission_officer']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/admissions']}>
                 <ManageAdmissions />
               </ProtectedRoute>
             }
@@ -2021,7 +1735,7 @@ function App() {
           <Route
             path="/school/manage-notifications"
             element={
-              <ProtectedRoute allowedRoles={['school_admin', 'school_owner', 'franchise_admin', 'principal', 'vice_principal']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/manage-notifications']}>
                 <ManageNotifications />
               </ProtectedRoute>
             }
@@ -2029,7 +1743,7 @@ function App() {
           <Route
             path="/school/notifications"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/notifications']}>
                 <Notifications />
               </ProtectedRoute>
             }
@@ -2037,7 +1751,7 @@ function App() {
           <Route
             path="/school/students"
             element={
-              <ProtectedRoute allowedRoles={['school_admin', 'teacher', 'class_teacher', 'admission_officer']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/students']}>
                 <CampusStudents />
               </ProtectedRoute>
             }
@@ -2045,7 +1759,7 @@ function App() {
           <Route
             path="/school/students/add"
             element={
-              <ProtectedRoute allowedRoles={['school_admin', 'school_owner', 'admission_officer']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/students/add']}>
                 <CampusAddStudent />
               </ProtectedRoute>
             }
@@ -2053,7 +1767,7 @@ function App() {
           <Route
             path="/school/students/:id"
             element={
-              <ProtectedRoute allowedRoles={['school_admin', 'franchise_admin', 'principal', 'teacher', 'class_teacher', 'admission_officer']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/students/:id']}>
                 <StudentDetails />
               </ProtectedRoute>
             }
@@ -2061,7 +1775,7 @@ function App() {
           <Route
             path="/school/students/:id/edit"
             element={
-              <ProtectedRoute allowedRoles={['school_admin', 'franchise_admin', 'principal', 'admission_officer']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/students/:id/edit']}>
                 <CampusEditStudent />
               </ProtectedRoute>
             }
@@ -2069,7 +1783,7 @@ function App() {
           <Route
             path="/school/marksheet-templates"
             element={
-              <ProtectedRoute allowedRoles={['super_admin', 'school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/marksheet-templates']}>
                 <MarksheetManagement />
               </ProtectedRoute>
             }
@@ -2077,7 +1791,7 @@ function App() {
           <Route
             path="/school/marksheet-templates/new"
             element={
-              <ProtectedRoute allowedRoles={['school_admin', 'principal', 'vice_principal', 'franchise_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/marksheet-templates/new']}>
                 <MarksheetTemplateForm />
               </ProtectedRoute>
             }
@@ -2085,7 +1799,7 @@ function App() {
           <Route
             path="/school/marksheet-templates/edit/:id"
             element={
-              <ProtectedRoute allowedRoles={['school_admin', 'principal', 'vice_principal', 'franchise_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/marksheet-templates/edit/:id']}>
                 <MarksheetTemplateForm />
               </ProtectedRoute>
             }
@@ -2093,7 +1807,7 @@ function App() {
           <Route
             path="/school/generate-marksheet"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/generate-marksheet']}>
                 <GenerateMarksheet />
               </ProtectedRoute>
             }
@@ -2101,7 +1815,7 @@ function App() {
           <Route
             path="/school/attendance"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/attendance']}>
                 <CampusAttendance />
               </ProtectedRoute>
             }
@@ -2109,7 +1823,7 @@ function App() {
           <Route
             path="/school/staff-attendance"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/staff-attendance']}>
                 <CampusStaffAttendance />
               </ProtectedRoute>
             }
@@ -2117,7 +1831,7 @@ function App() {
           <Route
             path="/school/financial-ledger"
             element={
-              <ProtectedRoute allowedRoles={['school_admin', 'accountant']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/financial-ledger']}>
                 <FinancialTransactions />
               </ProtectedRoute>
             }
@@ -2125,7 +1839,7 @@ function App() {
           <Route
             path="/school/payments"
             element={
-              <ProtectedRoute allowedRoles={['school_admin', 'accountant']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/payments']}>
                 <CampusPayments />
               </ProtectedRoute>
             }
@@ -2133,7 +1847,7 @@ function App() {
           <Route
             path="/school/fees"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/fees']}>
                 <CampusPayments />
               </ProtectedRoute>
             }
@@ -2141,7 +1855,7 @@ function App() {
           <Route
             path="/school/payments/add"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/payments/add']}>
                 <CampusAddPayment />
               </ProtectedRoute>
             }
@@ -2149,7 +1863,7 @@ function App() {
           <Route
             path="/school/payments/:id/edit"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/payments/:id/edit']}>
                 <CampusEditPayment />
               </ProtectedRoute>
             }
@@ -2157,7 +1871,7 @@ function App() {
           <Route
             path="/school/fees/:id/edit"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/fees/:id/edit']}>
                 <CampusEditPayment />
               </ProtectedRoute>
             }
@@ -2165,7 +1879,7 @@ function App() {
           <Route
             path="/school/certificates"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/certificates']}>
                 <Navigate to="/school/transfer-certificates" replace />
               </ProtectedRoute>
             }
@@ -2173,7 +1887,7 @@ function App() {
           <Route
             path="/school/certificates/*"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/certificates/*']}>
                 <Navigate to="/school/transfer-certificates" replace />
               </ProtectedRoute>
             }
@@ -2181,7 +1895,7 @@ function App() {
           <Route
             path="/school/id-cards"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/id-cards']}>
                 <IdCardManagement />
               </ProtectedRoute>
             }
@@ -2189,7 +1903,7 @@ function App() {
           <Route
             path="/school/id-cards/generate"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/id-cards/generate']}>
                 <GenerateIdCard />
               </ProtectedRoute>
             }
@@ -2197,7 +1911,7 @@ function App() {
           <Route
             path="/school/id-cards/templates/new"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/id-cards/templates/new']}>
                 <IdCardTemplateForm />
               </ProtectedRoute>
             }
@@ -2205,16 +1919,8 @@ function App() {
           <Route
             path="/school/id-cards/templates/:id/edit"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/id-cards/templates/:id/edit']}>
                 <IdCardTemplateForm />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/school/transfer-certificates"
-            element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
-                <Navigate to="/school/transfer-certificates" replace />
               </ProtectedRoute>
             }
           />
@@ -2223,7 +1929,7 @@ function App() {
           <Route
             path="/school/reports"
             element={
-              <ProtectedRoute allowedRoles={['school_admin', 'principal', 'vice_principal', 'franchise_admin', 'accountant']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/reports']}>
                 <ReportsLayout />
               </ProtectedRoute>
             }
@@ -2248,7 +1954,7 @@ function App() {
           <Route
             path="/school/transfer-certificates/templates/*"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/transfer-certificates/templates/*']}>
                 <Navigate to="/school/transfer-certificates" replace />
               </ProtectedRoute>
             }
@@ -2256,7 +1962,7 @@ function App() {
           <Route
             path="/school/student-certificates"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/student-certificates']}>
                 <StudentCertificateManagement />
               </ProtectedRoute>
             }
@@ -2264,7 +1970,7 @@ function App() {
           <Route
             path="/school/student-certificates/templates/new"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/student-certificates/templates/new']}>
                 <StudentCertificateTemplateForm />
               </ProtectedRoute>
             }
@@ -2272,7 +1978,7 @@ function App() {
           <Route
             path="/school/student-certificates/templates/:id/edit"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/student-certificates/templates/:id/edit']}>
                 <StudentCertificateTemplateForm />
               </ProtectedRoute>
             }
@@ -2280,55 +1986,25 @@ function App() {
           <Route
             path="/school/student-certificates/templates/edit/:id"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/student-certificates/templates/edit/:id']}>
                 <StudentCertificateTemplateForm />
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/school/student-certificates"
-            element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
-                <StudentCertificateManagement />
-              </ProtectedRoute>
-            }
-          />
+
           <Route
             path="/school/student-certificates/generate"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/student-certificates/generate']}>
                 <GenerateStudentCertificate />
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/school/student-certificates/templates/new"
-            element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
-                <StudentCertificateTemplateForm />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/school/student-certificates/templates/:id/edit"
-            element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
-                <StudentCertificateTemplateForm />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/school/student-certificates/templates/edit/:id"
-            element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
-                <StudentCertificateTemplateForm />
-              </ProtectedRoute>
-            }
-          />
+
           <Route
             path="/school/online-classes"
             element={
-              <ProtectedRoute allowedRoles={['school_admin', 'teacher', 'class_teacher']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/online-classes']}>
                 <CampusManageOnlineClasses />
               </ProtectedRoute>
             }
@@ -2336,7 +2012,7 @@ function App() {
           <Route
             path="/school/online-classes/:classId"
             element={
-              <ProtectedRoute allowedRoles={['school_admin', 'teacher', 'class_teacher']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/online-classes/:classId']}>
                 <OnlineClassDetails />
               </ProtectedRoute>
             }
@@ -2344,7 +2020,7 @@ function App() {
           <Route
             path="/school/online-classes/:classId/edit"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/online-classes/:classId/edit']}>
                 <EditOnlineClass />
               </ProtectedRoute>
             }
@@ -2352,7 +2028,7 @@ function App() {
           <Route
             path="/school/online-classes/add"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/online-classes/add']}>
                 <CampusAddOnlineClass />
               </ProtectedRoute>
             }
@@ -2360,7 +2036,7 @@ function App() {
           <Route
             path="/school/courses/:courseId"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/courses/:courseId']}>
                 <CourseDetails />
               </ProtectedRoute>
             }
@@ -2368,7 +2044,7 @@ function App() {
           <Route
             path="/school/courses"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/courses']}>
                 <ManageCourses />
               </ProtectedRoute>
             }
@@ -2376,7 +2052,7 @@ function App() {
           <Route
             path="/school/seat-requests"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/seat-requests']}>
                 <Navigate to="/school/students" replace />
               </ProtectedRoute>
             }
@@ -2384,7 +2060,7 @@ function App() {
           <Route
             path="/school/staff"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/staff']}>
                 <ManageStaff />
               </ProtectedRoute>
             }
@@ -2392,7 +2068,7 @@ function App() {
           <Route
             path="/school/staff/add"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/staff/add']}>
                 <AddStaff />
               </ProtectedRoute>
             }
@@ -2400,7 +2076,7 @@ function App() {
           <Route
             path="/school/profile"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/profile']}>
                 <Profile />
               </ProtectedRoute>
             }
@@ -2408,7 +2084,7 @@ function App() {
           <Route
             path="/school/settings"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/settings']}>
                 <CampusSettings />
               </ProtectedRoute>
             }
@@ -2416,7 +2092,7 @@ function App() {
           <Route
             path="/school/subscription"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/subscription']}>
                 <Navigate to="/school/dashboard" replace />
               </ProtectedRoute>
             }
@@ -2424,7 +2100,7 @@ function App() {
           <Route
             path="/school/testimonials"
             element={
-              <ProtectedRoute allowedRoles={['school_admin']}>
+              <ProtectedRoute allowedRoles={routeRoles['/school/testimonials']}>
                 <CampusTestimonials />
               </ProtectedRoute>
             }
@@ -2434,7 +2110,7 @@ function App() {
           <Route
             path="/student/dashboard"
             element={
-              <ProtectedRoute allowedRoles={['student']}>
+              <ProtectedRoute allowedRoles={routeRoles['/student/dashboard']}>
                 <StudentDashboard />
               </ProtectedRoute>
             }
@@ -2442,7 +2118,7 @@ function App() {
           <Route
             path="/student/notifications"
             element={
-              <ProtectedRoute allowedRoles={['student']}>
+              <ProtectedRoute allowedRoles={routeRoles['/student/notifications']}>
                 <Notifications />
               </ProtectedRoute>
             }
@@ -2450,7 +2126,7 @@ function App() {
           <Route
             path="/student/progress"
             element={
-              <ProtectedRoute allowedRoles={['student']}>
+              <ProtectedRoute allowedRoles={routeRoles['/student/progress']}>
                 <StudentProgress />
               </ProtectedRoute>
             }
@@ -2458,7 +2134,7 @@ function App() {
           <Route
             path="/student/courses"
             element={
-              <ProtectedRoute allowedRoles={['student']}>
+              <ProtectedRoute allowedRoles={routeRoles['/student/courses']}>
                 <StudentCourses />
               </ProtectedRoute>
             }
@@ -2466,7 +2142,7 @@ function App() {
           <Route
             path="/student/courses/:courseId"
             element={
-              <ProtectedRoute allowedRoles={['student']}>
+              <ProtectedRoute allowedRoles={routeRoles['/student/courses/:courseId']}>
                 <StudentCourseDetails />
               </ProtectedRoute>
             }
@@ -2474,7 +2150,7 @@ function App() {
           <Route
             path="/student/learn/course/:courseId"
             element={
-              <ProtectedRoute allowedRoles={['student']}>
+              <ProtectedRoute allowedRoles={routeRoles['/student/learn/course/:courseId']}>
                 <CourseLearning />
               </ProtectedRoute>
             }
@@ -2482,7 +2158,7 @@ function App() {
           <Route
             path="/student/chapters"
             element={
-              <ProtectedRoute allowedRoles={['student']}>
+              <ProtectedRoute allowedRoles={routeRoles['/student/chapters']}>
                 <ViewChapters />
               </ProtectedRoute>
             }
@@ -2490,7 +2166,7 @@ function App() {
           <Route
             path="/student/topic/:topicId"
             element={
-              <ProtectedRoute allowedRoles={['student']}>
+              <ProtectedRoute allowedRoles={routeRoles['/student/topic/:topicId']}>
                 <ViewTopic />
               </ProtectedRoute>
             }
@@ -2498,7 +2174,7 @@ function App() {
           <Route
             path="/student/test"
             element={
-              <ProtectedRoute allowedRoles={['student']}>
+              <ProtectedRoute allowedRoles={routeRoles['/student/test']}>
                 <SelectTest />
               </ProtectedRoute>
             }
@@ -2506,7 +2182,7 @@ function App() {
           <Route
             path="/student/take-test"
             element={
-              <ProtectedRoute allowedRoles={['student']}>
+              <ProtectedRoute allowedRoles={routeRoles['/student/take-test']}>
                 <TakeTest />
               </ProtectedRoute>
             }
@@ -2514,7 +2190,7 @@ function App() {
           <Route
             path="/student/exams"
             element={
-              <ProtectedRoute allowedRoles={['student']}>
+              <ProtectedRoute allowedRoles={routeRoles['/student/exams']}>
                 <StudentExams />
               </ProtectedRoute>
             }
@@ -2522,7 +2198,7 @@ function App() {
           <Route
             path="/student/exam/:examId"
             element={
-              <ProtectedRoute allowedRoles={['student']}>
+              <ProtectedRoute allowedRoles={routeRoles['/student/exam/:examId']}>
                 <TakeExam />
               </ProtectedRoute>
             }
@@ -2530,7 +2206,7 @@ function App() {
           <Route
             path="/student/results"
             element={
-              <ProtectedRoute allowedRoles={['student']}>
+              <ProtectedRoute allowedRoles={routeRoles['/student/results']}>
                 <TestResults />
               </ProtectedRoute>
             }
@@ -2538,7 +2214,7 @@ function App() {
           <Route
             path="/student/result/:resultId"
             element={
-              <ProtectedRoute allowedRoles={['student']}>
+              <ProtectedRoute allowedRoles={routeRoles['/student/result/:resultId']}>
                 <ViewResult />
               </ProtectedRoute>
             }
@@ -2546,7 +2222,7 @@ function App() {
           <Route
             path="/student/certificates"
             element={
-              <ProtectedRoute allowedRoles={['student']}>
+              <ProtectedRoute allowedRoles={routeRoles['/student/certificates']}>
                 <MyCertificates />
               </ProtectedRoute>
             }
@@ -2554,7 +2230,7 @@ function App() {
           <Route
             path="/student/id-card"
             element={
-              <ProtectedRoute allowedRoles={['student']}>
+              <ProtectedRoute allowedRoles={routeRoles['/student/id-card']}>
                 <MyIdCard />
               </ProtectedRoute>
             }
@@ -2562,7 +2238,7 @@ function App() {
           <Route
             path="/student/marksheets"
             element={
-              <ProtectedRoute allowedRoles={['student']}>
+              <ProtectedRoute allowedRoles={routeRoles['/student/marksheets']}>
                 <MyMarksheets />
               </ProtectedRoute>
             }
@@ -2570,7 +2246,7 @@ function App() {
           <Route
             path="/student/online-classes/:classId"
             element={
-              <ProtectedRoute allowedRoles={['student']}>
+              <ProtectedRoute allowedRoles={routeRoles['/student/online-classes/:classId']}>
                 <OnlineClassDetails />
               </ProtectedRoute>
             }
@@ -2578,7 +2254,7 @@ function App() {
           <Route
             path="/student/online-classes"
             element={
-              <ProtectedRoute allowedRoles={['student']}>
+              <ProtectedRoute allowedRoles={routeRoles['/student/online-classes']}>
                 <OnlineClasses />
               </ProtectedRoute>
             }
@@ -2586,7 +2262,7 @@ function App() {
           <Route
             path="/student/payments"
             element={
-              <ProtectedRoute allowedRoles={['student']}>
+              <ProtectedRoute allowedRoles={routeRoles['/student/payments']}>
                 <MyPayments />
               </ProtectedRoute>
             }
@@ -2594,7 +2270,7 @@ function App() {
           <Route
             path="/student/attendance"
             element={
-              <ProtectedRoute allowedRoles={['student']}>
+              <ProtectedRoute allowedRoles={routeRoles['/student/attendance']}>
                 <MyAttendance />
               </ProtectedRoute>
             }
@@ -2602,7 +2278,7 @@ function App() {
           <Route
             path="/student/profile"
             element={
-              <ProtectedRoute allowedRoles={['student']}>
+              <ProtectedRoute allowedRoles={routeRoles['/student/profile']}>
                 <Profile />
               </ProtectedRoute>
             }
@@ -2610,7 +2286,7 @@ function App() {
           <Route
             path="/student/testimonials"
             element={
-              <ProtectedRoute allowedRoles={['student']}>
+              <ProtectedRoute allowedRoles={routeRoles['/student/testimonials']}>
                 <StudentReviews />
               </ProtectedRoute>
             }
@@ -2618,12 +2294,13 @@ function App() {
           <Route
             path="/student/reviews"
             element={
-              <ProtectedRoute allowedRoles={['student']}>
+              <ProtectedRoute allowedRoles={routeRoles['/student/reviews']}>
                 <StudentReviews />
               </ProtectedRoute>
             }
           />
           {/* Seamless redirect for any legacy bookmarks */}
+          <Route path="/teacher/notifications" element={<ProtectedRoute allowedRoles={routeRoles['/teacher/notifications']}><Notifications /></ProtectedRoute>} />
           <Route path="/franchise_admin/*" element={<LegacySchoolPathRedirect />} />
         </Routes>
       </Router>

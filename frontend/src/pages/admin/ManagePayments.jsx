@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import Layout from '../../components/Layout';
 import PageHeader from '../../components/PageHeader';
@@ -31,7 +31,13 @@ const ManagePayments = ({ isFranchise = false }) => {
   const navigate = useNavigate();
 
   // Active view tab: 'counter' | 'ledger' | 'defaulters' | 'daily'
-  const [activeTab, setActiveTab] = useState('counter');
+  const [navParams, setNavParams] = useSearchParams();
+  const activeTab = ["counter","ledger","defaulters","daily"].includes(navParams.get('tab')) ? navParams.get('tab') : 'counter';
+  const setActiveTab = tab => setNavParams(previous => {
+    const next = new URLSearchParams(previous);
+    next.set('tab', tab);
+    return next;
+  });
   const [loading, setLoading] = useState(false);
   const [showDayBookModal, setShowDayBookModal] = useState(false);
 

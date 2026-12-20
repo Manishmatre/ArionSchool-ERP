@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import Layout from '../../components/Layout';
 import PageHeader from '../../components/PageHeader';
@@ -20,14 +20,13 @@ import {
 
 const SchoolFees = ({ defaultTab = 'structures' }) => {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState(defaultTab);
+  const { pathname } = useLocation();
+  const [params, setParams] = useSearchParams();
+  const activeTab = ['structures', 'defaulters', 'daily'].includes(params.get('tab')) ? params.get('tab') : defaultTab;
+  const setActiveTab = tab => setParams({ tab });
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (defaultTab) {
-      setActiveTab(defaultTab);
-    }
-  }, [defaultTab]);
+
 
   // Masters
   const [classes, setClasses] = useState([]);
@@ -175,7 +174,7 @@ const SchoolFees = ({ defaultTab = 'structures' }) => {
             <Button variant="outline" onClick={() => setShowCollectModal(true)}>
               Quick Modal
             </Button>
-            <Button variant="primary" icon={TbCurrencyRupee} onClick={() => navigate('/admin/payments')}>
+            <Button variant="primary" icon={TbCurrencyRupee} onClick={() => navigate(pathname.startsWith('/school/') ? '/school/payments' : '/admin/payments')}>
               Open Fee Collection Desk
             </Button>
           </div>

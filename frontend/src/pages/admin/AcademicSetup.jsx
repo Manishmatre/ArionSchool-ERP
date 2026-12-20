@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams, useLocation } from 'react-router-dom';
+import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import Layout from '../../components/Layout';
 import PageHeader from '../../components/PageHeader';
@@ -76,7 +76,12 @@ const AcademicWorkspace = ({ defaultTab, campusId }) => {
     return 'classes';
   };
 
-  const [activeTab, setActiveTab] = useState(getInitialTab);
+  const navigate = useNavigate();
+  const activeTab = getInitialTab();
+  const setActiveTab = tab => {
+    const destination = { sessions: 'academic-years', classes: 'classes', subjects: 'subjects', houses: 'academic-setup?tab=houses' }[tab];
+    if (destination) navigate('/' + location.pathname.split('/')[1] + '/' + destination);
+  };
   const [loading, setLoading] = useState(true);
 
   // Data states

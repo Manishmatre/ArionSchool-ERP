@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import AdmissionEnquiries from './AdmissionEnquiries';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useAuth } from '../../context/AuthContext';
 import Layout from '../../components/Layout';
@@ -52,7 +52,13 @@ const ManageAdmissions = () => {
   const [loading, setLoading] = useState(true);
 
   // Filters & Tabs
-  const [activeTab, setActiveTab] = useState('all');
+  const [navParams, setNavParams] = useSearchParams();
+  const activeTab = ["all","pending","enquiries","contacted","verified","approved","enrolled","rejected"].includes(navParams.get('tab')) ? navParams.get('tab') : 'all';
+  const setActiveTab = tab => setNavParams(previous => {
+    const next = new URLSearchParams(previous);
+    next.set('tab', tab);
+    return next;
+  });
   const [searchTerm, setSearchTerm] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('all');
 
