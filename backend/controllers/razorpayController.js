@@ -527,7 +527,7 @@ exports.createPaymentLink = async (req, res) => {
 
     const studentName = `${student.personalInfo?.firstName || ''} ${student.personalInfo?.lastName || ''}`.trim() || 'Student';
     const className = student.schoolClass?.name || 'Class 10';
-    const schoolName = student.franchise?.name || 'SES Educare High School & Academy';
+    const schoolName = student.franchise?.name || 'ArionSchool ERP';
     const parentPhone = student.parentInfo?.phone || student.parent?.mobile || student.contactInfo?.phone || student.guardianInfo?.phone || student.personalInfo?.phone;
     const parentEmail = student.parentInfo?.email || student.parent?.email || student.contactInfo?.email || student.personalInfo?.email;
 

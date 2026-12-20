@@ -6,7 +6,7 @@ import { platformApi } from '../api/platformApi';
 
 export default function DomainsPage() {
   const [domains, setDomains] = useState([]);
-  const [domainConfig, setDomainConfig] = useState({ primaryDomain: 'seseducare.com', appDomain: 'myapp.seseducare.com' });
+  const [domainConfig, setDomainConfig] = useState({ primaryDomain: 'arionschool.com', appDomain: 'app.arionschool.com' });
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({ subdomain: '', customDomain: '', domainVerified: false });
@@ -17,8 +17,8 @@ export default function DomainsPage() {
       const [res, configRes] = await Promise.all([platformApi.getDomains(), platformApi.getConfig()]);
       setDomains(res.data?.data || []);
       setDomainConfig({
-        primaryDomain: configRes.data?.data?.primaryDomain || 'seseducare.com',
-        appDomain: configRes.data?.data?.appDomain || 'myapp.seseducare.com'
+        primaryDomain: configRes.data?.data?.primaryDomain || 'arionschool.com',
+        appDomain: configRes.data?.data?.appDomain || 'app.arionschool.com'
       });
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to load domains');

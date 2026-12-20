@@ -9,27 +9,27 @@ const platformConfigSchema = new mongoose.Schema({
   },
   companyName: {
     type: String,
-    default: 'STARTOLOGY EDUCARE SERVICES PRIVATE LIMITED'
+    default: 'ArionexTech'
   },
   productName: {
     type: String,
-    default: 'Arion School'
+    default: 'ArionSchool ERP'
   },
   primaryDomain: {
     type: String,
-    default: 'seseducare.com'
+    default: 'arionschool.com'
   },
   appDomain: {
     type: String,
-    default: 'myapp.seseducare.com'
+    default: 'app.arionschool.com'
   },
   adminConsoleDomain: {
     type: String,
-    default: 'admin.seseducare.com'
+    default: 'admin.arionschool.com'
   },
   supportEmail: {
     type: String,
-    default: 'seseducare@gmail.com'
+    default: 'support@arionschool.com'
   },
   supportPhone: {
     type: String,
@@ -41,7 +41,7 @@ const platformConfigSchema = new mongoose.Schema({
   },
   maintenanceMessage: {
     type: String,
-    default: 'SES Educare is undergoing scheduled maintenance. Please check back soon.'
+    default: 'ArionSchool ERP is undergoing scheduled maintenance. Please check back soon.'
   },
   defaultTrialDays: {
     type: Number,
@@ -67,6 +67,8 @@ const platformConfigSchema = new mongoose.Schema({
 }, {
   timestamps: true
 });
+
+require('../utils/productBranding').useBrandDefaults(platformConfigSchema, 'platform');
 
 module.exports = mongoose.model('PlatformConfig', platformConfigSchema);
 

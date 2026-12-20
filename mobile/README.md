@@ -1,6 +1,6 @@
-# SES EDUCARE - Cross-Platform Mobile Application (Android & iOS)
+# ArionSchool ERP - Cross-Platform Mobile Application (Android & iOS)
 
-A complete, production-grade native mobile application built with **React Native (Expo)** designed specifically for **Students** of SES Educare. Works seamlessly on both **Android** and **iOS** devices.
+A complete, production-grade native mobile application built with **React Native (Expo)** designed specifically for **Students** of ArionSchool ERP. Works seamlessly on both **Android** and **iOS** devices.
 
 ---
 
@@ -38,7 +38,7 @@ A complete, production-grade native mobile application built with **React Native
 
 ### 5. 🪪 Digital Student Records & ID Card
 - **Digital Student ID Card**:
-  - Institute header with SES Educare branding.
+  - Institute header with ArionSchool ERP branding.
   - Student photo, official Roll Number, Course, and Franchise branch.
   - Digital barcode with verified credential watermark.
 - **Attendance Tracker**: Overall attendance percentage, present/absent counts, and chronological class logs.

@@ -46,12 +46,12 @@ export default function LoginScreen() {
   // ─── Direct Google OAuth hook ─────────────────────────────────────────────
   // Directly opens native Google account selector with 'select_account'
   const redirectUri = Platform.select({
-    // Google rejects the short "seseducare" callback scheme on Android.
+    // Google rejects the short callback scheme on Android.
     // Match the registered Android package using a reverse-domain callback.
     android: AuthSession.makeRedirectUri({
       native: 'com.seseducare.lms:///oauthredirect',
     }),
-    default: AuthSession.makeRedirectUri({ scheme: 'seseducare' }),
+    default: AuthSession.makeRedirectUri({ scheme: 'arionschool' }),
   });
 
   const [request, response, promptAsync] = Google.useAuthRequest({
@@ -186,7 +186,7 @@ export default function LoginScreen() {
               resizeMode="contain"
             />
             <Text style={{ fontSize: 24, fontWeight: '800', color: '#ffffff', letterSpacing: 0.5, marginTop: 4 }}>ArionSchool ERP</Text>
-            <Text style={styles.brandTagline}>SES Educare • Unified Campus Operating System</Text>
+            <Text style={styles.brandTagline}>by ArionexTech</Text>
           </View>
 
           {/* Login Card */}

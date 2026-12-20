@@ -27,7 +27,7 @@ export default function AiAssistantDrawer({ isOpen, setIsOpen }) {
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      content: `Hello! I am **Arion AI Copilot**, your school AI assistant for **${schoolName || 'Arion School'}**. How can I help you today with attendance, fee insights, or academic operations?`
+      content: `Hello! I am **Arion AI Copilot**, your school AI assistant for **${schoolName || 'ArionSchool ERP'}**. How can I help you today with attendance, fee insights, or academic operations?`
     }
   ]);
   const [input, setInput] = useState('');
@@ -59,7 +59,7 @@ export default function AiAssistantDrawer({ isOpen, setIsOpen }) {
       const response = await aiAssistantChat({
         message: text,
         conversationId,
-        schoolName: schoolName || branding?.schoolName || 'Arion School'
+        schoolName: schoolName || branding?.schoolName || 'ArionSchool ERP'
       });
 
       if (response.data?.success) {
@@ -151,7 +151,7 @@ export default function AiAssistantDrawer({ isOpen, setIsOpen }) {
                     </span>
                   </h3>
                   <p className="text-[11px] text-slate-500 truncate max-w-[46vw] sm:max-w-[220px]">
-                    {schoolName || 'Arion School Management ERP'}
+                    {schoolName || 'ArionSchool ERP Management ERP'}
                   </p>
                 </div>
               </div>

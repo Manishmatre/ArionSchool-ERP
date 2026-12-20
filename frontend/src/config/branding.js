@@ -1,34 +1,34 @@
 /**
- * Arion School - Centralized School ERP Branding
- * Organization: STARTOLOGY EDUCARE SERVICES PRIVATE LIMITED
- * Product: Arion School School Management ERP
+ * ArionSchool ERP - Centralized School ERP Branding
+ * Organization: ArionexTech
+ * Product: ArionSchool ERP
  */
 
-export const SES_DEFAULT_BRANDING = {
+export const ARION_DEFAULT_BRANDING = {
   identity: {
-    schoolName: 'Arion School',
+    schoolName: 'ArionSchool ERP',
     shortName: 'Arion',
     motto: 'One Platform. Complete School Management.',
     description: 'School management platform for students, families, staff and school leaders.',
     affiliationBoard: 'CBSE',
     registrationNumber: '',
     address: {
-      street: 'Gariyaband Road, Rajim',
-      city: 'Rajim',
-      state: 'Chhattisgarh',
-      pincode: '493885',
+      street: '',
+      city: '',
+      state: '',
+      pincode: '',
       country: 'India'
     },
     contact: {
-      phone: '+91 91651 79272',
-      email: 'seseducare@gmail.com',
-      websiteUrl: 'https://seseducare.com'
+      phone: import.meta.env.VITE_SUPPORT_PHONE || '',
+      email: import.meta.env.VITE_SUPPORT_EMAIL || '',
+      websiteUrl: 'https://arionschool.com'
     }
   },
   visual: {
-    logoUrl: '',
-    secondaryLogoUrl: '',
-    loginLogoUrl: '',
+    logoUrl: '/arionschool-logo.png',
+    secondaryLogoUrl: '/arionschool-logo.png',
+    loginLogoUrl: '/arionschool-logo.png',
     faviconUrl: '/favicon.ico',
     primaryColor: '#0f172a',    // Deep Navy Blue
     secondaryColor: '#2563eb',  // Royal Blue
@@ -39,7 +39,7 @@ export const SES_DEFAULT_BRANDING = {
     themeMode: 'brand-chrome'
   },
   login: {
-    welcomeTitle: 'Welcome to Arion School',
+    welcomeTitle: 'Welcome to ArionSchool ERP',
     welcomeSubtitle: 'Unified School Management ERP Platform',
     bannerImageUrl: '',
     bgImageUrl: '',
@@ -52,12 +52,12 @@ export const SES_DEFAULT_BRANDING = {
     status: 'active'
   },
   attribution: {
-    productName: 'Arion School',
-    developerCompany: 'STARTOLOGY EDUCARE SERVICES PRIVATE LIMITED',
-    poweredByText: 'Powered by Arion School',
-    copyright: `© ${new Date().getFullYear()} Arion School. All rights reserved.`
+    productName: 'ArionSchool ERP',
+    developerCompany: 'ArionexTech',
+    poweredByText: 'ArionSchool ERP by ArionexTech',
+    copyright: `© ${new Date().getFullYear()} ArionSchool ERP. All rights reserved.`
   }
 };
 
-export default SES_DEFAULT_BRANDING;
+export default ARION_DEFAULT_BRANDING;
 

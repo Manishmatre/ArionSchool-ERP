@@ -630,7 +630,7 @@ exports.createStudent = async (req, res, next) => {
       try {
         await sendEmail({
           email: createdUser.email,
-          subject: 'Your Arion School student account is ready',
+          subject: 'Your ArionSchool ERP student account is ready',
           message: 'Your school has created a student account. Sign in through your school portal using this email address. Use Forgot password to set a new password.'
         });
         welcomeEmailSent = true;
@@ -807,8 +807,8 @@ exports.getStudentDashboard = async (req, res, next) => {
         academicStatus: student.academicStatus || 'Active',
         franchise: student.franchise ? {
           _id: student.franchise._id,
-          name: student.franchise.name || student.franchise.franchiseName || 'SES Main Learning Center',
-          centerCode: student.franchise.centerCode || 'SES-HQ',
+          name: student.franchise.name || student.franchise.franchiseName || 'Main Campus',
+          centerCode: student.franchise.centerCode || 'ARION-HQ',
           city: student.franchise.city || '',
           state: student.franchise.state || '',
           phone: student.franchise.phone || '',

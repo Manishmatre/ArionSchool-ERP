@@ -25,12 +25,15 @@ async function checkSmallScreens(page, base, button) {
   await page.goto(base + '/');
   const header = page.locator('.school-home header');
   await header.waitFor();
+  await header.getByText('ArionSchool ERP', { exact: true }).waitFor();
+  await header.getByText('by ArionexTech', { exact: true }).waitFor();
+  await header.locator('img').first().evaluate(el => el.decode());
   for (const width of [320, 360, 390, 501, 640, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 740 });
     await assertFits(page, 'Homepage');
     assert.equal(await header.locator('a[href="/login"]:visible').count(), 1);
     assert.equal(await button('Open navigation').isVisible(), width < 1280);
-    const logo = await header.locator('a[href="/"] svg').boundingBox();
+    const logo = await header.locator('a[href="/"] img').boundingBox();
     assert.ok(logo.width >= 16 && logo.height >= 16, 'Logo should not collapse');
     if (width < 640) assert.ok((await header.boundingBox()).height < 90, 'Phone header should fit one row');
   }

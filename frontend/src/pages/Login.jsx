@@ -141,13 +141,9 @@ const Login = () => {
       <div className="relative min-w-0 max-w-md w-full break-words">
         <div className="bg-white/95 backdrop-blur rounded-2xl shadow-pop border border-white/20 p-5 sm:p-8">
           <div className="text-center mb-5 sm:mb-8">
-            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-700 shadow-lg shadow-primary-500/30 mb-4 p-2">
-              {logoUrl ? (
-                <img src={logoUrl} alt={schoolName} className="max-h-full max-w-full object-contain" />
-              ) : (
-                <FiAward className="text-2xl text-white" />
-              )}
-            </div>
+            <img src={branding.visual?.loginLogoUrl && branding.visual.loginLogoUrl !== '/arionschool-logo.png'
+              ? branding.visual.loginLogoUrl : logoUrl || '/arionschool-logo.png'} alt={schoolName}
+              className="h-16 max-w-full mx-auto object-contain mb-4" />
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{branding.login?.welcomeTitle || schoolName}</h1>
             <p className="text-xs text-slate-500 mt-1">{branding.login?.welcomeSubtitle || `${branding.identity?.motto || 'School Management ERP'} • ${branding.identity?.address?.city || 'Napier Town'}`}</p>
           </div>
@@ -236,10 +232,10 @@ const Login = () => {
           </div>
         </div>
 
-        <p className="text-center text-xs text-slate-500 mt-6">
+        <p className="text-center text-xs text-slate-300 mt-6">
           © {new Date().getFullYear()} {schoolName}
           {showPlatformAttribution ? (
-            <span> • Powered by <span className="font-semibold text-slate-200">Arion School</span> (STARTOLOGY EDUCARE SERVICES PRIVATE LIMITED)</span>
+            <span>{schoolName === 'ArionSchool ERP' ? '' : ' • ArionSchool ERP'} by <strong className="text-white">ArionexTech</strong></span>
           ) : (
             <span>. All rights reserved.</span>
           )}

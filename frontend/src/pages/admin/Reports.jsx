@@ -331,7 +331,7 @@ const Reports = () => {
       const exportedAt = new Date().toISOString();
       const bundle = {
         schemaVersion: 1,
-        source: 'Arion School Reports',
+        source: 'ArionSchool ERP Reports',
         exportedAt,
         reports: successful.map(({ report, data }) => ({
           id: reportKey(report.categoryId, report.id),
@@ -342,7 +342,7 @@ const Reports = () => {
       };
       const dateStamp = exportedAt.slice(0, 10);
       if (format === 'json') {
-        downloadFile(JSON.stringify(bundle, null, 2), 'application/json;charset=utf-8', `ses-reports-${dateStamp}.json`);
+        downloadFile(JSON.stringify(bundle, null, 2), 'application/json;charset=utf-8', `arionschool-reports-${dateStamp}.json`);
       } else {
         const records = successful.flatMap(({ report, data }) => extractRecords(data).map((record) => ({
           Report: report.title,
@@ -353,7 +353,7 @@ const Reports = () => {
           toast.info('The selected reports returned no rows to export.');
           return;
         }
-        downloadFile(`\uFEFF${recordsToCsv(records)}`, 'text/csv;charset=utf-8', `ses-reports-${dateStamp}.csv`);
+        downloadFile(`\uFEFF${recordsToCsv(records)}`, 'text/csv;charset=utf-8', `arionschool-reports-${dateStamp}.csv`);
       }
 
       const truncatedCount = successful.filter(({ data }) => data?.truncated).length;
@@ -391,7 +391,7 @@ const Reports = () => {
       setImportedSnapshot({ fileName: file.name, importedAt: new Date().toISOString(), reports: importedReports });
       toast.success(`Imported ${importedReports.length} report snapshot(s) for review.`);
     } catch (error) {
-      toast.error(error.message || 'Could not read this report file. Use a CSV or a SES report JSON export.');
+      toast.error(error.message || 'Could not read this report file. Use a CSV or an ArionSchool ERP report JSON export.');
     } finally {
       setIsImporting(false);
     }
@@ -401,14 +401,14 @@ const Reports = () => {
     if (!importedSnapshot) return;
     const stamp = new Date().toISOString().slice(0, 10);
     if (format === 'json') {
-      downloadFile(JSON.stringify({ schemaVersion: 1, source: 'Arion School imported snapshot', ...importedSnapshot }, null, 2), 'application/json;charset=utf-8', `ses-imported-report-${stamp}.json`);
+      downloadFile(JSON.stringify({ schemaVersion: 1, source: 'ArionSchool ERP imported snapshot', ...importedSnapshot }, null, 2), 'application/json;charset=utf-8', `arionschool-imported-report-${stamp}.json`);
       return;
     }
     if (!importedRows.length) {
       toast.info('This imported snapshot does not contain rows to export.');
       return;
     }
-    downloadFile(`\uFEFF${recordsToCsv(importedRows)}`, 'text/csv;charset=utf-8', `ses-imported-report-${stamp}.csv`);
+    downloadFile(`\uFEFF${recordsToCsv(importedRows)}`, 'text/csv;charset=utf-8', `arionschool-imported-report-${stamp}.csv`);
   };
 
   return (

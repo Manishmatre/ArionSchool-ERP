@@ -19,10 +19,10 @@ async function send(email, token, ticket) {
     const client = nodemailer.createTransport({ host, port, secure: port === 465, requireTLS: true,
       auth: { user, pass }, connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 10000 });
     const result = await client.sendMail(ticket ? {
-      to: email, from, subject: 'SES Educare support escalation',
+      to: email, from, subject: 'ArionSchool ERP support escalation',
       text: 'An overdue support ticket was assigned to you. Sign in to review it.\n\n' + origin + '/support?ticket=' + ticket
-    } : { to: email, from, subject: 'Activate your SES Educare company account',
-      text: 'Your company administrator invited you to SES Educare. Use this private link within 48 hours to set your password.\n\n' +
+    } : { to: email, from, subject: 'Activate your ArionSchool ERP company account',
+      text: 'Your company administrator invited you to ArionSchool ERP. Use this private link within 48 hours to set your password.\n\n' +
         origin + '/activate#' + token + '\n\nIf you did not expect this invitation, contact your administrator.' });
     return result.accepted?.some(recipient => String(recipient).toLowerCase() === email.toLowerCase()) ? 'accepted' : 'unconfirmed';
   } catch { return 'unconfirmed'; }

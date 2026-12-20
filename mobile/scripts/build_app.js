@@ -9,7 +9,7 @@ const mobilePkgPath = path.join(mobileDir, 'package.json');
 const versionJsPath = path.join(mobileDir, 'src', 'config', 'version.js');
 
 console.log('====================================================');
-console.log('🚀  SES Educare Full Mobile Release Build Pipeline  ');
+console.log('🚀  ArionSchool ERP Full Mobile Release Build Pipeline  ');
 console.log('====================================================\n');
 
 // 1. Read / Bump App Version & Build Serial
@@ -108,26 +108,15 @@ if (!fs.existsSync(releaseApkPath)) {
 }
 console.log('✅ Android Release APK compiled successfully.\n');
 
-// 3. Export iOS Assets & Package IPA
-console.log('🍎 Step 2/3: Exporting iOS Bundle & Packaging .IPA...');
-try {
-  execSync('npx expo export --platform ios --output-dir dist/ios_export', {
-    cwd: mobileDir,
-    stdio: 'inherit'
-  });
-  execSync(`node "${path.join(mobileDir, 'scripts', 'build_ipa.js')}"`, {
-    cwd: mobileDir,
-    stdio: 'inherit'
-  });
-} catch (e) {
-  console.warn('⚠️ iOS IPA build warning:', e.message);
-}
-console.log('✅ iOS Package generated successfully.\n');
+// 3. Only publish an iOS installer supplied by the release pipeline.
+const signedIos = Boolean(process.env.ARIONSCHOOL_SIGNED_IPA);
+if (signedIos) require('./build_ipa');
+else console.log('iOS signing is pending. Publishing Android only.');
 
 // 4. Distribute to Root, Backend & Frontend Public, and Clean Old Versions
 console.log('📂 Step 3/3: Distributing packages and cleaning old releases...');
-const targetApkName = `SES-Educare-v${versionName}.apk`;
-const targetIpaName = `SES-Educare-v${versionName}.ipa`;
+const targetApkName = `ArionSchool-ERP-v${versionName}.apk`;
+const targetIpaName = `ArionSchool-ERP-v${versionName}.ipa`;
 
 const distDirs = [
   rootDir,
@@ -141,7 +130,7 @@ for (const dir of distDirs) {
   // Clean older versions
   const existingFiles = fs.readdirSync(dir);
   for (const file of existingFiles) {
-    if (file.startsWith('SES-Educare') && (file.endsWith('.apk') || file.endsWith('.ipa'))) {
+    if (file.startsWith('ArionSchool-ERP') && (file.endsWith('.apk') || file.endsWith('.ipa'))) {
       if (file !== targetApkName && file !== targetIpaName) {
         try {
           fs.unlinkSync(path.join(dir, file));
@@ -157,8 +146,8 @@ for (const dir of distDirs) {
   console.log(`  + Deployed APK -> ${path.relative(rootDir, destApk)}`);
 
   // Copy fresh IPA if exists
-  const sourceIpa = path.join(rootDir, targetIpaName);
-  if (dir !== rootDir && fs.existsSync(sourceIpa)) {
+  const sourceIpa = path.join(mobileDir, 'dist', targetIpaName);
+  if (signedIos && fs.existsSync(sourceIpa)) {
     const destIpa = path.join(dir, targetIpaName);
     fs.copyFileSync(sourceIpa, destIpa);
     console.log(`  + Deployed IPA -> ${path.relative(rootDir, destIpa)}`);
@@ -169,6 +158,6 @@ console.log('\n====================================================');
 console.log(`🎉 Build & Distribution Complete!`);
 console.log(`   Latest Version: v${versionName} (Build: ${versionCode})`);
 console.log(`   APK: ${targetApkName}`);
-console.log(`   IPA: ${targetIpaName}`);
+if (signedIos) console.log(`   IPA: ${targetIpaName}`);
 console.log('====================================================\n');
 

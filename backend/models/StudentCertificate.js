@@ -99,9 +99,9 @@ StudentCertificateSchema.pre('save', async function(next) {
       
       let nextNumber = 1;
       if (lastCertificate && lastCertificate.certificateNumber) {
-        // Extract the numeric part from SES-CERT-YYYY-NNNN format
+        // Extract the numeric part from ARION-CERT-YYYY-NNNN format
         const parts = lastCertificate.certificateNumber.split('-');
-        if (parts.length === 4 && parts[0] === 'SES' && parts[1] === 'CERT') {
+        if (parts.length === 4 && ['ARION', 'SES'].includes(parts[0]) && parts[1] === 'CERT') {
           const year = parts[2];
           const currentYear = new Date().getFullYear();
           
@@ -115,12 +115,12 @@ StudentCertificateSchema.pre('save', async function(next) {
       }
       
       const year = new Date().getFullYear();
-      this.certificateNumber = `SES-CERT-${year}-${String(nextNumber).padStart(4, '0')}`;
+      this.certificateNumber = `ARION-CERT-${year}-${String(nextNumber).padStart(4, '0')}`;
     } catch (error) {
       // Fallback to simple count if there's an error
       const count = await this.constructor.countDocuments();
       const year = new Date().getFullYear();
-      this.certificateNumber = `SES-CERT-${year}-${String(count + 1).padStart(4, '0')}`;
+      this.certificateNumber = `ARION-CERT-${year}-${String(count + 1).padStart(4, '0')}`;
     }
   }
   

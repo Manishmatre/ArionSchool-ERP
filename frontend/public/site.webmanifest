@@ -1,7 +1,7 @@
 {
-  "name": "Arion School",
-  "short_name": "Arion School",
-  "description": "Arion School - Complete School Management ERP by ArionexTech. One Platform. Complete School Management.",
+  "name": "ArionSchool ERP",
+  "short_name": "ArionSchool ERP",
+  "description": "ArionSchool ERP - Complete School Management ERP by ArionexTech. One Platform. Complete School Management.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f8fafc",

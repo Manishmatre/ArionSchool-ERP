@@ -115,13 +115,13 @@ export default function FeesScreen({ route, navigation }) {
         tx.transactionNumber ||
         tx.receiptNo ||
         tx.transactionId ||
-        (tx._id ? `SES-TXN-${tx._id.slice(-6).toUpperCase()}` : 'Payment');
+        (tx._id ? `ARION-TXN-${tx._id.slice(-6).toUpperCase()}` : 'Payment');
       const amount = tx.amount ? `₹${formatCurrency(tx.amount)}` : 'N/A';
       const date = tx.paidAt || tx.paymentDate || tx.createdAt ? formatDate(tx.paidAt || tx.paymentDate || tx.createdAt, true) : 'Recent';
       const status = (tx.status || tx.paymentStatus || 'pending').toUpperCase();
 
       await Share.share({
-        message: `SES EDUCARE - Official Payment Record\nReceipt / Txn ID: ${receiptNo}\nStudent: ${studentName}\nAmount: ${amount}\nDate: ${date}\nPayment Method: ${(tx.paymentMethod || 'Cash').toUpperCase()}\nStatus: ${status}`,
+        message: `ArionSchool ERP - Official Payment Record\nReceipt / Txn ID: ${receiptNo}\nStudent: ${studentName}\nAmount: ${amount}\nDate: ${date}\nPayment Method: ${(tx.paymentMethod || 'Cash').toUpperCase()}\nStatus: ${status}`,
       });
     } catch {}
   };
@@ -320,7 +320,7 @@ export default function FeesScreen({ route, navigation }) {
             tx.transactionNumber ||
             tx.receiptNo ||
             tx.transactionId ||
-            (tx._id ? `SES-TXN-${String(tx._id).slice(-6).toUpperCase()}` : `TXN-${idx + 1}`);
+            (tx._id ? `ARION-TXN-${String(tx._id).slice(-6).toUpperCase()}` : `TXN-${idx + 1}`);
           const dateStr =
             tx.paidAt || tx.paymentDate || tx.createdAt
               ? formatDate(tx.paidAt || tx.paymentDate || tx.createdAt, true)

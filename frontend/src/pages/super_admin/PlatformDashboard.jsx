@@ -96,7 +96,7 @@ export default function PlatformDashboard() {
   return (
     <Layout
       title="Platform SaaS Super Admin"
-      breadcrumbs="STARTOLOGY EDUCARE SERVICES PRIVATE LIMITED / Platform Overview"
+      breadcrumbs="ArionexTech / Platform Overview"
       actions={(
         <div className="flex items-center gap-2">
           <Button
@@ -340,7 +340,7 @@ export default function PlatformDashboard() {
         >
           <form onSubmit={handleBroadcastSubmit} className="space-y-4 text-xs">
             <p className="text-slate-500">
-              Send an urgent platform-wide notification to all school administrators and principals across Arion School SaaS.
+              Send an urgent platform-wide notification to all school administrators and principals across ArionSchool ERP SaaS.
             </p>
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Announcement Headline *</label>

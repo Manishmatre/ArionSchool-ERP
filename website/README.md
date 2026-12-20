@@ -1,4 +1,4 @@
-# SES Educare - Educational Franchise Website
+# ArionSchool ERP - Educational Franchise Website
 
 A modern, professional, and conversion-focused website for an educational brand offering both franchise opportunities and student services.
 

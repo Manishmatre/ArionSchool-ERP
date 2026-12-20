@@ -40,8 +40,8 @@ async function updateStudentIds() {
       let sequenceNumber = 1;
       
       for (const student of yearStudents) {
-        const newStudentId = `SES-STU-${year}-${String(sequenceNumber).padStart(4, '0')}`;
-        const newEnrollmentNumber = `SES-ENR-${year}-${String(sequenceNumber).padStart(4, '0')}`;
+        const newStudentId = `ARION-STU-${year}-${String(sequenceNumber).padStart(4, '0')}`;
+        const newEnrollmentNumber = `ARION-ENR-${year}-${String(sequenceNumber).padStart(4, '0')}`;
         
         const oldStudentId = student.studentId || 'No ID';
         
@@ -80,7 +80,7 @@ async function updateStudentIds() {
       let sequenceNumber = 1;
       
       for (const certificate of yearCertificates) {
-        const newCertificateNumber = `SES-CERT-${year}-${String(sequenceNumber).padStart(4, '0')}`;
+        const newCertificateNumber = `ARION-CERT-${year}-${String(sequenceNumber).padStart(4, '0')}`;
         
         const oldCertificateNumber = certificate.certificateNumber || 'No ID';
         

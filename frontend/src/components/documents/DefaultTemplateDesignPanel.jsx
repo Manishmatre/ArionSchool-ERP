@@ -237,7 +237,7 @@ export default function DefaultTemplateDesignPanel({ type = 'certificate', onSav
 
   const currentPreset = presets.find(p => p.id === selectedStyle) || presets[0];
   const schoolName = branding?.identity?.schoolName || 'Arion International Academy';
-  const schoolLogo = branding?.visual?.logoUrl || '/seseducare-logo.png';
+  const schoolLogo = branding?.visual?.logoUrl || '/arionschool-logo.png';
 
   return (
     <div className="space-y-6">

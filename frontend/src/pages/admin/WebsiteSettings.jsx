@@ -139,7 +139,7 @@ const WebsiteSettings = () => {
                 name="siteName"
                 value={settings.siteName || ''}
                 onChange={handleChange}
-                placeholder="e.g. Arion School"
+                placeholder="e.g. ArionSchool ERP"
               />
               <TextField
                 label="Site Tagline"

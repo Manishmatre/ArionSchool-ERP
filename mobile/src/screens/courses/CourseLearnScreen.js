@@ -60,7 +60,7 @@ export default function CourseLearnScreen({ route, navigation }) {
     '';
   const cleanId = String(studentIdRaw).replace(/[^a-zA-Z0-9]/g, '');
   const last4 = cleanId.length >= 4 ? cleanId.slice(-4) : cleanId.padStart(4, '0');
-  const watermarkText = `SES • ****-${last4}`;
+  const watermarkText = `ArionSchool ERP • ****-${last4}`;
   const initialCourse = course?.course && typeof course.course === 'object' ? course.course : course;
   const courseId = initialCourse?._id || initialCourse?.id || course?._id;
 
@@ -443,7 +443,7 @@ export default function CourseLearnScreen({ route, navigation }) {
   const handleShareCourse = async () => {
     try {
       await Share.share({
-        message: `I am learning ${courseDetails?.title || 'this course'} on SES Educare!`,
+        message: `I am learning ${courseDetails?.title || 'this course'} on ArionSchool ERP!`,
       });
     } catch {}
   };
@@ -811,7 +811,7 @@ export default function CourseLearnScreen({ route, navigation }) {
         <WebView
           key={`player_${activeTopic?._id || ''}_${currentVideoUrl}_${playerKey}`}
           style={styles.webview}
-          source={{ html: getVideoHtml(currentVideoUrl, initialStartTime, watermarkText), baseUrl: 'https://seseducare.com' }}
+          source={{ html: getVideoHtml(currentVideoUrl, initialStartTime, watermarkText), baseUrl: 'https://arionschool.com' }}
           allowsInlineMediaPlayback
           mediaPlaybackRequiresUserAction={false}
           javaScriptEnabled
@@ -831,7 +831,7 @@ export default function CourseLearnScreen({ route, navigation }) {
               request.url.includes('ytimg.com') ||
               request.url.startsWith('data:') ||
               request.url.startsWith('about:blank') ||
-              request.url.includes('seseducare.com')
+              request.url.includes('arionschool.com')
             ) {
               return true;
             }

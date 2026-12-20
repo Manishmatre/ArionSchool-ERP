@@ -13,8 +13,8 @@ if (fs.existsSync(appJsonPath)) {
   } catch (e) { }
 }
 
-const targetApkName = `SES-Educare-v${targetVersion}.apk`;
-const targetIpaName = `SES-Educare-v${targetVersion}.ipa`;
+const targetApkName = `ArionSchool-ERP-v${targetVersion}.apk`;
+const targetIpaName = `ArionSchool-ERP-v${targetVersion}.ipa`;
 
 const dirs = [
   path.join(rootDir, 'backend', 'public'),
@@ -32,10 +32,10 @@ for (const dir of dirs) {
   if (fs.existsSync(dir)) {
     const files = fs.readdirSync(dir);
     for (const f of files) {
-      if (!masterApk && f.startsWith('SES-Educare') && f.endsWith('.apk')) {
+      if (!masterApk && f === targetApkName) {
         masterApk = path.join(dir, f);
       }
-      if (!masterIpa && f.startsWith('SES-Educare') && f.endsWith('.ipa')) {
+      if (!masterIpa && f === targetIpaName) {
         masterIpa = path.join(dir, f);
       }
     }
@@ -70,7 +70,7 @@ const plistDirs = [
 plistDirs.forEach((plistPath) => {
   if (fs.existsSync(plistPath)) {
     let content = fs.readFileSync(plistPath, 'utf8');
-    content = content.replace(/SES-Educare-v[\d\.]+\.ipa/g, targetIpaName);
+    content = content.replace(/ArionSchool-ERP-v[\d\.]+\.ipa/g, targetIpaName);
     content = content.replace(/<key>bundle-version<\/key>\s*<string>[\d\.]+<\/string>/g, `<key>bundle-version</key>\n                <string>${targetVersion}</string>`);
     fs.writeFileSync(plistPath, content);
     console.log('Updated manifest.plist at:', plistPath);

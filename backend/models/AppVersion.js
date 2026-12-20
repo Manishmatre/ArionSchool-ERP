@@ -18,7 +18,7 @@ const appVersionSchema = new mongoose.Schema({
   },
   apkUrl: {
     type: String,
-    default: '/SES-Educare-v1.0.2.apk',
+    default: '/ArionSchool-ERP-v1.0.2.apk',
     trim: true
   },
   iosUrl: {

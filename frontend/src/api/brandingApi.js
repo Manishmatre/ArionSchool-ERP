@@ -10,7 +10,7 @@ export const brandingApi = {
   // Save/Update branding
   updateBranding: (data) => api.put('/branding', data),
 
-  // Reset to default Arion School branding
+  // Reset to default ArionSchool ERP branding
   resetBranding: () => api.post('/branding/reset'),
 
   // Upload logo or favicon asset

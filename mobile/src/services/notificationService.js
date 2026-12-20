@@ -97,7 +97,7 @@ export async function sendLocalAlert({ title, body, data = {}, channelId = 'defa
   try {
     await Notifications.scheduleNotificationAsync({
       content: {
-        title: title || 'SES Educare Alert',
+        title: title || 'ArionSchool ERP Alert',
         body: body || '',
         data,
         sound: 'default',
@@ -121,7 +121,7 @@ export async function notifyAttendanceMarked({ studentName, checkInTime, centerN
 
   await sendLocalAlert({
     title: 'Attendance Verified! Marked PRESENT ✅',
-    body: `${studentName || 'Student'}, your attendance has been recorded at ${centerName || 'SES Educare Study Center'} (${timeStr}).`,
+    body: `${studentName || 'Student'}, your attendance has been recorded at ${centerName || 'ArionSchool ERP Study Center'} (${timeStr}).`,
     data: { type: 'attendance_punch', timestamp: new Date().toISOString() },
     channelId: 'attendance',
   });

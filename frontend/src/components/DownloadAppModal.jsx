@@ -14,20 +14,22 @@ const DownloadAppModal = ({ isOpen, onClose, initialPlatform = 'android' }) => {
   const [copiedType, setCopiedType] = useState('');
   
   const [latestAndroid, setLatestAndroid] = useState({
+    available: null,
     versionName: CURRENT_APP_VERSION,
     versionCode: CURRENT_APP_BUILD,
     fileSize: '39.8 MB',
-    apkUrl: `/SES-Educare-v${CURRENT_APP_VERSION}.apk`,
-    releaseNotes: `Arion School Android app version ${CURRENT_APP_VERSION}.`
+    apkUrl: `/ArionSchool-ERP-v${CURRENT_APP_VERSION}.apk`,
+    releaseNotes: `ArionSchool ERP Android app version ${CURRENT_APP_VERSION}.`
   });
 
   const [latestIos, setLatestIos] = useState({
+    available: null,
     versionName: CURRENT_APP_VERSION,
     versionCode: CURRENT_APP_BUILD,
     fileSize: '4.8 MB',
-    apkUrl: `/SES-Educare-v${CURRENT_APP_VERSION}.ipa`,
-    iosUrl: 'https://testflight.apple.com/join/seseducare',
-    releaseNotes: `Arion School iOS app version ${CURRENT_APP_VERSION}.`
+    apkUrl: `/ArionSchool-ERP-v${CURRENT_APP_VERSION}.ipa`,
+    iosUrl: '',
+    releaseNotes: `ArionSchool ERP iOS app version ${CURRENT_APP_VERSION}.`
   });
 
   useEffect(() => {
@@ -39,15 +41,15 @@ const DownloadAppModal = ({ isOpen, onClose, initialPlatform = 'android' }) => {
       // Fetch dynamic latest versions from server
       getLatestAppVersion('android')
         .then((res) => {
-          if (res?.data) setLatestAndroid(res.data);
+          setLatestAndroid(res?.data || { available: false });
         })
-        .catch(() => {});
+        .catch(() => setLatestAndroid({ available: false }));
 
       getLatestAppVersion('ios')
         .then((res) => {
-          if (res?.data) setLatestIos(res.data);
+          setLatestIos(res?.data || { available: false });
         })
-        .catch(() => {});
+        .catch(() => setLatestIos({ available: false }));
 
       return () => {
         document.body.style.overflow = prevOverflow;
@@ -57,28 +59,29 @@ const DownloadAppModal = ({ isOpen, onClose, initialPlatform = 'android' }) => {
 
   if (!isOpen) return null;
 
-  const currentHost = typeof window !== 'undefined' ? window.location.origin : 'https://myapp.seseducare.com';
+  const currentHost = typeof window !== 'undefined' ? window.location.origin : 'https://app.arionschool.com';
   
   // Android URLs
-  const rawApkPath = latestAndroid.apkUrl || `/SES-Educare-v${CURRENT_APP_VERSION}.apk`;
+  const rawApkPath = latestAndroid.apkUrl || `/ArionSchool-ERP-v${CURRENT_APP_VERSION}.apk`;
   const apkDownloadUrl = rawApkPath.startsWith('http')
     ? rawApkPath
     : `${currentHost}${rawApkPath.startsWith('/') ? '' : '/'}${rawApkPath}`;
 
   // iOS URLs
-  const rawIpaPath = latestIos.apkUrl || `/SES-Educare-v${CURRENT_APP_VERSION}.ipa`;
+  const rawIpaPath = latestIos.apkUrl || `/ArionSchool-ERP-v${CURRENT_APP_VERSION}.ipa`;
   const ipaDownloadUrl = rawIpaPath.startsWith('http')
     ? rawIpaPath
     : `${currentHost}${rawIpaPath.startsWith('/') ? '' : '/'}${rawIpaPath}`;
   const hasRealTestFlight = Boolean(
     latestIos.iosUrl && 
     latestIos.iosUrl.trim().length > 0 &&
-    !latestIos.iosUrl.includes('/seseducare') &&
+    !latestIos.iosUrl.includes('/join/placeholder') &&
     latestIos.iosUrl.startsWith('http')
   );
   const iosTestFlightUrl = hasRealTestFlight ? latestIos.iosUrl : '';
   const otaSafariUrl = `itms-services://?action=download-manifest&url=${encodeURIComponent(`${currentHost}/manifest.plist`)}`;
 
+  const release = activeTab === 'android' ? latestAndroid : latestIos;
   const activeDownloadUrl = activeTab === 'android' ? apkDownloadUrl : ipaDownloadUrl;
   
   // Dynamic QR Code for scanning directly from mobile camera
@@ -98,7 +101,7 @@ const DownloadAppModal = ({ isOpen, onClose, initialPlatform = 'android' }) => {
     trackAppDownload('android');
     const link = document.createElement('a');
     link.href = apkDownloadUrl;
-    link.setAttribute('download', `SES-Educare-v${latestAndroid.versionName}.apk`);
+    link.setAttribute('download', `ArionSchool-ERP-v${latestAndroid.versionName}.apk`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -108,7 +111,7 @@ const DownloadAppModal = ({ isOpen, onClose, initialPlatform = 'android' }) => {
     trackAppDownload('ios');
     const link = document.createElement('a');
     link.href = ipaDownloadUrl;
-    link.setAttribute('download', `SES-Educare-v${latestIos.versionName}.ipa`);
+    link.setAttribute('download', `ArionSchool-ERP-v${latestIos.versionName}.ipa`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -136,10 +139,10 @@ const DownloadAppModal = ({ isOpen, onClose, initialPlatform = 'android' }) => {
           
           <div className="flex items-center space-x-3">
             <div className="w-12 h-12 bg-white rounded-xl shadow-md flex items-center justify-center p-2 text-primary-700 flex-shrink-0">
-              <FiSmartphone className="text-2xl" />
+              <img src="/arionschool.svg" alt="" className="w-full h-full" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-white">Download Arion School App</h3>
+              <h3 className="text-lg font-bold text-white">Download ArionSchool ERP App</h3>
               <p className="text-xs text-primary-100">Live mobile platform for Students, Parents & School Staff</p>
             </div>
           </div>
@@ -175,7 +178,13 @@ const DownloadAppModal = ({ isOpen, onClose, initialPlatform = 'android' }) => {
 
         {/* Modal Body */}
         <div className="p-5 space-y-4 max-h-[calc(85vh-140px)] overflow-y-auto">
-          {activeTab === 'android' ? (
+          {release.available !== true ? (
+            <div className="p-5 text-center text-slate-700" role="status">
+              {release.available === null ? 'Checking for a release…' : 'The ArionSchool ERP installer for this device is not available yet. You can continue in the web portal.'}
+            </div>
+          ) : activeTab === 'ios' && !release.hasPackage && hasRealTestFlight ? (
+            <a href={iosTestFlightUrl} className="btn-primary">Open TestFlight</a>
+          ) : activeTab === 'android' ? (
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row items-center gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
                 <div className="bg-white p-2.5 rounded-xl shadow-sm border border-slate-200 flex-shrink-0 text-center">
@@ -191,7 +200,7 @@ const DownloadAppModal = ({ isOpen, onClose, initialPlatform = 'android' }) => {
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
                     Latest Release v{latestAndroid.versionName} (Build #{latestAndroid.versionCode || 1})
                   </div>
-                  <h4 className="text-sm font-bold text-slate-800">Arion School for Android</h4>
+                  <h4 className="text-sm font-bold text-slate-800">ArionSchool ERP for Android</h4>
                   <p className="text-xs text-slate-600">
                     Compatible with all Android devices (Samsung, Redmi, OnePlus, Vivo, Oppo, Realme, etc.)
                   </p>
@@ -234,7 +243,7 @@ const DownloadAppModal = ({ isOpen, onClose, initialPlatform = 'android' }) => {
                 <span className="text-[11px] font-semibold text-slate-600 block mb-1">Direct APK Download Link:</span>
                 <a 
                   href={apkDownloadUrl}
-                  download={`SES-Educare-v${latestAndroid.versionName}.apk`}
+                  download={`ArionSchool-ERP-v${latestAndroid.versionName}.apk`}
                   className="text-primary-600 hover:text-primary-800 break-all text-[11px] underline flex items-center gap-1"
                 >
                   <span>{apkDownloadUrl}</span>
@@ -272,7 +281,7 @@ const DownloadAppModal = ({ isOpen, onClose, initialPlatform = 'android' }) => {
                     <FaApple className="text-blue-700" />
                     iOS Release v{latestIos.versionName} (Build #{latestIos.versionCode || 1})
                   </div>
-                  <h4 className="text-sm font-bold text-slate-800">Arion School for iPhone & iPad</h4>
+                  <h4 className="text-sm font-bold text-slate-800">ArionSchool ERP for iPhone & iPad</h4>
                   <p className="text-xs text-slate-600">
                     Compatible with iPhone and iPad running iOS 14.0 or higher.
                   </p>
@@ -345,7 +354,7 @@ const DownloadAppModal = ({ isOpen, onClose, initialPlatform = 'android' }) => {
                 <span className="text-[11px] font-semibold text-slate-600 block mb-1">Direct iOS IPA Link:</span>
                 <a 
                   href={ipaDownloadUrl}
-                  download={`SES-Educare-v${latestIos.versionName}.ipa`}
+                  download={`ArionSchool-ERP-v${latestIos.versionName}.ipa`}
                   className="text-primary-600 hover:text-primary-800 break-all text-[11px] underline flex items-center gap-1"
                 >
                   <span>{ipaDownloadUrl}</span>
@@ -361,7 +370,7 @@ const DownloadAppModal = ({ isOpen, onClose, initialPlatform = 'android' }) => {
                 <div className="space-y-1.5 text-blue-800 text-[11px] pl-1">
                   <div className="bg-white/80 p-2 rounded border border-blue-100">
                     <b className="text-blue-950">Option 1: Direct .IPA Sideload (Works on Any iPhone/iPad)</b>
-                    <p className="mt-0.5">1. Tap <b>Download .IPA File</b> above to get <code>SES-Educare-v{latestIos.versionName}.ipa</code>.</p>
+                    <p className="mt-0.5">1. Tap <b>Download .IPA File</b> above to get <code>ArionSchool-ERP-v{latestIos.versionName}.ipa</code>.</p>
                     <p>2. Open free software <b>Sideloadly</b> (<a href="https://sideloadly.io" target="_blank" rel="noreferrer" className="underline text-blue-700">sideloadly.io</a>) or <b>AltStore</b> on PC or Mac.</p>
                     <p>3. Drag the .IPA file and install directly to your connected iPhone using your Apple ID.</p>
                   </div>
@@ -383,7 +392,7 @@ const DownloadAppModal = ({ isOpen, onClose, initialPlatform = 'android' }) => {
 
         {/* Footer */}
         <div className="bg-slate-50 px-5 py-3 border-t border-slate-100 flex justify-between items-center text-xs text-slate-500">
-          <span>Arion School Mobile Suite</span>
+          <span>ArionSchool ERP Mobile Suite</span>
           <button
             type="button"
             onClick={onClose}

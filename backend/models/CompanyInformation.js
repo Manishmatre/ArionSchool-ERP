@@ -100,4 +100,6 @@ const CompanyInformationSchema = new mongoose.Schema({
   },
 });
 
+require('../utils/productBranding').useBrandDefaults(CompanyInformationSchema, 'company');
+
 module.exports = mongoose.model('CompanyInformation', CompanyInformationSchema);

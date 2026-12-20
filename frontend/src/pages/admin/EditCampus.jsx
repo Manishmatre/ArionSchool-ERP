@@ -205,11 +205,11 @@ const EditCampus = () => {
             <FormGrid>
               <div>
                 <label className="form-label">School Campus Name *</label>
-                <input type="text" name="name" value={formData.name} onChange={handleChange} className="input-field" placeholder="e.g., Arion School Delhi" required />
+                <input type="text" name="name" value={formData.name} onChange={handleChange} className="input-field" placeholder="e.g., ArionSchool ERP Delhi" required />
               </div>
               <div>
                 <label className="form-label">Campus Code *</label>
-                <input type="text" name="code" value={formData.code} onChange={handleChange} className="input-field" placeholder="e.g., SES-DEL-001" required />
+                <input type="text" name="code" value={formData.code} onChange={handleChange} className="input-field" placeholder="e.g., ARION-DEL-001" required />
               </div>
               <div>
                 <label className="form-label">Email *</label>

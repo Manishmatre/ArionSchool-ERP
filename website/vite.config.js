@@ -8,10 +8,10 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['seseducare-logo.png'],
+      includeAssets: ['arionschool.svg'],
       manifest: {
-        name: 'SES Educare School ERP',
-        short_name: 'SES Educare',
+        name: 'ArionSchool ERP',
+        short_name: 'ArionSchool ERP',
         description: 'School management for students, staff, families and school leaders',
         theme_color: '#2563eb',
         background_color: '#ffffff',
@@ -19,24 +19,7 @@ export default defineConfig({
         scope: '/',
         start_url: '/',
         orientation: 'portrait',
-        icons: [
-          {
-            src: '/seseducare-logo.png',
-            sizes: '192x192',
-            type: 'image/png'
-          },
-          {
-            src: '/seseducare-logo.png',
-            sizes: '512x512',
-            type: 'image/png'
-          },
-          {
-            src: '/seseducare-logo.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'any maskable'
-          }
-        ]
+        icons: [{ src: '/arionschool.svg', sizes: 'any', type: 'image/svg+xml' }]
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg}'],

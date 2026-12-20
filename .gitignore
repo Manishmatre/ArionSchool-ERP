@@ -23,12 +23,12 @@ web-build/
 build/
 *.apk
 # Binaries are distributed via releases/hosting, not committed to git
-# !backend/public/SES-Educare-v*.apk
-# !frontend/public/SES-Educare-v*.apk
+# !backend/public/ArionSchool-ERP-v*.apk
+# !frontend/public/ArionSchool-ERP-v*.apk
 *.aab
 *.ipa
-# !backend/public/SES-Educare-v*.ipa
-# !frontend/public/SES-Educare-v*.ipa
+# !backend/public/ArionSchool-ERP-v*.ipa
+# !frontend/public/ArionSchool-ERP-v*.ipa
 *.zip
 *.tar.gz
 local.properties

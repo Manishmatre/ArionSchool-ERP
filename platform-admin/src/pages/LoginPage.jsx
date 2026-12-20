@@ -30,13 +30,11 @@ export default function LoginPage({ customer = false }) {
 
       <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200/80 p-8 relative z-10">
         <div className="text-center mb-7">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-brand-600 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-brand-600/30 mb-4">
-            <FiShield className="w-7 h-7" />
-          </div>
+          <img src="/arionschool.svg" alt="" className="w-14 h-14 mx-auto mb-4" />
           <span className="inline-block px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 text-[11px] font-bold uppercase tracking-wider border border-brand-200 mb-2">
             {customer ? 'School support' : 'ArionexTech Company Portal'}
           </span>
-          <h1 className="text-2xl font-black text-slate-900">{customer ? 'School help desk' : 'SES Educare'}</h1>
+          <h1 className="text-2xl font-black text-slate-900">{customer ? 'School help desk' : 'ArionSchool ERP'}</h1>
           <p className="text-xs text-slate-500 mt-1">
             {customer ? 'Sign in with your school administrator account.' : 'Sign in with your authorized company account.'}
           </p>

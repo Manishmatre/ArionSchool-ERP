@@ -87,7 +87,7 @@ export default function UpdatePromptModal() {
         }
       }
 
-      if (latest) {
+      if (latest && latest.available !== false) {
         const hasNewer = isNewerVersion(
           latest.versionName,
           latest.versionCode,
@@ -185,7 +185,7 @@ export default function UpdatePromptModal() {
         downloadUrl = `${host}/api/app-version/download/${isIos ? 'ios' : 'android'}`;
       }
 
-      if (isIos && updateInfo.iosUrl && updateInfo.iosUrl.startsWith('http') && !updateInfo.iosUrl.includes('/seseducare')) {
+      if (isIos && updateInfo.iosUrl && updateInfo.iosUrl.startsWith('http') && !updateInfo.iosUrl.includes('/join/placeholder')) {
         downloadUrl = updateInfo.iosUrl;
       }
 
@@ -234,8 +234,8 @@ export default function UpdatePromptModal() {
             <Text style={styles.headerTitle}>Update to Latest Version</Text>
             <Text style={styles.headerSubtitle}>
               {isMandatory
-                ? 'To continue using SES Educare, please install the latest version now.'
-                : 'A newer and improved version of SES Educare is available.'}
+                ? 'To continue using ArionSchool ERP, please install the latest version now.'
+                : 'A newer and improved version of ArionSchool ERP is available.'}
             </Text>
           </LinearGradient>
 

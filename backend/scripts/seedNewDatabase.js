@@ -76,12 +76,12 @@ async function seed() {
       { singletonKey: 'GLOBAL_PLATFORM_CONFIG' },
       {
         singletonKey: 'GLOBAL_PLATFORM_CONFIG',
-        companyName: 'STARTOLOGY EDUCARE SERVICES PRIVATE LIMITED',
-        productName: 'Arion School',
-        primaryDomain: 'seseducare.com',
-        appDomain: 'myapp.seseducare.com',
-        adminConsoleDomain: 'admin.seseducare.com',
-        supportEmail: 'seseducare@gmail.com',
+        companyName: 'ArionexTech',
+        productName: 'ArionSchool ERP',
+        primaryDomain: 'arionschool.com',
+        appDomain: 'app.arionschool.com',
+        adminConsoleDomain: 'admin.arionschool.com',
+        supportEmail: 'support@arionschool.com',
         supportPhone: '+91 761 400 2026',
         defaultTrialDays: 14,
         allowSelfRegistration: true
@@ -93,11 +93,11 @@ async function seed() {
     const companyCount = await CompanyInformation.countDocuments();
     if (companyCount === 0) {
       await CompanyInformation.create({
-        companyName: 'STARTOLOGY EDUCARE SERVICES PRIVATE LIMITED',
-        email: 'seseducare@gmail.com',
+        companyName: 'ArionexTech',
+        email: 'support@arionschool.com',
         phone: '+91 91651 79272',
         address: 'Rajim, Gariyaband, Chhattisgarh, India',
-        website: 'https://seseducare.com'
+        website: 'https://arionschool.com'
       }).catch(() => {});
     }
 
@@ -579,7 +579,7 @@ async function seed() {
     const broadcastExists = await Notification.findOne({ isPlatformGlobal: true });
     if (!broadcastExists) {
       await Notification.create({
-        title: 'Welcome to Arion School ERP',
+        title: 'Welcome to ArionSchool ERP',
         message: 'Multi-tenant cloud infrastructure, Razorpay Fee Desk, CBSE CCE Report Cards, and Teacher AI Copilot are now live across all campuses.',
         type: 'announcement',
         recipients: 'all',

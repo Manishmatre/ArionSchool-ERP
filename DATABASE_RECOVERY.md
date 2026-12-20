@@ -1,4 +1,4 @@
-# Arion School MongoDB recovery
+# ArionSchool ERP MongoDB recovery
 
 ## Scope and goals
 

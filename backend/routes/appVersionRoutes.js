@@ -28,7 +28,7 @@ const storage = multer.diskStorage({
   filename: function (req, file, cb) {
     const versionName = (req.body.versionName || 'latest').replace(/[^a-zA-Z0-9._-]/g, '_');
     const ext = path.extname(file.originalname) || (req.body.platform === 'ios' ? '.ipa' : '.apk');
-    cb(null, `SES-Educare-v${versionName}${ext}`);
+    cb(null, `ArionSchool-ERP-v${versionName}${ext}`);
   }
 });
 

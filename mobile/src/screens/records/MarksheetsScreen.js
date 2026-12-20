@@ -120,7 +120,7 @@ export default function MarksheetsScreen({ route, navigation }) {
         : 'Official Evaluation';
       const url = getPreviewUrl(mark);
       await Share.share({
-        message: `SES EDUCARE - Official Academic Marksheet\nCourse: ${course}\nGrade: ${grade} (${score})\nIssued by SES Educare Examination Authority.\n${url}`,
+        message: `ArionSchool ERP - Official Academic Marksheet\nCourse: ${course}\nGrade: ${grade} (${score})\nIssued by the school.\n${url}`,
       });
     } catch {}
   };

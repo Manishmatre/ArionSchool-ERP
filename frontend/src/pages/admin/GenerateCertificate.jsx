@@ -532,7 +532,7 @@ const GenerateCertificate = ({ franchiseMode = false }) => {
 
             <div className="absolute inset-0 flex items-center justify-center opacity-5 pointer-events-none">
               <div className="text-6xl sm:text-8xl font-bold text-amber-600 transform rotate-45">
-                SES EDUCARE
+                ArionSchool ERP
               </div>
             </div>
           </div>

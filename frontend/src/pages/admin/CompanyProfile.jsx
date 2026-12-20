@@ -28,7 +28,7 @@ function DefaultAssetPreview({ assetKey, label }) {
           <path id="sealText" d="M 28 80 A 52 52 0 1 1 132 80" fill="none" />
           <text fontSize="7" fill="#92400e" fontWeight="700" letterSpacing="1.2">
             <textPath href="#sealText" startOffset="50%" textAnchor="middle">
-              SES EDUCARE SERVICES PVT LTD
+              ArionexTech
             </textPath>
           </text>
           <g transform="translate(80, 80) scale(0.9)">
@@ -42,12 +42,10 @@ function DefaultAssetPreview({ assetKey, label }) {
     case 'logo':
       return (
         <div className="flex items-center gap-2.5 px-3 py-2 bg-gradient-to-r from-blue-900 to-indigo-900 text-white rounded-lg shadow-xs">
-          <div className="w-9 h-9 rounded-lg bg-amber-400 text-blue-950 font-black flex items-center justify-center text-base shadow-inner">
-            SES
-          </div>
+          <img className="w-9 h-9" src="/arionschool.svg" alt="" />
           <div className="text-left">
-            <div className="text-sm font-black tracking-wide leading-tight text-white">SES EDUCARE</div>
-            <div className="text-[9px] text-amber-300 font-semibold tracking-wider uppercase">Services Pvt Ltd</div>
+            <div className="text-sm font-black tracking-wide leading-tight text-white">ArionSchool ERP</div>
+            <div className="text-[9px] text-amber-300 font-semibold tracking-wider uppercase">by ArionexTech</div>
           </div>
         </div>
       );
@@ -151,7 +149,7 @@ function DefaultAssetPreview({ assetKey, label }) {
       return (
         <div className="w-full h-12 rounded-lg bg-gradient-to-r from-blue-900 via-indigo-800 to-blue-700 p-2 flex items-center justify-between text-white shadow-inner">
           <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-black tracking-wide text-amber-300">SES</span>
+            <span className="text-[11px] font-black tracking-wide text-amber-300"><img src="/arionschool.svg" alt="ArionSchool ERP" className="w-8 h-8" /></span>
             <span className="text-[10px] font-bold">STUDENT IDENTITY CARD</span>
           </div>
           <div className="w-2 h-2 rounded-full bg-emerald-400" />
@@ -414,7 +412,7 @@ export default function CompanyProfile({ embedded = false }) {
           </div>
           <div className="min-w-0">
             <p className="text-xs font-medium text-slate-500">Entity name</p>
-            <p className="text-sm font-semibold text-slate-900 truncate">{formData.name || 'Arion School'}</p>
+            <p className="text-sm font-semibold text-slate-900 truncate">{formData.name || 'ArionSchool ERP'}</p>
           </div>
         </div>
 
@@ -488,7 +486,7 @@ export default function CompanyProfile({ embedded = false }) {
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   required
                   className="w-full px-3.5 py-2 bg-slate-50/70 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:bg-white"
-                  placeholder="e.g. Arion School"
+                  placeholder="e.g. ArionSchool ERP"
                 />
               </div>
 
@@ -503,7 +501,7 @@ export default function CompanyProfile({ embedded = false }) {
                   onChange={(e) => setFormData({ ...formData, legalName: e.target.value })}
                   required
                   className="w-full px-3.5 py-2 bg-slate-50/70 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:bg-white"
-                  placeholder="e.g. Startology Educare Services Private Limited"
+                  placeholder="e.g. ArionexTech"
                 />
               </div>
 
@@ -588,7 +586,7 @@ export default function CompanyProfile({ embedded = false }) {
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   className="w-full px-3.5 py-2 bg-slate-50/70 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:bg-white"
-                  placeholder="e.g. info@seseducare.com"
+                  placeholder="e.g. info@arionschool.com"
                 />
               </div>
 
@@ -602,7 +600,7 @@ export default function CompanyProfile({ embedded = false }) {
                   value={formData.website}
                   onChange={(e) => setFormData({ ...formData, website: e.target.value })}
                   className="w-full px-3.5 py-2 bg-slate-50/70 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:bg-white"
-                  placeholder="e.g. www.seseducare.com"
+                  placeholder="e.g. www.arionschool.com"
                 />
               </div>
 

@@ -1,5 +1,11 @@
 # ArionSchool ERP Development Tracker
 
+## 20 December 2026 • ArionSchool ERP by ArionexTech v2.0.180
+
+Updated the public sites, school and company portals, mobile app v1.0.55 build 56, email and report defaults, app icons, documents and release names. The logo source is [the vector master](scripts/arionschool.svg). Run `node scripts/render-brand.js` with backend dependencies installed to regenerate bundled art. Known factory settings are mapped on read. Custom school logos, white labels, historical record IDs and the native application identifiers are retained. New app installers require actual release binaries.
+
+All four web builds passed. The isolated regression suite passed 151/151 and restored 131 collections with 1,603 documents. The final focused checks passed 13/13 including an additional local Chrome check of default branding, app availability and school identity. Android prebuild and both Expo exports passed. Existing mobile lint and JavaScript type diagnostics were unchanged from the prior commit. Signed installers, production domains, support contacts, OAuth and external delivery remain unverified.
+
 ## 20 December 2026 • Small-screen web layout v2.0.179
 
 - Simplified the home header and hero, kept the school identity and portal login together, and made the mobile menu, product previews, login and demo form accessible on narrow screens. A 320-pixel Chrome submission saved one demo lead and showed the submitted number.

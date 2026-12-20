@@ -103,7 +103,7 @@ marksheetSchema.pre('save', async function(next) {
   if (!this.marksheetNumber) {
     const count = await this.constructor.countDocuments();
     const year = new Date().getFullYear();
-    this.marksheetNumber = `SES-MARKS-${year}-${String(count + 1).padStart(4, '0')}`;
+    this.marksheetNumber = `ARION-MARKS-${year}-${String(count + 1).padStart(4, '0')}`;
   }
   next();
 });

@@ -1,6 +1,6 @@
 ---
 trigger: "always_on"
-description: "Enforce automatic version increments and dynamic version display across SES Educare platforms"
+description: "Enforce automatic version increments and dynamic version display across ArionSchool ERP platforms"
 ---
 
 # Automatic Versioning & Synchronized Display Rule

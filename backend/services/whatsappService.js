@@ -101,7 +101,7 @@ async function parentAnswer(school, parent, text) {
       section: { $in: [student.section || null, null] }, dueDate: { $gte: start } });
     return count + ' class assignments due today or later. Check the parent portal for details.';
   }
-  return 'SES Educare school alerts are on. Reply 1 for fees, 2 for attendance, 3 for homework, or STOP to opt out.';
+  return 'ArionSchool ERP school alerts are on. Reply 1 for fees, 2 for attendance, 3 for homework, or STOP to opt out.';
 }
 
 async function receive(school, item) {

@@ -46,7 +46,7 @@ export default function ProfileScreen({ navigation }) {
       if (!res?.hasUpdate) {
         Alert.alert(
           'App Up to Date',
-          `You are using the latest version of SES Educare (v${CURRENT_APP_VERSION} #${CURRENT_APP_BUILD}). No updates required.`,
+          `You are using the latest version of ArionSchool ERP (v${CURRENT_APP_VERSION} #${CURRENT_APP_BUILD}). No updates required.`,
           [{ text: 'OK' }]
         );
       }
@@ -77,7 +77,7 @@ export default function ProfileScreen({ navigation }) {
     student?.studentId ||
     user?.studentDetails?.studentId ||
     student?.idCardNumber ||
-    (student?._id ? `SES-STU-${student._id.slice(-6).toUpperCase()}` : 'SES-STU-2026');
+    (student?._id ? `ARION-STU-${student._id.slice(-6).toUpperCase()}` : 'ARION-STU-2026');
   const enrollmentNo =
     student?.enrollmentNumber ||
     student?.enrollmentNo ||
@@ -87,9 +87,9 @@ export default function ProfileScreen({ navigation }) {
     user?.studentDetails?.enrollmentNo ||
     user?.enrollmentNumber ||
     user?.enrollmentNo ||
-    (studentIdVal?.startsWith('SES-STU-')
-      ? studentIdVal.replace('SES-STU-', 'SES-ENR-')
-      : (student?._id ? `SES-ENR-2026-${String(student._id).slice(-4).toUpperCase()}` : '—'));
+    (studentIdVal?.startsWith('ARION-STU-')
+      ? studentIdVal.replace('ARION-STU-', 'ARION-ENR-')
+      : (student?._id ? `ARION-ENR-2026-${String(student._id).slice(-4).toUpperCase()}` : '—'));
   const courseTitle =
     student?.schoolClass?.name ||
     student?.course?.title ||
@@ -399,7 +399,7 @@ export default function ProfileScreen({ navigation }) {
             <Ionicons name="information-circle-outline" size={18} color={colors.primary} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.cardHeaderTitle}>SES Educare Platform</Text>
+            <Text style={styles.cardHeaderTitle}>ArionSchool ERP Platform</Text>
             <Text style={styles.cardHeaderSub}>Official Student Mobile Portal</Text>
           </View>
         </View>

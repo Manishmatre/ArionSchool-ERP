@@ -66,8 +66,8 @@ class ExcelImportService {
       const r = item.data;
       const count = await Student.countDocuments();
       const serial = String(count + i + 1).padStart(4, '0');
-      const studentId = `SES-STU-${year}-${serial}`;
-      const admissionNumber = `SES-ADM-${year}-${serial}`;
+      const studentId = `ARION-STU-${year}-${serial}`;
+      const admissionNumber = `ARION-ADM-${year}-${serial}`;
 
       const student = await Student.create({
         studentId,
@@ -82,7 +82,7 @@ class ExcelImportService {
           gender: r.gender || 'male',
           dateOfBirth: r.dateOfBirth ? new Date(r.dateOfBirth) : new Date('2015-01-01'),
           phone: r.mobileNumber || r.fatherMobile,
-          email: r.email || `${studentId.toLowerCase()}@seseducare.com`,
+          email: r.email || `${studentId.toLowerCase()}@arionschool.com`,
           fatherName: r.fatherName || 'Father',
           fatherMobile: r.fatherMobile || r.mobileNumber,
           motherName: r.motherName || 'Mother',

@@ -20,7 +20,7 @@ export default function DashboardAiInsights() {
       setLoadError('');
       if (showToast) setRefreshing(true);
       const res = await getDashboardAiInsights({
-        schoolName: schoolName || branding?.schoolName || 'Arion School'
+        schoolName: schoolName || branding?.schoolName || 'ArionSchool ERP'
       });
       if (res.data?.success) {
         setInsights(res.data.data);

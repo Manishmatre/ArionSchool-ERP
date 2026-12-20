@@ -5,7 +5,7 @@ const { getOrGenerateExamCertificate } = require('../utils/examCertificate');
 test('exam generation preserves an existing certificate without rendering or replacing it', async () => {
   const existingCertificate = {
     _id: 'existing-certificate-id',
-    certificateNumber: 'SES-CERT-2026-0042',
+    certificateNumber: 'ARION-CERT-2026-0042',
     template: 'manual-template-id',
     fileUrl: 'https://example.test/original-certificate.png'
   };
@@ -18,7 +18,7 @@ test('exam generation preserves an existing certificate without rendering or rep
 
   assert.equal(certificate, existingCertificate);
   assert.equal(renderCalls, 0);
-  assert.equal(certificate.certificateNumber, 'SES-CERT-2026-0042');
+  assert.equal(certificate.certificateNumber, 'ARION-CERT-2026-0042');
   assert.equal(certificate.fileUrl, 'https://example.test/original-certificate.png');
 });
 

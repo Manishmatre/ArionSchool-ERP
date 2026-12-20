@@ -1,6 +1,6 @@
 {
-  "name": "ses-educare-website",
-  "version": "2.0.76",
+  "name": "arionschool-erp-website",
+  "version": "2.0.77",
   "private": true,
   "type": "module",
   "scripts": {

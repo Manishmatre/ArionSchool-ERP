@@ -21,7 +21,7 @@ exports.chatWithAssistant = async (req, res) => {
       franchiseId,
       conversationId,
       message: message.trim(),
-      schoolName: schoolName || 'Arion School'
+      schoolName: schoolName || 'ArionSchool ERP'
     });
 
     res.status(200).json({
@@ -99,7 +99,7 @@ exports.getDashboardInsights = async (req, res) => {
     const insights = await aiService.generateDashboardInsights({
       user: req.user,
       franchiseId,
-      schoolName: req.query.schoolName || 'Arion School'
+      schoolName: req.query.schoolName || 'ArionSchool ERP'
     });
 
     res.status(200).json({
@@ -226,7 +226,7 @@ exports.generateCommunicationDraft = async (req, res) => {
       audience,
       language: language || 'English',
       keyPoints,
-      schoolName: schoolName || 'Arion School'
+      schoolName: schoolName || 'ArionSchool ERP'
     });
 
     res.status(200).json({

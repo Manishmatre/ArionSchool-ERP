@@ -1,6 +1,6 @@
 {
-  "name": "ses-educare-landing",
-  "version": "2.0.74",
+  "name": "arionschool-erp-landing",
+  "version": "2.0.75",
   "private": true,
   "type": "module",
   "scripts": {

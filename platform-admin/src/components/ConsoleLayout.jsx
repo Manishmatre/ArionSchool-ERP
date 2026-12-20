@@ -56,11 +56,9 @@ export default function ConsoleLayout({ title, subtitle, actions, children }) {
       >
         <div className="h-16 px-5 flex items-center justify-between border-b border-slate-800/80">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-purple-600 flex items-center justify-center font-black text-white text-lg shadow-lg shadow-brand-600/30">
-              A
-            </div>
+            <img src="/arionschool.svg" alt="" className="w-9 h-9 shrink-0" />
             <div className="leading-tight">
-              <p className="font-extrabold text-white text-sm tracking-tight">SES Educare</p>
+              <p className="font-extrabold text-white text-sm tracking-tight">ArionSchool ERP</p>
               <p className="text-[10px] font-bold uppercase tracking-wider text-brand-400">
                 {user.customer ? 'School support' : 'ArionexTech Company Portal'}
               </p>

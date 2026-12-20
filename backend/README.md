@@ -146,7 +146,7 @@ MONGODB_URI=mongodb+srv://...
 JWT_SECRET=long_random_secret
 ENABLE_FRANCHISE_SCHEDULER=false
 DISABLE_SERVER_PDF=true
-FRONTEND_URL=https://myapp.seseducare.com
+FRONTEND_URL=https://app.arionschool.com
 ```
 
 ### 2. Start with PM2 (single instance only)
@@ -178,7 +178,7 @@ npm run migrate-transactions
 
 Certificate template saves send the background image as JSON. **Nginx defaults to 1MB** and blocks the request before Node sees it.
 
-**On the VPS**, edit your nginx site config (e.g. `/etc/nginx/sites-available/myapp.seseducare.com`):
+**On the VPS**, edit your nginx site config (e.g. `/etc/nginx/sites-available/app.arionschool.com`):
 
 ```nginx
 server {

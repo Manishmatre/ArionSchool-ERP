@@ -35,8 +35,8 @@ export default function LandingPage() {
   const [demoSubmitting, setDemoSubmitting] = useState(false);
   const [demoError, setDemoError] = useState('');
 
-  const schoolName = branding?.identity?.schoolName || 'Arion School';
-  const companyName = branding?.attribution?.developerCompany || 'STARTOLOGY EDUCARE SERVICES PRIVATE LIMITED';
+  const schoolName = branding?.identity?.schoolName || 'ArionSchool ERP';
+  const companyName = branding?.attribution?.developerCompany || 'ArionexTech';
 
   const [menuOpen, setMenuOpen] = useState(false);
   const header = useRef(null);
@@ -143,15 +143,12 @@ export default function LandingPage() {
       <header ref={header} className="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-2xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[62px] lg:min-h-[72px] py-2 flex gap-2 sm:gap-4 items-center justify-between">
           <Link to="/" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <span className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-gradient-to-tr from-primary-700 via-primary-600 to-indigo-600 grid place-items-center text-white shadow-sm">
-              <FiBookOpen className="w-5 h-5" aria-hidden="true" />
-            </span>
+            <img src={branding?.visual?.logoUrl || '/arionschool-logo.png'} alt="" className="w-8 h-8 sm:w-10 sm:h-10 object-contain shrink-0" />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="text-lg sm:text-xl font-black tracking-tight text-slate-900 leading-tight break-words min-w-0">{schoolName}</span>
-                <span className="hidden min-[410px]:inline-block bg-primary-50 text-primary-700 font-bold text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded border border-primary-200">ERP</span>
+                <span className="text-[14px] min-[370px]:text-base sm:text-xl font-black tracking-tight text-slate-900 leading-tight break-words min-w-0">{schoolName}</span>
               </div>
-              <p className="hidden md:block text-[10px] text-slate-500 font-medium">By {companyName}</p>
+              <p className="text-[10px] sm:text-xs text-slate-500 font-medium">by {companyName}</p>
             </div>
           </Link>
 
@@ -161,7 +158,7 @@ export default function LandingPage() {
           <div className="flex items-center gap-1.5 shrink-0">
             <Link to={getDashboardLink()}
               className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 min-h-[42px] rounded-xl text-sm font-bold bg-primary-600 text-white hover:bg-primary-700 shadow-sm whitespace-nowrap">
-              {user ? 'Dashboard' : <><span className="hidden min-[370px]:inline">Portal</span>Login</>}
+              {user ? 'Dashboard' : <><span className="hidden min-[400px]:inline">Portal</span>Login</>}
               <FiChevronRight aria-hidden="true" className="hidden sm:block" />
             </Link>
             <button ref={menuButton} type="button" className="xl:hidden grid place-items-center w-[42px] h-[42px] rounded-xl text-slate-800 hover:bg-slate-100"
@@ -532,7 +529,7 @@ export default function LandingPage() {
                   <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-700">
                     <div className="flex items-center gap-2 text-amber-400 font-bold">
                       <HiSparkles className="w-4 h-4" />
-                      <span>Arion School Teacher Copilot • Lesson Planning</span>
+                      <span>ArionSchool ERP Teacher Copilot • Lesson Planning</span>
                     </div>
                     <span className="text-slate-400 text-[11px]">Prompt: Class 10 Physics - Reflection of Light</span>
                   </div>
@@ -855,7 +852,7 @@ export default function LandingPage() {
             {/* COMPLETE SCHOOL ERP */}
             <div className="relative bg-gradient-to-b from-indigo-900 via-primary-900 to-indigo-950 text-white border-2 border-amber-400 rounded-2xl p-5 sm:p-7 flex flex-col justify-between shadow-xl lg:-translate-y-2">
               <div className="whitespace-nowrap absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 text-indigo-950 text-[11px] font-black uppercase tracking-wider shadow">
-                SES EDUCARE
+                ArionSchool ERP
               </div>
               <div>
                 <h3 className="text-xl font-bold text-white">Complete School ERP</h3>
@@ -961,7 +958,7 @@ export default function LandingPage() {
                 a: 'Most schools transition within 24 to 48 hours. Our automated Excel / CSV importer quickly ingests student rosters, pending fee balances, and staff profiles with zero disruption.'
               },
               {
-                q: 'Does Arion School support multiple school campuses?',
+                q: 'Does ArionSchool ERP support multiple school campuses?',
                 a: 'Yes! Built on a modern multi-tenant architecture, school management groups can oversee all branches with centralized financial dashboards while each campus principal maintains independent daily control.'
               },
               {
@@ -1039,18 +1036,16 @@ export default function LandingPage() {
             {/* Col 1: Brand Info */}
             <div className="md:col-span-1 space-y-3">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-primary-600 flex items-center justify-center text-white">
-                  <FiBookOpen className="w-4 h-4" />
-                </div>
+                <img src={branding?.visual?.logoUrl || '/arionschool-logo.png'} alt="" className="w-9 h-9 object-contain" />
                 <span className="text-white font-bold text-base tracking-tight">{schoolName}</span>
               </div>
               <p className="text-slate-400 text-xs leading-relaxed">
                 Dedicated School Management ERP & Academic Administration Platform.
               </p>
               <div className="pt-2 text-slate-400 text-[11px] space-y-1">
-                <p className="flex items-center gap-1.5"><FiMapPin className="text-primary-400 shrink-0" /> Rajim, Gariyaband, Chhattisgarh, India</p>
-                <p className="flex items-center gap-1.5"><FiMail className="text-primary-400 shrink-0" /> seseducare@gmail.com</p>
-                <p className="flex items-center gap-1.5"><FiPhone className="text-primary-400 shrink-0" /> +91 91651 79272</p>
+                {import.meta.env.VITE_SUPPORT_EMAIL && <a href={'mailto:' + import.meta.env.VITE_SUPPORT_EMAIL} className="flex items-center gap-1.5"><FiMail /> {import.meta.env.VITE_SUPPORT_EMAIL}</a>}
+                {import.meta.env.VITE_SUPPORT_PHONE && <a href={'tel:' + import.meta.env.VITE_SUPPORT_PHONE} className="flex items-center gap-1.5"><FiPhone /> {import.meta.env.VITE_SUPPORT_PHONE}</a>}
+                <button type="button" onClick={openDemo} className="font-semibold text-primary-300 hover:underline">Contact ArionexTech</button>
               </div>
             </div>
 
@@ -1087,7 +1082,7 @@ export default function LandingPage() {
                 <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold block">System Status</span>
                 <span className="text-emerald-400 font-bold text-xs flex items-center gap-1.5 mt-0.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-ping" />
-                  Arion School School Management ERP
+                  ArionSchool ERP
                 </span>
                 <span className="text-[10px] text-slate-400 block mt-1 font-mono">v{APP_VERSION} (Web Core)</span>
               </div>
@@ -1136,7 +1131,7 @@ export default function LandingPage() {
                   </div>
                   <h3 className="text-xl font-bold text-slate-950">Schedule a Live ERP Walkthrough</h3>
                   <p className="text-xs text-slate-500 mt-1">
-                    See how {schoolName} ERP streamlines admissions, fees, and examination workflows for your school.
+                    See how {schoolName} streamlines admissions, fees, and examination workflows for your school.
                   </p>
                 </div>
 

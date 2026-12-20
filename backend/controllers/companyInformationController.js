@@ -49,7 +49,7 @@ exports.updateCompanyInformation = async (req, res, next) => {
 
       updateBody.superAdminSignature = await uploadBase64Image(
         updateBody.superAdminSignature,
-        'ses-lms/signatures'
+        'arionschool/signatures'
       );
     }
 
@@ -61,7 +61,7 @@ exports.updateCompanyInformation = async (req, res, next) => {
 
       updateBody.companySeal = await uploadBase64Image(
         updateBody.companySeal,
-        'ses-lms/seals'
+        'arionschool/seals'
       );
     }
 

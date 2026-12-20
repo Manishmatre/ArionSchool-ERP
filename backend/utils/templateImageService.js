@@ -1,6 +1,6 @@
 const { uploadBase64Image, deleteStoredFile, isStoredFile } = require('./cloudinary');
 
-const TEMPLATE_FOLDER = 'ses-lms/templates';
+const TEMPLATE_FOLDER = 'arionschool/templates';
 
 /**
  * Upload base64 template backgrounds to Cloudinary; keep existing URLs as-is.

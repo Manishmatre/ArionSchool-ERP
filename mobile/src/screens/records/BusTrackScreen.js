@@ -173,7 +173,7 @@ export default function BusTrackScreen({ navigation }) {
                 { name: 'City Center Metro Station (Stop 1)', time: '07:15 AM', status: 'Passed' },
                 { name: 'Greenwood Apartments Gate 2 (Stop 2)', time: '07:30 AM', status: 'Next Stop' },
                 { name: 'Shivaji Chowk Junction (Stop 3)', time: '07:45 AM', status: 'Scheduled' },
-                { name: 'SES Educare Main School Gate', time: '08:10 AM', status: 'Destination' },
+                { name: 'ArionSchool ERP Main School Gate', time: '08:10 AM', status: 'Destination' },
               ].map((stop, idx) => (
                 <View key={idx} style={styles.stopItem}>
                   <View style={styles.stopTimeline}>

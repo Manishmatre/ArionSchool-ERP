@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="ArionSchool ERP">
+  <defs>
+    <linearGradient id="blue" x2=".8" y2="1">
+      <stop stop-color="#3478ff"/>
+      <stop offset="1" stop-color="#183bb8"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#blue)"/>
+  <g id="mark">
+    <path fill="#fff" d="M23 77 54 24a11.5 11.5 0 0 1 20 0l31 53-22-6-19-33-19 33z"/>
+    <path fill="#58ecd5" d="M55 66a9 9 0 1 1 18 0 9 9 0 1 1-18 0Z"/>
+    <path fill="#fff" d="M17 78q24 2 44 14v17Q39 96 17 95Z"/>
+    <path fill="#58ecd5" d="M111 78q-24 2-44 14v17q22-13 44-14Z"/>
+  </g>
+</svg>

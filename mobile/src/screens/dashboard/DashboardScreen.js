@@ -213,7 +213,7 @@ export default function DashboardScreen({ navigation }) {
             status: 'present',
             checkInTime: punchRes.data.checkInTime || punchRes.data.attendance?.checkInTime || punchRes.data.attendance?.date,
             attendance: punchRes.data.attendance,
-            franchise: punchRes.data.franchiseName || punchRes.data.attendance?.franchise?.name || 'SES Educare School Campus'
+            franchise: punchRes.data.franchiseName || punchRes.data.attendance?.franchise?.name || 'ArionSchool ERP'
           });
         } else {
           // Fallback check from student records for today
@@ -237,7 +237,7 @@ export default function DashboardScreen({ navigation }) {
                     status: 'present',
                     checkInTime: found.checkInTime || found.date || found.createdAt,
                     attendance: found,
-                    franchise: found.franchise?.name || 'SES Educare School Campus'
+                    franchise: found.franchise?.name || 'ArionSchool ERP'
                   });
                 } else {
                   setTodayPunch(null);
@@ -279,7 +279,7 @@ export default function DashboardScreen({ navigation }) {
               status: 'present',
               checkInTime: punchRes.data.checkInTime || punchRes.data.attendance?.checkInTime || punchRes.data.attendance?.date,
               attendance: punchRes.data.attendance,
-              franchise: punchRes.data.franchiseName || punchRes.data.attendance?.franchise?.name || 'SES Educare School Campus'
+              franchise: punchRes.data.franchiseName || punchRes.data.attendance?.franchise?.name || 'ArionSchool ERP'
             });
           }
         } catch {}
@@ -441,10 +441,10 @@ export default function DashboardScreen({ navigation }) {
   const studentDisplayId =
     student?.studentId ||
     (student?._id
-      ? `SES-${String(student._id).slice(-6).toUpperCase()}`
+      ? `ARION-${String(student._id).slice(-6).toUpperCase()}`
       : user?.id
-      ? `SES-${String(user.id).slice(-6).toUpperCase()}`
-      : 'SES-STUDENT');
+      ? `ARION-${String(user.id).slice(-6).toUpperCase()}`
+      : 'ARION-STUDENT');
 
   const enrollmentDisplay =
     student?.enrollmentNumber ||

@@ -54,7 +54,7 @@ export default function DashboardPage() {
       {hint && <span className="text-xs text-slate-500">{hint}</span>}
     </Link>
   );
-  return <ConsoleLayout title="Company dashboard" subtitle="ArionexTech · ArionSchool" actions={
+  return <ConsoleLayout title="Company dashboard" subtitle="ArionSchool ERP by ArionexTech" actions={
     <button aria-label="Refresh data" className="btn-secondary px-3" onClick={() => setReload(n => n + 1)} disabled={loading}><FiRefreshCw className={loading ? 'animate-spin' : ''} />Refresh</button>}>
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">

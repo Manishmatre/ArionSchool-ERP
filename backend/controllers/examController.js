@@ -1330,7 +1330,7 @@ exports.submitExam = async (req, res, next) => {
                 $unset: { file: 1 }
               }),
             marksheetBuffer,
-            'ses-lms/marksheets'
+            'arionschool/marksheets'
           );
         } catch (marksheetError) {
           console.error('Error auto-generating marksheet:', marksheetError.message);

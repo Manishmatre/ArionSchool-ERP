@@ -40,7 +40,7 @@ async function updateCertificateIds() {
       let sequenceNumber = 1;
       
       for (const certificate of yearCertificates) {
-        const newCertificateNumber = `SES-CERT-${year}-${String(sequenceNumber).padStart(4, '0')}`;
+        const newCertificateNumber = `ARION-CERT-${year}-${String(sequenceNumber).padStart(4, '0')}`;
         
         const oldCertificateNumber = certificate.certificateNumber || 'No ID';
         

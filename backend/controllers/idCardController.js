@@ -51,7 +51,7 @@ const persistIdCardBuffer = async ({ studentId, template, franchiseId, buffer })
   queueGeneratedImageUpload(
     (fileUrl) => IdCard.findByIdAndUpdate(idCard._id, { fileUrl, $unset: { file: 1 } }),
     buffer,
-    'ses-lms/id-cards'
+    'arionschool/id-cards'
   );
 
   return idCard;

@@ -85,17 +85,19 @@ export default function IdCardScreen({ route, navigation }) {
     student?.studentId ||
     user?.studentDetails?.studentId ||
     student?.idCardNumber ||
-    (student?._id ? `SES-STU-${student._id.slice(-6).toUpperCase()}` : 'SES-STU-2026-0001');
+    (student?._id ? `ARION-STU-${student._id.slice(-6).toUpperCase()}` : 'ARION-STU-2026-0001');
 
   const className = [
     student?.schoolClass?.name || student?.class?.name || student?.className,
     student?.section?.name || student?.sectionName
   ].filter(Boolean).join(' - ') || 'SCHOOL STUDENT';
 
-  const schoolName = (student?.school?.name || student?.campus?.name || student?.franchise?.name || user?.school?.name || user?.campus?.name || user?.franchise?.name || 'SES Educare').trim();
+  const schoolInfo = student?.school || student?.campus || student?.franchise || user?.school || user?.campus || user?.franchise;
+  const campusLocation = [schoolInfo?.address?.city, schoolInfo?.address?.state].filter(Boolean).join(', ');
+  const schoolName = (student?.school?.name || student?.campus?.name || student?.franchise?.name || user?.school?.name || user?.campus?.name || user?.franchise?.name || 'ArionSchool ERP').trim();
   const studyCenter = schoolName;
 
-  const phone = student?.contactInfo?.mobile || user?.mobile || student?.personalInfo?.phone || '+91 91651 79272';
+  const phone = student?.contactInfo?.mobile || user?.mobile || student?.personalInfo?.phone || '—';
   const fatherName = (student?.personalInfo?.fatherName || user?.studentDetails?.fatherName || '—').toUpperCase();
 
   const getDob = () => {
@@ -152,7 +154,7 @@ export default function IdCardScreen({ route, navigation }) {
     return `${base}/api/id-cards/preview/${id}${tokenQuery}`;
   };
 
-  const verifyUrl = `https://myapp.seseducare.com/verify/id-card/${studentIdVal}`;
+  const verifyUrl = `https://app.arionschool.com/verify/id-card/${studentIdVal}`;
   const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(verifyUrl)}`;
 
   const handleDownloadIdCard = () => {
@@ -180,7 +182,7 @@ export default function IdCardScreen({ route, navigation }) {
     try {
       const downloadLink = getPreviewUrl() || getDownloadUrl() || verifyUrl;
       await Share.share({
-        message: `SES EDUCARE - Student Identity Card\nStudent Name: ${studentName}\nStudent ID: ${studentIdVal}\nClass & Section: ${className}\nSchool: ${studyCenter}\nAcademic Session: ${session}\nVerify Credentials: ${downloadLink}`,
+        message: `ArionSchool ERP - Student Identity Card\nStudent Name: ${studentName}\nStudent ID: ${studentIdVal}\nClass & Section: ${className}\nSchool: ${studyCenter}\nAcademic Session: ${session}\nVerify Credentials: ${downloadLink}`,
       });
     } catch (e) {
       // Ignored
@@ -429,7 +431,7 @@ export default function IdCardScreen({ route, navigation }) {
                   </View>
                   <Text style={styles.credSubTitle}>Official Digital Credential</Text>
                   <Text style={styles.credSessionText}>Valid Session: {session}</Text>
-                  <Text style={styles.credIsoText}>Govt. Recognized • ISO 9001:2015</Text>
+                  <Text style={styles.credIsoText}>ArionSchool ERP</Text>
                 </View>
               </View>
 
@@ -439,16 +441,16 @@ export default function IdCardScreen({ route, navigation }) {
                   SCHOOL CAMPUS
                 </Text>
                 <Text style={styles.campusAddressLine1} numberOfLines={1}>
-                  First Floor, Gariyaband Road, Near SBI Bank
+                  {schoolName}
                 </Text>
                 <Text style={styles.campusAddressLine2} numberOfLines={1}>
-                  Rajim, District Gariyaband, Chhattisgarh - 493885
+                  {campusLocation}
                 </Text>
 
                 <View style={styles.contactPhoneBox}>
                   <Text style={styles.supportLabel}>HELPLINE & SUPPORT</Text>
-                  <Text style={styles.phoneBigText}>+91 91651 79272</Text>
-                  <Text style={styles.webText}>www.seseducare.com</Text>
+                  <Text style={styles.phoneBigText}>{schoolInfo?.contact?.phone || schoolInfo?.phone || "School office"}</Text>
+                  <Text style={styles.webText}>{schoolInfo?.contact?.websiteUrl || schoolInfo?.website}</Text>
                 </View>
               </View>
             </View>
@@ -520,7 +522,7 @@ export default function IdCardScreen({ route, navigation }) {
       </View>
 
       <Text style={styles.hintNotice}>
-        * This official digital student credential is authorized by SES Educare Academic Council for class attendance and institutional verification.
+        * This official digital student credential is authorized by the issuing school for class attendance and institutional verification.
       </Text>
 
       {/* Full-Screen Preview Modal */}

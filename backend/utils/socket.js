@@ -24,12 +24,12 @@ const getAllowedOrigins = () => {
   const defaults = [
     'http://localhost:3000',
     'http://localhost:5173',
-    'http://myapp.seseducare.com',
-    'https://myapp.seseducare.com',
-    'http://seseducare.com',
-    'https://seseducare.com',
-    'http://www.seseducare.com',
-    'https://www.seseducare.com'
+    'http://app.arionschool.com',
+    'https://app.arionschool.com',
+    'http://arionschool.com',
+    'https://arionschool.com',
+    'http://www.arionschool.com',
+    'https://www.arionschool.com'
   ];
 
   if (process.env.FRONTEND_URL) {

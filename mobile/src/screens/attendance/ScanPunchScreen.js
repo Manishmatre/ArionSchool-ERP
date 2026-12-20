@@ -221,7 +221,7 @@ export default function ScanPunchScreen({ navigation }) {
           notifyAttendanceMarked({
             studentName: res.data?.studentName || user?.name || student?.personalInfo?.name,
             checkInTime: res.data?.checkInTime || new Date(),
-            centerName: res.data?.centerName || todayStatus?.franchise?.name || 'SES Educare School Campus',
+            centerName: res.data?.centerName || todayStatus?.franchise?.name || 'ArionSchool ERP',
           });
         } catch (notifErr) {
           console.log('Punch notification trigger note:', notifErr?.message);
@@ -344,7 +344,7 @@ export default function ScanPunchScreen({ navigation }) {
             <View style={styles.detailRow}>
               <Text style={styles.detailLabel}>School Campus</Text>
               <Text style={styles.detailVal}>
-                {todayStatus?.franchise?.name || student?.franchise?.name || 'SES Educare School Campus'}
+                {todayStatus?.franchise?.name || student?.franchise?.name || 'ArionSchool ERP'}
               </Text>
             </View>
 
@@ -608,7 +608,7 @@ export default function ScanPunchScreen({ navigation }) {
               </View>
               <View style={styles.detailRow}>
                 <Text style={styles.detailLabel}>Study Center</Text>
-                <Text style={styles.detailVal}>{punchResult?.centerName || 'SES Educare'}</Text>
+                <Text style={styles.detailVal}>{punchResult?.centerName || 'ArionSchool ERP'}</Text>
               </View>
               <View style={styles.detailRow}>
                 <Text style={styles.detailLabel}>Check-In Time</Text>
@@ -648,7 +648,7 @@ export default function ScanPunchScreen({ navigation }) {
               </TouchableOpacity>
             </View>
             <Text style={styles.manualDesc}>
-              Enter your Center Code (e.g., SES-DL-01) if camera scanning is not available.
+              Enter your Center Code (e.g., ARION-DL-01) if camera scanning is not available.
             </Text>
             <TextInput
               style={styles.manualInput}

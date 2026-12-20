@@ -8,8 +8,8 @@ const {
 test('auto-generation uses official system default marksheet and certificate templates', async () => {
   const student = {
     _id: '507f1f77bcf86cd799439011',
-    studentId: 'SES-STU-2026-0001',
-    enrollmentNumber: 'SES-ENR-2026-0001',
+    studentId: 'ARION-STU-2026-0001',
+    enrollmentNumber: 'ARION-ENR-2026-0001',
     personalInfo: {
       firstName: 'Ramesh',
       lastName: 'Kumar',
@@ -42,8 +42,8 @@ test('auto-generation uses official system default marksheet and certificate tem
     totalObtainedMarks: 175,
     percentage: 87.5,
     grade: 'A+',
-    marksheetNumber: 'SES-MARKS-2026-0001',
-    certificateNumber: 'SES-CERT-2026-0001',
+    marksheetNumber: 'ARION-MARKS-2026-0001',
+    certificateNumber: 'ARION-CERT-2026-0001',
     issueDate: new Date()
   });
 
@@ -54,7 +54,7 @@ test('auto-generation uses official system default marksheet and certificate tem
   const certificateBuffer = await renderDefaultStudentCertificateCanvas({
     student,
     course,
-    certificateNumber: 'SES-CERT-2026-0001',
+    certificateNumber: 'ARION-CERT-2026-0001',
     grade: 'A+',
     percentage: 87.5,
     issueDate: new Date()

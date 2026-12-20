@@ -34,7 +34,7 @@ exports.checkSubdomainAvailability = async (req, res, next) => {
   try {
     const clean = sanitizeSubdomain(req.params.subdomain);
     const config = await PlatformConfig.findOne({ singletonKey: 'GLOBAL_PLATFORM_CONFIG' }).select('primaryDomain').lean();
-    const configuredDomain = config?.primaryDomain || 'seseducare.com';
+    const configuredDomain = config?.primaryDomain || 'arionschool.com';
     const primaryDomain = configuredDomain;
     if (!clean || clean.length < 3) {
       return res.status(400).json({
@@ -116,7 +116,7 @@ exports.createPublicLead = async (req, res, next) => {
 
     res.status(201).json({
       success: true,
-      message: 'Your school demo request has been received. The Arion School team will contact you shortly.',
+      message: 'Your school demo request has been received. The ArionSchool ERP team will contact you shortly.',
       data: lead
     });
   } catch (error) {

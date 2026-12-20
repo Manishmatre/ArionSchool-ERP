@@ -12,7 +12,7 @@ import {
 import { Button, Card } from '../../components/ui';
 import { useBranding } from '../../context/BrandingContext';
 import api from '../../api/axios';
-import { SES_DEFAULT_BRANDING } from '../../config/branding';
+import { ARION_DEFAULT_BRANDING } from '../../config/branding';
 import { getAiUsageStats, getAiConfig } from '../../api/aiApi';
 import { getRazorpayAdminConfig, getRazorpayTransactions } from '../../api/razorpayApi';
 
@@ -56,7 +56,7 @@ const THEME_LAYOUT_MODES = [
 ];
 
 const PRESET_PALETTES = [
-  { name: 'SES Navy (Default)', tag: 'Executive ERP', primary: '#0f172a', secondary: '#2563eb', accent: '#0ea5e9' },
+  { name: 'Arion Navy (Default)', tag: 'Executive ERP', primary: '#0f172a', secondary: '#2563eb', accent: '#0ea5e9' },
   { name: 'Cambridge Blue', tag: 'Public School', primary: '#0c2d48', secondary: '#145da0', accent: '#2e8bc0' },
   { name: 'Convent Maroon', tag: 'Heritage K-12', primary: '#5c1118', secondary: '#9b1c26', accent: '#e05a65' },
   { name: 'Royal Crimson', tag: 'Senior Sec.', primary: '#881337', secondary: '#e11d48', accent: '#fb7185' },
@@ -270,12 +270,12 @@ const SchoolBrandingSettings = () => {
 
   // Reset
   const handleReset = async () => {
-    if (window.confirm('Are you sure you want to reset all branding to official Arion School defaults?')) {
+    if (window.confirm('Are you sure you want to reset all branding to official ArionSchool ERP defaults?')) {
       try {
         setSaving(true);
         await resetToDefault();
-        setForm(SES_DEFAULT_BRANDING);
-        toast.info('Branding reset to Arion School official defaults');
+        setForm(ARION_DEFAULT_BRANDING);
+        toast.info('Branding reset to ArionSchool ERP official defaults');
       } catch (err) {
         toast.error('Failed to reset branding');
       } finally {
@@ -480,7 +480,7 @@ const SchoolBrandingSettings = () => {
                 {form.visual?.logoUrl ? (
                   <img src={form.visual.logoUrl} alt="Primary Logo" className="max-h-full max-w-full object-contain" />
                 ) : (
-                  <span className="text-xs text-slate-400">Default Logo: Arion School</span>
+                  <span className="text-xs text-slate-400">Default Logo: ArionSchool ERP</span>
                 )}
               </div>
               <div className="flex items-center space-x-2">
@@ -768,7 +768,7 @@ const SchoolBrandingSettings = () => {
             <div className="md:col-span-2 pt-4 border-t border-slate-100 flex items-center justify-between">
               <div>
                 <span className="block font-semibold text-sm text-slate-800">Show Platform Attribution</span>
-                <span className="text-xs text-slate-500">Displays "Powered by Arion School — STARTOLOGY EDUCARE SERVICES PRIVATE LIMITED" at the footer of login screens.</span>
+                <span className="text-xs text-slate-500">Displays "Powered by ArionSchool ERP — ArionexTech" at the footer of login screens.</span>
               </div>
               <label className="relative inline-flex items-center cursor-pointer">
                 <input
@@ -894,7 +894,7 @@ const SchoolBrandingSettings = () => {
                   className="flex-1 px-3.5 py-2.5 bg-white border border-r-0 border-slate-200 rounded-l-xl text-sm font-mono text-slate-800"
                 />
                 <span className="inline-flex items-center px-3.5 rounded-r-xl border border-l-0 border-slate-200 bg-slate-50 text-slate-500 text-sm">
-                  .seseducare.com
+                  .arionschool.com
                 </span>
               </div>
             </div>
@@ -933,7 +933,7 @@ const SchoolBrandingSettings = () => {
                   </div>
                 )}
                 <div>
-                  <h4 className="font-bold text-slate-900 text-sm">{form.identity?.schoolName || 'Arion School'}</h4>
+                  <h4 className="font-bold text-slate-900 text-sm">{form.identity?.schoolName || 'ArionSchool ERP'}</h4>
                   <p className="text-xs text-slate-500">{form.identity?.motto || 'One Platform. Complete School Management.'}</p>
                 </div>
               </div>
@@ -974,7 +974,7 @@ const SchoolBrandingSettings = () => {
 
               {form.login?.showPlatformAttribution !== false && (
                 <div className="text-[11px] text-slate-400 pt-2 border-t border-slate-100">
-                  Powered by <span className="font-semibold text-slate-600">Arion School</span> — STARTOLOGY EDUCARE SERVICES PRIVATE LIMITED
+                  Powered by <span className="font-semibold text-slate-600">ArionSchool ERP</span> — ArionexTech
                 </div>
               )}
             </div>
@@ -992,7 +992,7 @@ const SchoolBrandingSettings = () => {
                   <FiCpu className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-base text-slate-900">SES AI Engine Configuration & Usage</h3>
+                  <h3 className="font-bold text-base text-slate-900">Arion AI Engine Configuration & Usage</h3>
                   <p className="text-xs text-slate-500">Live LLM Provider metrics, token consumption, and module telemetry.</p>
                 </div>
               </div>
@@ -1059,7 +1059,7 @@ const SchoolBrandingSettings = () => {
                     </div>
                   ))
                 ) : (
-                  <p className="text-xs text-slate-400 sm:col-span-3">No module activity recorded yet. Start chatting with SES Copilot!</p>
+                  <p className="text-xs text-slate-400 sm:col-span-3">No module activity recorded yet. Start chatting with ArionSchool ERP Copilot!</p>
                 )}
               </div>
             </div>

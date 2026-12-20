@@ -1,6 +1,6 @@
 # COMMERCIAL SOFTWARE LICENSE AGREEMENT
 
-**Software:** SES Educare — Learning Management System (LMS) & Franchise Management ERP  
+**Software:** ArionSchool ERP
 **Release Version:** Version 2.0 (Web v2.0.40 / Mobile v1.0.11)  
 **Effective Date:** 7th November 2026  
 
@@ -28,7 +28,7 @@ AND
 
 ## 1. GRANT OF LICENSE
 
-1.1. **License Grant:** Subject to the terms and conditions of this Agreement, **ArionexTech Software** ("Licensor") hereby grants to the **Licensee** an exclusive/perpetual, non-transferable, commercial license to deploy, operate, and utilize the **SES Educare Software Platform** (comprising Web Applications, Backend API, Database Schemas, and Native Mobile Applications).
+1.1. **License Grant:** Subject to the terms and conditions of this Agreement, **ArionexTech Software** ("Licensor") hereby grants to the **Licensee** an exclusive/perpetual, non-transferable, commercial license to deploy, operate, and utilize the **ArionSchool ERP Software Platform** (comprising Web Applications, Backend API, Database Schemas, and Native Mobile Applications).
 
 1.2. **Licensed Scope:**  
 The license encompasses full operational usage for:
@@ -45,7 +45,7 @@ The license encompasses full operational usage for:
 The software licensed under this Agreement comprises:
 1. **Web Front-End Application:** React 18, Vite, Tailwind CSS, Responsive Web Interface.
 2. **Backend Services & APIs:** Node.js, Express, MongoDB database integration, Cloudinary asset integration, Socket.io real-time engine.
-3. **Native Mobile Application:** React Native / Expo Native Android APK (`SES-Educare-v1.0.11.apk`) and iOS-compatible source codebase.
+3. **Native Mobile Application:** React Native / Expo Native Android APK (`ArionSchool-ERP-v1.0.11.apk`) and iOS-compatible source codebase.
 4. **Assessment & Examination Suite:** Automated question blueprint generation, manual MCQ question bank, and examination engine.
 5. **Anti-Piracy Security Modules:** Dynamic moving video watermarking and Android screen-recording / screenshot protection (`FLAG_SECURE`).
 6. **ERP & Accounting Systems:** Student Fee Management, Digital Receipts, Attendance Logging with Physical QR Authentication, Expense Management, and Profit & Loss (P&L) reporting.

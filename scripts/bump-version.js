@@ -1,5 +1,5 @@
 /**
- * Arion School Unified Version Management Tool
+ * ArionSchool ERP Unified Version Management Tool
  * Usage:
  *   node scripts/bump-version.js [web|mobile|all] [patch|minor|major]
  *   node scripts/bump-version.js --set-web=2.0.6 --set-mobile=1.0.5
@@ -84,11 +84,11 @@ if (setMobArg) {
 // Apply Web Updates
 if (newWebVersion !== currentWebVersion || setWebArg || target === 'web' || target === 'all') {
   // Update frontend/src/config/version.js
-  const feVerContent = `// Arion School Web Platform Version
+  const feVerContent = `// ArionSchool ERP Web Platform Version
 // Auto-synced across all panels and navigation bars
 export const APP_VERSION = '${newWebVersion}';
-export const APP_NAME = 'Arion School';
-export const APP_FULL_TITLE = 'Arion School';
+export const APP_NAME = 'ArionSchool ERP';
+export const APP_FULL_TITLE = 'ArionSchool ERP by ArionexTech';
 export const APP_RELEASE_DATE = '${new Date().toLocaleString('en-US', { month: 'short', year: 'numeric' })}';
 
 export default {
@@ -166,58 +166,8 @@ export default {
     fs.writeFileSync(paths.dlModal, dl);
   }
 
-  // Automatically sync physical APK and IPA package files for the new version
-  const targetApkName = `SES-Educare-v${newMobVersion}.apk`;
-  const targetIpaName = `SES-Educare-v${newMobVersion}.ipa`;
-  const syncDirs = [
-    path.join(rootDir, 'backend', 'public'),
-    path.join(rootDir, 'frontend', 'public'),
-    path.join(rootDir, 'frontend', 'dist'),
-    path.join(rootDir, 'mobile', 'dist'),
-    rootDir
-  ];
-
-  const nativeReleaseApk = path.join(rootDir, 'mobile', 'android', 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk');
-  let masterApk = fs.existsSync(nativeReleaseApk) ? nativeReleaseApk : null;
-  let masterIpa = null;
-
-  const comparePackagesDesc = (a, b) => {
-    const vA = a.match(/\d+(\.\d+)*/);
-    const vB = b.match(/\d+(\.\d+)*/);
-    if (!vA || !vB) return b.localeCompare(a);
-    const pA = vA[0].split('.').map(Number);
-    const pB = vB[0].split('.').map(Number);
-    for (let i = 0; i < Math.max(pA.length, pB.length); i++) {
-      const nA = pA[i] || 0;
-      const nB = pB[i] || 0;
-      if (nA !== nB) return nB - nA;
-    }
-    return b.localeCompare(a);
-  };
-
-  for (const dir of syncDirs) {
-    if (fs.existsSync(dir)) {
-      const files = fs.readdirSync(dir).sort(comparePackagesDesc);
-      for (const f of files) {
-        if (!masterApk && f.startsWith('SES-Educare') && f.endsWith('.apk')) masterApk = path.join(dir, f);
-        if (!masterIpa && f.startsWith('SES-Educare') && f.endsWith('.ipa')) masterIpa = path.join(dir, f);
-      }
-    }
-  }
-
-  syncDirs.forEach((dir) => {
-    if (fs.existsSync(dir)) {
-      const dApk = path.join(dir, targetApkName);
-      if (masterApk && !fs.existsSync(dApk)) {
-        try { fs.copyFileSync(masterApk, dApk); } catch (e) {}
-      }
-      const dIpa = path.join(dir, targetIpaName);
-      if (masterIpa && !fs.existsSync(dIpa)) {
-        try { fs.copyFileSync(masterIpa, dIpa); } catch (e) {}
-      }
-    }
-  });
-
+  // Only a new signed build may publish an installer. Never copy a prior release as a new version.
+  const targetIpaName = `ArionSchool-ERP-v${newMobVersion}.ipa`;
   const plistFiles = [
     path.join(rootDir, 'backend', 'public', 'manifest.plist'),
     path.join(rootDir, 'frontend', 'public', 'manifest.plist'),
@@ -226,7 +176,7 @@ export default {
   plistFiles.forEach((p) => {
     if (fs.existsSync(p)) {
       let content = fs.readFileSync(p, 'utf8');
-      content = content.replace(/SES-Educare-v[\d\.]+\.ipa/g, targetIpaName);
+      content = content.replace(/ArionSchool-ERP-v[\d\.]+\.ipa/g, targetIpaName);
       content = content.replace(/<key>bundle-version<\/key>\s*<string>[\d\.]+<\/string>/g, `<key>bundle-version</key>\n                <string>${newMobVersion}</string>`);
       fs.writeFileSync(p, content);
     }

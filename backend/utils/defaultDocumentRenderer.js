@@ -124,14 +124,14 @@ function drawCompanySeal(ctx, centerX, centerY, radius = 45, color = '#1e3a8a') 
   ctx.font = '900 14px Arial';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('SES', centerX, centerY - 5);
+  ctx.fillText('Arion', centerX, centerY - 5);
 
   ctx.font = 'bold 8px Arial';
-  ctx.fillText('PVT. LTD.', centerX, centerY + 8);
+  ctx.fillText('ERP', centerX, centerY + 8);
 
-  // Top Arc: STARTOLOGY EDUCARE
+  // Top Arc: ArionexTech
   ctx.font = 'bold 6.5px Arial';
-  const textTop = 'STARTOLOGY EDUCARE';
+  const textTop = 'ArionexTech';
   const totalAngleTop = Math.PI * 0.8;
   const startAngleTop = -Math.PI / 2 - totalAngleTop / 2;
   const stepTop = totalAngleTop / (textTop.length - 1);
@@ -146,7 +146,7 @@ function drawCompanySeal(ctx, centerX, centerY, radius = 45, color = '#1e3a8a') 
   }
 
   // Bottom Arc: ★ SERVICES PVT LTD ★
-  const textBottom = '★ SERVICES ★';
+  const textBottom = '★ ARIONSCHOOL ERP ★';
   const totalAngleBottom = Math.PI * 0.6;
   const startAngleBottom = Math.PI / 2 - totalAngleBottom / 2;
   const stepBottom = totalAngleBottom / (textBottom.length - 1);
@@ -416,8 +416,8 @@ exports.renderDefaultIdCardCanvas = async function(student, customFieldValues = 
   ).toUpperCase();
 
   const studentId = student.rollNumber
-    ? `ROLL: ${student.rollNumber} | ID: ${student.studentId || customFieldValues.studentId || 'SES-STU'}`
-    : (student.studentId || customFieldValues.studentId || 'SES-STU-2026-0001');
+    ? `ROLL: ${student.rollNumber} | ID: ${student.studentId || customFieldValues.studentId || 'ARION-STU'}`
+    : (student.studentId || customFieldValues.studentId || 'ARION-STU-2026-0001');
   const fatherName = (student.personalInfo?.fatherName || customFieldValues.fatherName || '—').toUpperCase();
 
   let dob = '—';
@@ -436,8 +436,8 @@ exports.renderDefaultIdCardCanvas = async function(student, customFieldValues = 
   const session = customFieldValues.session || (student.batch?.name || student.enrolledCourses?.[0]?.batch?.name || '2026 - 2027');
 
   const studyCenter = isFranchise
-    ? (franchiseName || 'Arion School Study Center')
-    : (companyInfo?.name || 'Arion School Central Campus');
+    ? (franchiseName || 'ArionSchool ERP Study Center')
+    : (companyInfo?.name || 'ArionSchool ERP Central Campus');
 
   let rawAddress = '';
   if (typeof student.contactInfo?.address === 'string') {
@@ -568,7 +568,7 @@ exports.renderDefaultIdCardCanvas = async function(student, customFieldValues = 
     ctx.fillStyle = '#1e3a8a';
     ctx.font = '900 24px Arial';
     ctx.textAlign = 'center';
-    ctx.fillText('SES EDUCARE', frontCenterX, afterHeaderY + 26);
+    ctx.fillText('ArionSchool ERP', frontCenterX, afterHeaderY + 26);
     afterHeaderY += 46;
   }
 
@@ -794,7 +794,7 @@ exports.renderDefaultIdCardCanvas = async function(student, customFieldValues = 
   ctx.stroke();
 
   try {
-    const verifyUrl = `https://myapp.seseducare.com/verify/id-card/${studentId}`;
+    const verifyUrl = `https://app.arionschool.com/verify/id-card/${studentId}`;
     const qrDataUrl = await QRCode.toDataURL(verifyUrl, { margin: 1, width: 90 });
     const qrImg = await safeLoadImage(qrDataUrl);
     if (qrImg) {
@@ -830,7 +830,7 @@ exports.renderDefaultIdCardCanvas = async function(student, customFieldValues = 
 
   ctx.fillStyle = '#1e3a8a';
   ctx.font = 'bold 11px Arial';
-  ctx.fillText('Govt. Recognized • ISO 9001:2015', credX, qrCenterY + 80);
+  ctx.fillText(companyInfo?.isoNumber || '', credX, qrCenterY + 80);
 
   // Lower Section: Office Location & Big Contact Details
   const officeSectionY = qrCenterY + 85 + 28;
@@ -841,12 +841,12 @@ exports.renderDefaultIdCardCanvas = async function(student, customFieldValues = 
   ctx.lineTo(backX + cardW - 40, officeSectionY);
   ctx.stroke();
 
-  const officeStreet = companyInfo?.address?.street || 'First Floor, Gariyaband Road';
+  const officeStreet = companyInfo?.address?.street || '';
   const officeCity = companyInfo?.address?.city
     ? `${companyInfo.address.city}${companyInfo.address.state ? ` (${companyInfo.address.state})` : ''}`
-    : 'Near SBI Bank, Rajim, Chhattisgarh';
-  const phoneVal = companyInfo?.phone || '+91 91651 79272';
-  const webVal = companyInfo?.website || 'www.seseducare.com';
+    : '';
+  const phoneVal = companyInfo?.phone || '';
+  const webVal = companyInfo?.website || 'www.arionschool.com';
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#1e3a8a';
@@ -977,7 +977,7 @@ exports.renderDefaultMarksheetCanvas = async function(data) {
     qrImg = await safeLoadImage(qrCodeDataUrl);
   } else {
     try {
-      const qrData = student.enrollmentNumber || student.studentId || 'SES-EDUCARE-VERIFIED';
+      const qrData = student.enrollmentNumber || student.studentId || 'ArionSchool-ERP-VERIFIED';
       const autoQrUrl = await QRCode.toDataURL(qrData, { margin: 1 });
       qrImg = await safeLoadImage(autoQrUrl);
     } catch {}
@@ -1013,16 +1013,16 @@ exports.renderDefaultMarksheetCanvas = async function(data) {
   // -------------------------------------------------------------
   // HEADER
   // -------------------------------------------------------------
-  const legalNameVal = (companyInfo?.legalName || 'STARTOLOGY EDUCARE  SERVICES PVT.LTD.').toUpperCase();
-  const cinVal = companyInfo?.cin || companyInfo?.registrationNumber || 'U78100CT2025PTC018743';
-  const isoVal = companyInfo?.isoNumber || 'ISO 9001:2015';
+  const legalNameVal = (companyInfo?.legalName || 'ArionexTech').toUpperCase();
+  const cinVal = companyInfo?.cin || companyInfo?.registrationNumber || '';
+  const isoVal = companyInfo?.isoNumber || '';
 
   ctx.fillStyle = '#c5221f';
   ctx.font = '900 36px Arial';
   ctx.textAlign = 'center';
   ctx.fillText(legalNameVal, width / 2, 72);
 
-  // Left: Official SES Logo
+  // Left: ArionSchool ERP logo
   if (logoImg) {
     const logoW = 150;
     const logoH = 80;
@@ -1119,14 +1119,14 @@ exports.renderDefaultMarksheetCanvas = async function(data) {
   }
 
   let marksheetNo = data.marksheetNumber;
-  if (!marksheetNo || String(marksheetNo).startsWith('SES-CERT')) {
+  if (!marksheetNo || /^(?:ARION|SES)-CERT/i.test(String(marksheetNo))) {
     marksheetNo = getMarksheetNumberForStudent(student, new Date().getFullYear(), data.certificateNumber);
   }
-  if (String(marksheetNo).startsWith('SES-CERT-')) {
-    marksheetNo = String(marksheetNo).replace(/^SES-CERT-/i, 'SES-MARKS-');
+  if (/^(?:ARION|SES)-CERT-/i.test(String(marksheetNo))) {
+    marksheetNo = String(marksheetNo).replace(/^(?:ARION|SES)-CERT-/i, 'ARION-MARKS-');
   }
 
-  const enrollmentNo = student.enrollmentNumber || student.studentId || 'SES-ENR-2026-0001';
+  const enrollmentNo = student.enrollmentNumber || student.studentId || 'ARION-ENR-2026-0001';
 
   const leftColX = 75;
   const leftColonX = 230;
@@ -1408,14 +1408,14 @@ exports.renderDefaultMarksheetCanvas = async function(data) {
   }
 
   // Center Registered Entity Information
-  const registeredName = companyInfo?.legalName || 'Startology Educare Services Private Limited';
+  const registeredName = companyInfo?.legalName || 'ArionexTech';
   const officeAddress = [
     companyInfo?.address?.street,
     companyInfo?.address?.city,
     companyInfo?.address?.state ? `${companyInfo.address.state} - ${companyInfo.address.zipCode || ''}` : '',
     companyInfo?.address?.country || 'India'
-  ].filter(Boolean).join(', ') || 'Kanha Bhairav, Rajim, Phingeshwar, Raipur- 493885, Chattisgarh, India';
-  const websiteUrl = companyInfo?.website || 'www.seseducare.com';
+  ].filter(Boolean).join(', ') || '';
+  const websiteUrl = companyInfo?.website || 'www.arionschool.com';
 
   ctx.fillStyle = '#0f172a';
   ctx.font = '900 17px Arial';
@@ -1487,6 +1487,8 @@ exports.renderDefaultStudentCertificateCanvas = async function(data) {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, width, height);
   }
+
+  await drawSchoolHeading(ctx, width, student, companyInfo, true);
 
   // 1. Title: CERTIFICATE
   ctx.textAlign = 'center';
@@ -1596,7 +1598,7 @@ exports.renderDefaultStudentCertificateCanvas = async function(data) {
     // Bottom Left Details
     const address = student.contactInfo?.address || {};
     const centerAddress = franchise.address || {};
-    const place = data.customFieldValues?.place || [address.city || centerAddress.city, address.state || centerAddress.state].filter(Boolean).join(', ') || companyInfo?.address?.city || 'Rajim, Chhattisgarh';
+    const place = data.customFieldValues?.place || [address.city || centerAddress.city, address.state || centerAddress.state].filter(Boolean).join(', ') || companyInfo?.address?.city || '';
     const issueDateFormatted = issueDate ? new Date(issueDate).toLocaleDateString('en-IN') : new Date().toLocaleDateString('en-IN');
 
     ctx.textAlign = 'left';
@@ -1641,7 +1643,7 @@ exports.renderDefaultStudentCertificateCanvas = async function(data) {
     const companyAddress = typeof companyInfo?.address === 'string'
       ? companyInfo.address
       : [companyInfo?.address?.city, companyInfo?.address?.state].filter(Boolean).join(', ');
-    const place = data.customFieldValues?.place || [address.city, address.state].filter(Boolean).join(', ') || companyAddress || 'Rajim, Chhattisgarh';
+    const place = data.customFieldValues?.place || [address.city, address.state].filter(Boolean).join(', ') || companyAddress || '';
     const issueDateFormatted = issueDate ? new Date(issueDate).toLocaleDateString('en-IN') : new Date().toLocaleDateString('en-IN');
 
     ctx.textAlign = 'left';
@@ -1684,8 +1686,8 @@ exports.renderDefaultStudentCertificateCanvas = async function(data) {
     qrImg = await safeLoadImage(data.qrCodeDataUrl);
   } else {
     try {
-      const verifyTarget = certificateNumber || student.enrollmentNumber || student.studentId || 'SES-EDUCARE-VERIFIED';
-      const verifyUrl = `${process.env.FRONTEND_URL || 'https://seseducare.com'}/verify-certificate?student=${encodeURIComponent(verifyTarget)}`;
+      const verifyTarget = certificateNumber || student.enrollmentNumber || student.studentId || 'ArionSchool-ERP-VERIFIED';
+      const verifyUrl = `${process.env.FRONTEND_URL || 'https://arionschool.com'}/verify-certificate?student=${encodeURIComponent(verifyTarget)}`;
       const autoQr = await QRCode.toDataURL(verifyUrl, { margin: 1, width: 140, errorCorrectionLevel: 'M' });
       qrImg = await safeLoadImage(autoQr);
     } catch (e) {
@@ -1709,6 +1711,27 @@ exports.renderDefaultStudentCertificateCanvas = async function(data) {
   return canvas.toBuffer('image/png');
 };
 
+// Draw the school identity separately so a new logo never requires reprinting a frame.
+async function drawSchoolHeading(ctx, width, student, companyInfo, isCertificate) {
+  const school = student.franchise || {};
+  const logo = await safeLoadImage(school.logo || companyInfo?.logo) || await safeLoadImage(LOGO_PATH);
+  const y = isCertificate ? 38 : 42;
+  const size = isCertificate ? 60 : 78;
+  ctx.save();
+  if (logo) drawContainedImage(ctx, logo, (width - size) / 2, y, size, size);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = '#173873';
+  ctx.font = 'bold ' + (isCertificate ? 30 : 42) + 'px Arial, sans-serif';
+  const title = school.name || companyInfo?.name || 'ArionSchool ERP';
+  ctx.fillText(title, width / 2, y + size + 10, width - 100);
+  ctx.fillStyle = '#355774';
+  ctx.font = (isCertificate ? 15 : 20) + 'px Arial, sans-serif';
+  const address = [school.address?.city, school.address?.state].filter(Boolean).join(', ');
+  ctx.fillText(address || (title === 'ArionSchool ERP' ? 'by ArionexTech' : ''), width / 2, y + size + (isCertificate ? 48 : 61), width - 120);
+  ctx.restore();
+}
+
 async function renderMainBranchMarksheet(data, companyInfo, background, { isFranchise = false } = {}) {
   const { student = {}, course = {}, marks = [], totalMarks = 0, totalObtainedMarks = 0, percentage = 0, grade = '', issueDate } = data;
   const certificateNo = data.certificateNumber || '—';
@@ -1717,6 +1740,7 @@ async function renderMainBranchMarksheet(data, companyInfo, background, { isFran
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext('2d');
   ctx.drawImage(background, 0, 0, width, height);
+  await drawSchoolHeading(ctx, width, student, companyInfo, false);
 
   const firstName = student.personalInfo?.firstName || '';
   const lastName = student.personalInfo?.lastName || '';
@@ -1755,11 +1779,11 @@ async function renderMainBranchMarksheet(data, companyInfo, background, { isFran
     ...(isFranchise ? [{ label: 'Center Name', value: franchise.name || '—', x: 102, colonX: 281, valueX: 305, width: 385 }] : [])
   ];
   let marksheetNo = data.marksheetNumber;
-  if (!marksheetNo || String(marksheetNo).startsWith('SES-CERT')) {
+  if (!marksheetNo || /^(?:ARION|SES)-CERT/i.test(String(marksheetNo))) {
     marksheetNo = getMarksheetNumberForStudent(student, new Date().getFullYear(), data.certificateNumber);
   }
-  if (String(marksheetNo).startsWith('SES-CERT-')) {
-    marksheetNo = String(marksheetNo).replace(/^SES-CERT-/i, 'SES-MARKS-');
+  if (/^(?:ARION|SES)-CERT-/i.test(String(marksheetNo))) {
+    marksheetNo = String(marksheetNo).replace(/^(?:ARION|SES)-CERT-/i, 'ARION-MARKS-');
   }
 
   const rightDetails = [
@@ -2023,7 +2047,7 @@ async function renderMainBranchMarksheet(data, companyInfo, background, { isFran
   ctx.fillText(':', detailColonX, 1532);
   ctx.fillStyle = '#111111';
   ctx.font = '22px Arial';
-  const addressLines = wrapCanvasText(companyAddress || 'Kanha Bhairav, Rajim, Chhattisgarh, India', 820);
+  const addressLines = wrapCanvasText(companyAddress || '', 820);
   addressLines.forEach((line, index) => ctx.fillText(line, detailValueX, 1532 + index * 27));
 
   const issueDateY = 1532 + Math.max(1, addressLines.length) * 27 + 18;
@@ -2045,7 +2069,7 @@ async function renderMainBranchMarksheet(data, companyInfo, background, { isFran
   let qrImage = await safeLoadImage(data.qrCodeDataUrl);
   if (!qrImage) {
     try {
-      const qrData = await QRCode.toDataURL(data.marksheetNumber || student.enrollmentNumber || student.studentId || 'SES-EDUCARE-VERIFIED', { margin: 1, width: 120 });
+      const qrData = await QRCode.toDataURL(data.marksheetNumber || student.enrollmentNumber || student.studentId || 'ArionSchool-ERP-VERIFIED', { margin: 1, width: 120 });
       qrImage = await safeLoadImage(qrData);
     } catch (error) {
       console.warn('Could not generate marksheet QR code:', error.message);

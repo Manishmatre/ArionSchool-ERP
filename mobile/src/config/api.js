@@ -2,8 +2,8 @@ import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NativeModules } from 'react-native';
 
-// Official Live Production Backend Server URL (SES Educare VPS)
-export const LIVE_API_HOST = 'https://myapp.seseducare.com';
+// Official Live Production Backend Server URL (ArionSchool ERP VPS)
+export const LIVE_API_HOST = (process.env.EXPO_PUBLIC_API_HOST || 'https://app.arionschool.com').replace(/\/+$/, '');
 export const DEFAULT_API_HOST = LIVE_API_HOST;
 
 export const STORAGE_KEY_API_HOST = '@ses_api_host';

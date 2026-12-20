@@ -116,7 +116,7 @@ const AddPayment = () => {
           student: selectedStudent,
           schoolClass: classes.find(c => c._id === (selectedStudent?.schoolClass?._id || selectedStudent?.schoolClass)),
           franchise: {
-            name: 'SES Educare High School & Academy',
+            name: 'ArionSchool ERP',
             address: 'Institutional Campus, Knowledge Park, Jabalpur, M.P.',
             affiliationNumber: '24108',
             schoolCode: '1042'

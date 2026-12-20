@@ -56,9 +56,9 @@ const AddCampus = () => {
   const handleGenerateCode = () => {
     const prefix = formData.name
       ? formData.name.replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase()
-      : 'SES';
+      : 'Arion';
     const rand = Math.floor(1000 + Math.random() * 9000);
-    setFormData((prev) => ({ ...prev, code: `${prefix || 'SES'}-${rand}` }));
+    setFormData((prev) => ({ ...prev, code: `${prefix || 'Arion'}-${rand}` }));
   };
 
   const handleGeneratePassword = () => {
@@ -168,7 +168,7 @@ const AddCampus = () => {
                   name="name"
                   value={formData.name}
                   onChange={handleChange}
-                  placeholder="e.g. Arion School Patna Main Center"
+                  placeholder="e.g. ArionSchool ERP Patna Main Center"
                   className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-medium focus:ring-2 focus:ring-primary-500 focus:outline-none"
                   required
                 />
@@ -181,7 +181,7 @@ const AddCampus = () => {
                     name="code"
                     value={formData.code}
                     onChange={handleChange}
-                    placeholder="e.g. SES-PAT-01"
+                    placeholder="e.g. ARION-PAT-01"
                     className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-mono font-semibold uppercase focus:ring-2 focus:ring-primary-500 focus:outline-none"
                     required
                   />
@@ -280,7 +280,7 @@ const AddCampus = () => {
                   name="adminEmail"
                   value={formData.adminEmail}
                   onChange={handleChange}
-                  placeholder="e.g. rahul.ses@gmail.com"
+                  placeholder="e.g. rahul@example.org"
                   className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-medium focus:ring-2 focus:ring-primary-500 focus:outline-none"
                   required
                 />

@@ -373,7 +373,7 @@ async function generateCertificatePDF(certificate, student, course) {
       doc.on('end', async () => {
         try {
           const buffer = Buffer.concat(chunks);
-          const url = await uploadGeneratedPdf(buffer, 'ses-lms/legacy-certificates');
+          const url = await uploadGeneratedPdf(buffer, 'arionschool/legacy-certificates');
           resolve(url);
         } catch (error) {
           reject(error);

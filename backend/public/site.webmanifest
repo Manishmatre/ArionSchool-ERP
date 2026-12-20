@@ -1,7 +1,7 @@
 {
-  "name": "SES Educare",
-  "short_name": "SES Educare",
-  "description": "SES Educare - Online Learning & MCQ Testing Platform",
+  "name": "ArionSchool ERP",
+  "short_name": "ArionSchool ERP",
+  "description": "ArionSchool ERP by ArionexTech",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

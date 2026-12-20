@@ -78,12 +78,12 @@ const MarksheetLivePreview = ({ student, course, template, marks, issueDate, ass
       percentage: `${percentage}%`,
       grade: Number(percentage) >= 90 ? 'A+' : Number(percentage) >= 75 ? 'A' : Number(percentage) >= 60 ? 'B' : 'C',
       issuedate: issueDate ? new Date(`${issueDate}T00:00:00`).toLocaleDateString('en-IN') : '—',
-      certificateno: 'SES-MARKS-2026-0001',
-      certificatenumber: 'SES-MARKS-2026-0001',
-      marksheetno: 'SES-MARKS-2026-0001',
-      marksheetnumber: 'SES-MARKS-2026-0001',
+      certificateno: 'ARION-MARKS-2026-0001',
+      certificatenumber: 'ARION-MARKS-2026-0001',
+      marksheetno: 'ARION-MARKS-2026-0001',
+      marksheetnumber: 'ARION-MARKS-2026-0001',
       session: '2026 - 2027',
-      place: 'Kanha Bhairav, Rajim, Chhattisgarh, India'
+      place: ''
     };
     return values[key] || `[${name || 'Field'}]`;
   };
@@ -171,9 +171,9 @@ const MarksheetLivePreview = ({ student, course, template, marks, issueDate, ass
   return (
     <div className="mx-auto flex w-full max-w-[440px] aspect-[210/297] flex-col border-[5px] border-double border-[#d95b3f] bg-white p-5 shadow-lg sm:p-8">
       <header className="border-b-2 border-[#d95b3f] pb-3 text-center">
-        <div className="text-base font-black uppercase leading-tight text-[#d95b3f] sm:text-xl">Startology Educare Services Pvt. Ltd.</div>
-        {assets.logo && <img src={toAbsoluteUrl(assets.logo)} alt="Company logo" className="mx-auto mt-2 h-9 max-w-28 object-contain" />}
-        <p className="mt-1 text-[8px] text-slate-700 sm:text-[10px]">Reg. No: U78100CT2025PTC018743 · ISO 9001:2015 Certified</p>
+        <div className="text-base font-black uppercase leading-tight text-[#d95b3f] sm:text-xl">ArionSchool ERP</div>
+        <img src={assets.logo ? toAbsoluteUrl(assets.logo) : '/arionschool.svg'} alt="School logo" className="mx-auto mt-2 h-9 max-w-28 object-contain" />
+        <p className="mt-1 text-[8px] text-slate-700 sm:text-[10px]">by ArionexTech</p>
       </header>
       <div className="my-5 text-center">
         <h3 className="font-serif text-lg font-black tracking-widest sm:text-2xl">MARKSHEET</h3>
@@ -192,7 +192,7 @@ const MarksheetLivePreview = ({ student, course, template, marks, issueDate, ass
           {assets.companySeal && <img src={toAbsoluteUrl(assets.companySeal)} alt="Company seal" className="h-12 w-12 object-contain" />}
           {assets.superAdminSignature && <img src={toAbsoluteUrl(assets.superAdminSignature)} alt="Authorized signature" className="h-8 max-w-24 object-contain" />}
         </div>
-        <strong>Startology Educare Services Private Limited</strong><br />www.seseducare.com
+        <strong>ArionexTech</strong><br />www.arionschool.com
       </footer>
     </div>
   );

@@ -44,12 +44,12 @@ const SingleReceiptSlip = ({ receipt, copyTitle }) => {
             <img src={campus.logo} alt="School Logo" className="w-10 h-10 object-contain rounded" />
           ) : (
             <div className="w-10 h-10 rounded bg-primary-800 text-white flex items-center justify-center font-black text-sm">
-              SES
+              <img src="/arionschool.svg" alt="ArionSchool ERP" className="w-full h-full" />
             </div>
           )}
           <div>
             <h2 className="text-sm sm:text-base font-black tracking-tight uppercase text-slate-900">
-              {campus.name || 'SES EDUCARE HIGH SCHOOL & ACADEMY'}
+              {campus.name || 'ArionSchool ERP'}
             </h2>
             <p className="text-[10px] text-slate-600 font-medium leading-tight">
               {campus.address || 'Institutional Campus, Knowledge Park, Jabalpur, M.P.'}

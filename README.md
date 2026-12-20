@@ -1,6 +1,6 @@
 # ArionSchool-ERP
 
-SES Educare school management ERP workspace.
+ArionSchool ERP workspace.
 
 ## Applications
 

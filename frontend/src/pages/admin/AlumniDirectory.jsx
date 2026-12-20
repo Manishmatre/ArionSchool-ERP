@@ -82,7 +82,7 @@ const AlumniDirectory = () => {
           />
         </div>
         <span className="text-xs text-slate-500 font-medium">
-          Showing verified ArionSchool alumni graduates
+          Showing verified school alumni
         </span>
       </div>
 

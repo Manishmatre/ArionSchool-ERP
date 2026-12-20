@@ -204,7 +204,7 @@ const AddStaff = () => {
                         required
                         value={formData.email}
                         onChange={handleChange}
-                        placeholder="staff@seseducare.com"
+                        placeholder="staff@arionschool.com"
                         className="w-full pl-10 pr-3.5 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary-500/60 focus:border-transparent text-sm transition"
                       />
                     </div>

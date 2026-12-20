@@ -100,9 +100,9 @@ test('Student model supports schoolClass, section, parent and admissionNumber', 
 
   const student = new Student({
     user: dummyId,
-    studentId: 'SES-STU-2025-0001',
-    enrollmentNumber: 'SES-ENR-2025-0001',
-    admissionNumber: 'SES-ADM-2025-0001',
+    studentId: 'ARION-STU-2025-0001',
+    enrollmentNumber: 'ARION-ENR-2025-0001',
+    admissionNumber: 'ARION-ADM-2025-0001',
     franchise: dummyId,
     schoolClass: dummyId,
     section: dummyId,
@@ -118,6 +118,6 @@ test('Student model supports schoolClass, section, parent and admissionNumber', 
 
   const err = student.validateSync();
   assert.equal(err, undefined, 'Student with school fields should pass validation');
-  assert.equal(student.admissionNumber, 'SES-ADM-2025-0001');
+  assert.equal(student.admissionNumber, 'ARION-ADM-2025-0001');
   assert.equal(student.fullName, 'Rahul Sharma');
 });

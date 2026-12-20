@@ -10,8 +10,8 @@ async function syncDb() {
 
     const versionName = appJson.expo?.version || '1.0.7';
     const versionCode = appJson.expo?.android?.versionCode || 8;
-    const apkFileName = `SES-Educare-v${versionName}.apk`;
-    const ipaFileName = `SES-Educare-v${versionName}.ipa`;
+    const apkFileName = `ArionSchool-ERP-v${versionName}.apk`;
+    const ipaFileName = `ArionSchool-ERP-v${versionName}.ipa`;
 
     console.log(`Synchronizing DB AppVersion to v${versionName} (Build #${versionCode})...`);
 

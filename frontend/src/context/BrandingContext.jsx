@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import api from '../api/axios';
 import { useAuth } from './AuthContext';
-import { SES_DEFAULT_BRANDING } from '../config/branding';
+import { ARION_DEFAULT_BRANDING } from '../config/branding';
 
 const BrandingContext = createContext(null);
 
@@ -50,8 +50,8 @@ export const BrandingProvider = ({ children }) => {
   const { user, loading: checkingSession } = useAuth();
   const accountId = user?.id || user?._id;
   const restricted = Boolean(user?.workspaceDenied);
-  const [branding, setBranding] = useState(SES_DEFAULT_BRANDING);
-  const [activeVisual, setActiveVisual] = useState(SES_DEFAULT_BRANDING.visual);
+  const [branding, setBranding] = useState(ARION_DEFAULT_BRANDING);
+  const [activeVisual, setActiveVisual] = useState(ARION_DEFAULT_BRANDING.visual);
   const [loading, setLoading] = useState(true);
 
   const applyVisualTheme = useCallback((visual) => {
@@ -177,24 +177,24 @@ export const BrandingProvider = ({ children }) => {
 
       if (response.data?.success && response.data?.data) {
         const merged = {
-          ...SES_DEFAULT_BRANDING,
+          ...ARION_DEFAULT_BRANDING,
           ...response.data.data,
-          identity: { ...SES_DEFAULT_BRANDING.identity, ...(response.data.data.identity || {}) },
-          visual: { ...SES_DEFAULT_BRANDING.visual, ...(response.data.data.visual || {}) },
-          login: { ...SES_DEFAULT_BRANDING.login, ...(response.data.data.login || {}) },
-          whiteLabel: { ...SES_DEFAULT_BRANDING.whiteLabel, ...(response.data.data.whiteLabel || {}) }
+          identity: { ...ARION_DEFAULT_BRANDING.identity, ...(response.data.data.identity || {}) },
+          visual: { ...ARION_DEFAULT_BRANDING.visual, ...(response.data.data.visual || {}) },
+          login: { ...ARION_DEFAULT_BRANDING.login, ...(response.data.data.login || {}) },
+          whiteLabel: { ...ARION_DEFAULT_BRANDING.whiteLabel, ...(response.data.data.whiteLabel || {}) }
         };
         setBranding(merged);
         applyVisualTheme(merged.visual);
 
-        const schoolTitle = merged.identity?.schoolName || 'Arion School';
-        document.title = `${schoolTitle} — School Management ERP`;
+        const schoolTitle = merged.identity?.schoolName || 'ArionSchool ERP';
+        document.title = schoolTitle === 'ArionSchool ERP' ? 'ArionSchool ERP by ArionexTech' : schoolTitle;
       }
     } catch (err) {
-      console.warn('Could not load remote branding, using Arion School defaults:', err.message);
-      setBranding(SES_DEFAULT_BRANDING);
-      applyVisualTheme(SES_DEFAULT_BRANDING.visual);
-      document.title = 'Arion School — School Management ERP';
+      console.warn('Could not load remote branding, using ArionSchool ERP defaults:', err.message);
+      setBranding(ARION_DEFAULT_BRANDING);
+      applyVisualTheme(ARION_DEFAULT_BRANDING.visual);
+      document.title = 'ArionSchool ERP';
     } finally {
       setLoading(false);
     }
@@ -212,25 +212,25 @@ export const BrandingProvider = ({ children }) => {
     const res = await api.put('/branding', payload);
     if (res.data?.success && res.data?.data) {
       const merged = {
-        ...SES_DEFAULT_BRANDING,
+        ...ARION_DEFAULT_BRANDING,
         ...res.data.data,
-        identity: { ...SES_DEFAULT_BRANDING.identity, ...(res.data.data.identity || {}) },
-        visual: { ...SES_DEFAULT_BRANDING.visual, ...(res.data.data.visual || {}) },
-        login: { ...SES_DEFAULT_BRANDING.login, ...(res.data.data.login || {}) },
-        whiteLabel: { ...SES_DEFAULT_BRANDING.whiteLabel, ...(res.data.data.whiteLabel || {}) }
+        identity: { ...ARION_DEFAULT_BRANDING.identity, ...(res.data.data.identity || {}) },
+        visual: { ...ARION_DEFAULT_BRANDING.visual, ...(res.data.data.visual || {}) },
+        login: { ...ARION_DEFAULT_BRANDING.login, ...(res.data.data.login || {}) },
+        whiteLabel: { ...ARION_DEFAULT_BRANDING.whiteLabel, ...(res.data.data.whiteLabel || {}) }
       };
       setBranding(merged);
       applyVisualTheme(merged.visual);
-      const schoolTitle = merged.identity?.schoolName || 'Arion School';
-      document.title = `${schoolTitle} — School Management ERP`;
+      const schoolTitle = merged.identity?.schoolName || 'ArionSchool ERP';
+      document.title = schoolTitle === 'ArionSchool ERP' ? 'ArionSchool ERP by ArionexTech' : schoolTitle;
     }
     return res.data;
   };
 
   const resetToDefault = async () => {
     const res = await api.post('/branding/reset');
-    setBranding(SES_DEFAULT_BRANDING);
-    applyVisualTheme(SES_DEFAULT_BRANDING.visual);
+    setBranding(ARION_DEFAULT_BRANDING);
+    applyVisualTheme(ARION_DEFAULT_BRANDING.visual);
     return res.data;
   };
 
@@ -250,9 +250,9 @@ export const BrandingProvider = ({ children }) => {
     previewVisualTheme,
     saveBranding,
     resetToDefault,
-    schoolName: branding.identity?.schoolName || 'Arion School',
-    shortName: branding.identity?.shortName || 'SES',
-    logoUrl: branding.visual?.logoUrl || '',
+    schoolName: branding.identity?.schoolName || 'ArionSchool ERP',
+    shortName: branding.identity?.shortName || 'Arion',
+    logoUrl: branding.visual?.logoUrl || '/arionschool-logo.png',
     showPlatformAttribution: branding.login?.showPlatformAttribution !== false
   };
 
@@ -267,16 +267,16 @@ export const useBranding = () => {
   const context = useContext(BrandingContext);
   if (!context) {
     return {
-      branding: SES_DEFAULT_BRANDING,
+      branding: ARION_DEFAULT_BRANDING,
       loading: false,
       themeMode: 'brand-chrome',
       isLightSidebar: false,
       isLightHeader: false,
       isDarkCanvas: false,
       previewVisualTheme: () => {},
-      schoolName: 'Arion School',
-      shortName: 'SES',
-      logoUrl: '',
+      schoolName: 'ArionSchool ERP',
+      shortName: 'Arion',
+      logoUrl: '/arionschool-logo.png',
       showPlatformAttribution: true
     };
   }

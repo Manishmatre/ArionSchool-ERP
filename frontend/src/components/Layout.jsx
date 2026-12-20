@@ -106,7 +106,7 @@ const Layout = ({ children, title, breadcrumbs, actions }) => {
         </HeaderPortalContext.Provider>
       </div>
 
-      {/* Global SES AI Assistant Floating Drawer */}
+      {/* Global Arion AI Assistant Floating Drawer */}
       <AiAssistantDrawer isOpen={assistantOpen} setIsOpen={setAssistantOpen} />
     </div>
   );

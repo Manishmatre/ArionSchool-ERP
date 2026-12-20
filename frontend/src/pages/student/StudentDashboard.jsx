@@ -114,7 +114,7 @@ export default function StudentDashboard() {
   // Extract student identifiers
   const studentName = student.name || user?.name || 'Student';
   const firstName = student.firstName || studentName.split(' ')[0] || 'Student';
-  const studentIdNumber = student.studentId || user?.studentId || 'SES-STU';
+  const studentIdNumber = student.studentId || user?.studentId || 'ARION-STU';
   const enrollmentNumber = student.enrollmentNumber || user?.enrollmentNumber || studentIdNumber;
   const franchiseInfo = student.franchise || null;
 
@@ -137,7 +137,7 @@ export default function StudentDashboard() {
   ];
   const COLORS = ['#2563eb', '#e2e8f0'];
 
-  // Quick Action Modules matching Arion School SaaS Architecture
+  // Quick Action Modules matching ArionSchool ERP SaaS Architecture
   const academicServices = [
     {
       title: 'My Courses',
@@ -330,7 +330,7 @@ export default function StudentDashboard() {
               <p className="text-xs text-slate-500 mt-0.5 max-w-2xl">
                 {todayAttendance.punched
                   ? 'Your biometric/QR punch is verified with official study center records.'
-                  : 'Attendance cannot be marked from the web portal. To punch daily attendance, scan your Study Center QR Code via the Arion School Mobile App.'}
+                  : 'Attendance cannot be marked from the web portal. To punch daily attendance, scan your Study Center QR Code via the ArionSchool ERP Mobile App.'}
               </p>
             </div>
           </div>
@@ -836,7 +836,7 @@ export default function StudentDashboard() {
             </div>
             <div>
               <p className="text-xs font-bold text-slate-800">
-                Arion School Certified Education Network
+                ArionSchool ERP Certified Education Network
               </p>
               <p className="text-[11px] text-slate-500 mt-0.5">
                 Official learning curriculum, digital student credentials, and examination records are cryptographically verified and recognized.

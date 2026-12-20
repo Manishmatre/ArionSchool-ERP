@@ -205,7 +205,7 @@ const ManagePayments = ({ isFranchise = false }) => {
           },
           schoolClass: classes.find(c => c._id === (selectedStudent.schoolClass?._id || selectedStudent.schoolClass)),
           franchise: {
-            name: user.franchiseName || 'SES Educare High School & Academy',
+            name: user.franchiseName || 'ArionSchool ERP',
             address: 'Institutional Campus, Knowledge Park, Jabalpur, M.P.',
             affiliationNumber: '24108',
             schoolCode: '1042'

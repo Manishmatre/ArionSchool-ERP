@@ -12,7 +12,7 @@ const ASSET_DEFINITIONS = [
     description: 'Round official company seal stamp printed on certificates, marksheets, and student ID cards.',
     usedIn: ['Marksheets', 'Student Certificates', 'Student ID Cards'],
     recommendedSize: '300 x 300 px (Transparent PNG)',
-    defaultNote: 'System uses built-in high-resolution vector SES round seal when not uploaded.'
+    defaultNote: 'System uses built-in high-resolution vector ArionSchool ERP round seal when not uploaded.'
   },
   {
     key: 'logo',
@@ -21,7 +21,7 @@ const ASSET_DEFINITIONS = [
     description: 'Main brand logo displayed on headers of all official documents.',
     usedIn: ['Marksheets', 'Student Certificates', 'Student ID Cards', 'Franchise Certificates'],
     recommendedSize: '600 x 200 px (Transparent PNG)',
-    defaultNote: 'System uses built-in Arion School primary logo.'
+    defaultNote: 'System uses built-in ArionSchool ERP primary logo.'
   },
   {
     key: 'superAdminSignature',
@@ -84,7 +84,7 @@ const ASSET_DEFINITIONS = [
     description: 'Faint security watermark rendered at center with 8% opacity to prevent counterfeiting.',
     usedIn: ['Marksheets Background', 'Certificates Background'],
     recommendedSize: '600 x 600 px (Monochrome / Grayscale PNG)',
-    defaultNote: 'System uses faint circular SES logo watermark.'
+    defaultNote: 'System uses faint circular ArionSchool ERP logo watermark.'
   },
   {
     key: 'idCardHeaderBanner',
@@ -107,15 +107,9 @@ exports.getTemplateAssets = async (req, res, next) => {
     let companyInfo = await CompanyInformation.findOne();
     if (!companyInfo) {
       companyInfo = await CompanyInformation.create({
-        name: 'Startology Educare Services Private Limited',
-        description: 'An ISO 9001:2015 Certified Educational Institution',
-        cin: 'U85499CT2024PTC016832',
-        registrationNumber: 'UDYAM-CG-14-0012948',
-        isoNumber: 'ISO 9001:2015',
-        address: 'Kanha Bhairav, Rajim, Phingeshwar, Raipur- 493885, Chhattisgarh, India',
-        website: 'www.seseducare.com',
-        email: 'info@seseducare.com',
-        phone: '9165179272'
+        name: 'ArionexTech',
+        description: 'ArionSchool ERP',
+        website: 'https://arionschool.com'
       });
     }
 
@@ -133,16 +127,16 @@ exports.getTemplateAssets = async (req, res, next) => {
       data: {
         assets,
         companyDetails: {
-          name: companyInfo.name || 'Startology Educare Services Private Limited',
-          legalName: companyInfo.legalName || companyInfo.name || 'Startology Educare Services Private Limited',
+          name: companyInfo.name || 'ArionexTech',
+          legalName: companyInfo.legalName || companyInfo.name || 'ArionexTech',
           description: companyInfo.description || '',
           cin: companyInfo.cin || 'U85499CT2024PTC016832',
           registrationNumber: companyInfo.registrationNumber || 'UDYAM-CG-14-0012948',
           isoNumber: companyInfo.isoNumber || 'ISO 9001:2015',
           address: companyInfo.address || 'Kanha Bhairav, Rajim, Phingeshwar, Raipur- 493885, Chhattisgarh, India',
           addressDetails: companyInfo.addressDetails || null,
-          website: companyInfo.website || 'www.seseducare.com',
-          email: companyInfo.email || 'info@seseducare.com',
+          website: companyInfo.website || 'www.arionschool.com',
+          email: companyInfo.email || 'info@arionschool.com',
           phone: companyInfo.phone || '9165179272',
           establishedYear: companyInfo.establishedYear || '2024',
           gstNumber: companyInfo.gstNumber || '',
@@ -181,7 +175,7 @@ exports.uploadTemplateAsset = async (req, res, next) => {
     else if (req.body.dataUrl || req.body.image) {
       const base64Data = req.body.dataUrl || req.body.image;
       if (typeof base64Data === 'string' && base64Data.startsWith('data:image/')) {
-        fileUrl = await uploadBase64Image(base64Data, `ses-lms/template-assets/${assetKey}`);
+        fileUrl = await uploadBase64Image(base64Data, `arionschool/template-assets/${assetKey}`);
       } else {
         return res.status(400).json({
           success: false,

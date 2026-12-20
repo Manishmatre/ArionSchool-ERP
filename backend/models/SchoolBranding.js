@@ -16,7 +16,7 @@ const schoolBrandingSchema = new mongoose.Schema({
     schoolName: {
       type: String,
       required: true,
-      default: 'Arion School'
+      default: 'ArionSchool ERP'
     },
     shortName: {
       type: String,
@@ -28,7 +28,7 @@ const schoolBrandingSchema = new mongoose.Schema({
     },
     description: {
       type: String,
-      default: 'Modern school management and education ERP platform by Arion School.'
+      default: 'Modern school management and education ERP platform by ArionexTech.'
     },
     affiliationBoard: {
       type: String,
@@ -47,8 +47,8 @@ const schoolBrandingSchema = new mongoose.Schema({
     },
     contact: {
       phone: { type: String, default: '+91 98765 43210' },
-      email: { type: String, default: 'seseducare@gmail.com' },
-      websiteUrl: { type: String, default: 'https://seseducare.com' }
+      email: { type: String, default: 'support@arionschool.com' },
+      websiteUrl: { type: String, default: 'https://arionschool.com' }
     }
   },
 
@@ -56,15 +56,15 @@ const schoolBrandingSchema = new mongoose.Schema({
   visual: {
     logoUrl: {
       type: String,
-      default: ''
+      default: '/arionschool-logo.png'
     },
     secondaryLogoUrl: {
       type: String,
-      default: ''
+      default: '/arionschool-logo.png'
     },
     loginLogoUrl: {
       type: String,
-      default: ''
+      default: '/arionschool-logo.png'
     },
     faviconUrl: {
       type: String,
@@ -105,7 +105,7 @@ const schoolBrandingSchema = new mongoose.Schema({
   login: {
     welcomeTitle: {
       type: String,
-      default: 'Welcome to Arion School ERP'
+      default: 'Welcome to ArionSchool ERP'
     },
     welcomeSubtitle: {
       type: String,
@@ -154,11 +154,11 @@ const schoolBrandingSchema = new mongoose.Schema({
   email: {
     senderName: {
       type: String,
-      default: 'Arion School'
+      default: 'ArionSchool ERP'
     },
     footerText: {
       type: String,
-      default: 'This is an automated notification from Arion School School Management ERP.'
+      default: 'This is an automated notification from ArionSchool ERP.'
     }
   },
   document: {
@@ -225,6 +225,8 @@ const schoolBrandingSchema = new mongoose.Schema({
 schoolBrandingSchema.index({ franchise: 1 });
 schoolBrandingSchema.index({ 'whiteLabel.subdomain': 1 });
 schoolBrandingSchema.index({ 'whiteLabel.customDomain': 1 });
+
+require('../utils/productBranding').useBrandDefaults(schoolBrandingSchema, 'school');
 
 module.exports = mongoose.model('SchoolBranding', schoolBrandingSchema);
 

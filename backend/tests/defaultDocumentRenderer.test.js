@@ -19,11 +19,11 @@ test('main-branch default marksheet preserves its A4 artwork and draws a transpa
   photoContext.fillRect(0, 0, photoCanvas.width, photoCanvas.height);
   photoContext.fillStyle = '#facc15';
   photoContext.fillRect(20, 15, 40, 35);
-  const qrCodeDataUrl = await QRCode.toDataURL('SES-MARKS-TEST-01', { margin: 1, width: 120 });
+  const qrCodeDataUrl = await QRCode.toDataURL('ARION-MARKS-TEST-01', { margin: 1, width: 120 });
   const input = {
     student: {
-      studentId: 'SES-TEST-01',
-      enrollmentNumber: 'SES-ENR-TEST-01',
+      studentId: 'ARION-TEST-01',
+      enrollmentNumber: 'ARION-ENR-TEST-01',
       personalInfo: { firstName: 'Test', lastName: 'Student', fatherName: 'Parent Name', motherName: 'Parent Two', photo: photoCanvas.toDataURL() }
     },
     course: { title: 'Diploma in Computer Application', duration: 12 },
@@ -35,7 +35,7 @@ test('main-branch default marksheet preserves its A4 artwork and draws a transpa
     totalObtainedMarks: 180,
     percentage: 90,
     grade: 'A+',
-    marksheetNumber: 'SES-MARKS-TEST-01',
+    marksheetNumber: 'ARION-MARKS-TEST-01',
     issueDate: new Date('2026-10-29T00:00:00.000Z'),
     qrCodeDataUrl,
     companyInfo: {}
@@ -92,8 +92,8 @@ test('franchise default marksheet uses franchise artwork and places center-head 
   signatureCanvas.getContext('2d').fillRect(0, 0, 60, 20);
   const outputBuffer = await renderDefaultMarksheetCanvas({
     student: {
-      studentId: 'SES-STU-2026-0004',
-      enrollmentNumber: 'SES-ENR-2026-0004',
+      studentId: 'ARION-STU-2026-0004',
+      enrollmentNumber: 'ARION-ENR-2026-0004',
       franchise: {
         name: 'Test Learning Center',
         code: 'TLC-04',
@@ -109,7 +109,7 @@ test('franchise default marksheet uses franchise artwork and places center-head 
     totalObtainedMarks: 0,
     percentage: 0,
     grade: 'F',
-    marksheetNumber: 'SES-MARKS-2026-0004',
+    marksheetNumber: 'ARION-MARKS-2026-0004',
     companyInfo: {}
   });
 
@@ -126,7 +126,7 @@ test('franchise default marksheet uses franchise artwork and places center-head 
 });
 
 test('default student certificate renders both branch types with a visible verification QR', async () => {
-  const qrCodeDataUrl = await QRCode.toDataURL('http://localhost/verify-certificate?student=SES-CERT-2026-0001', { margin: 1, width: 180 });
+  const qrCodeDataUrl = await QRCode.toDataURL('http://localhost/verify-certificate?student=ARION-CERT-2026-0001', { margin: 1, width: 180 });
   const branchCases = [
     { franchise: { _id: 'main', name: 'Main Branch', isMainBranch: true } },
     { franchise: { _id: 'branch', name: 'Franchise Center', code: 'FC-01', isMainBranch: false } }
@@ -140,8 +140,8 @@ test('default student certificate renders both branch types with a visible verif
         contactInfo: { address: { city: 'Rajim', state: 'Chhattisgarh' } }
       },
       course: { title: 'Computer Applications', durationValue: 6, durationType: 'months' },
-      companyInfo: { name: 'Startology Educare Services Pvt. Ltd.' },
-      certificateNumber: 'SES-CERT-2026-0001',
+      companyInfo: { name: 'ArionexTech' },
+      certificateNumber: 'ARION-CERT-2026-0001',
       issueDate: new Date('2026-10-29T00:00:00.000Z'),
       grade: 'A+',
       qrCodeDataUrl
@@ -166,7 +166,7 @@ test('default student certificate renders both branch types with a visible verif
 
 test('student certificate QR uses the requesting production site and verification query', () => {
   assert.equal(
-    buildCertificateVerificationUrl('student', 'SES-CERT-2026-0001', 'https://seseducare.com/'),
-    'https://seseducare.com/verify-certificate?student=SES-CERT-2026-0001'
+    buildCertificateVerificationUrl('student', 'ARION-CERT-2026-0001', 'https://arionschool.com/'),
+    'https://arionschool.com/verify-certificate?student=ARION-CERT-2026-0001'
   );
 });

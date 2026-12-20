@@ -13,7 +13,7 @@ exports.getFooter = async (req, res) => {
     if (!footer) {
       footer = await Footer.create({
         about: {
-          description: 'Arion School - Your trusted partner in education and skill development.',
+          description: 'ArionSchool ERP - Your trusted partner in education and skill development.',
           tagline: 'Empowering Education, Enriching Lives'
         },
         quickLinks: [
@@ -39,15 +39,15 @@ exports.getFooter = async (req, res) => {
           state: 'Maharashtra',
           pincode: '400001',
           phone: '+91 1234567890',
-          email: 'info@seseducare.com',
+          email: 'info@arionschool.com',
           whatsapp: '+91 9876543210'
         },
         socialMedia: {
-          facebook: 'https://facebook.com/seseducare',
-          instagram: 'https://instagram.com/seseducare',
-          twitter: 'https://twitter.com/seseducare',
-          linkedin: 'https://linkedin.com/company/seseducare',
-          youtube: 'https://youtube.com/@seseducare'
+          facebook: '',
+          instagram: '',
+          twitter: '',
+          linkedin: '',
+          youtube: ''
         },
         newsletter: {
           enabled: true,
@@ -58,7 +58,7 @@ exports.getFooter = async (req, res) => {
         copyright: {
           text: 'All rights reserved.',
           year: new Date().getFullYear(),
-          companyName: 'Arion School'
+          companyName: 'ArionSchool ERP'
         },
         businessHours: {
           weekdays: 'Mon - Fri: 9:00 AM - 6:00 PM',

@@ -90,7 +90,7 @@ export default function CertificatesScreen({ route, navigation }) {
 
   const handleOpenPreview = (cert) => {
     const courseTitle = cert.course?.title || cert.courseTitle || 'Course Completion Award';
-    const num = cert.certificateNumber || 'SES-CERT';
+    const num = cert.certificateNumber || 'ARION-CERT';
     setImageLoading(true);
     setImageError(false);
     setPreviewModal({
@@ -110,11 +110,11 @@ export default function CertificatesScreen({ route, navigation }) {
 
   const handleShareCertificate = async (cert) => {
     try {
-      const certNo = cert.certificateNumber || 'SES-CERT-2026';
+      const certNo = cert.certificateNumber || 'ARION-CERT-2026';
       const course = cert.course?.title || cert.courseTitle || 'Certificate of Completion';
       const url = getPreviewUrl(cert);
       await Share.share({
-        message: `SES EDUCARE - Verified Certificate of Completion\nCourse: ${course}\nCertificate ID: ${certNo}\nVerified by SES Educare Academic Council.\n${url}`,
+        message: `ArionSchool ERP - Verified Certificate of Completion\nCourse: ${course}\nCertificate ID: ${certNo}\nVerified by the issuing school.\n${url}`,
       });
     } catch {}
   };
@@ -134,7 +134,7 @@ export default function CertificatesScreen({ route, navigation }) {
           <View style={{ flex: 1 }}>
             <Text style={styles.bannerTitle}>Verified Credentials</Text>
             <Text style={styles.bannerSub}>
-              Digital completion certificates awarded by SES Educare with ISO accreditation.
+              Digital completion certificates awarded by ArionSchool ERP with ISO accreditation.
             </Text>
           </View>
         </LinearGradient>
@@ -159,7 +159,7 @@ export default function CertificatesScreen({ route, navigation }) {
           </View>
         ) : (
           safeCertificates.map((cert, idx) => {
-            const certNo = cert.certificateNumber || `SES-CERT-${202600 + idx}`;
+            const certNo = cert.certificateNumber || `ARION-CERT-${202600 + idx}`;
             const courseTitle = cert.course?.title || cert.courseTitle || 'Course Completion Award';
             const issueDate = cert.issueDate ? formatDate(cert.issueDate) : 'Session 2026';
 

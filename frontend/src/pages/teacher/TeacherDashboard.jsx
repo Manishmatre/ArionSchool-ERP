@@ -216,7 +216,7 @@ export default function TeacherDashboard() {
             <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center mb-3 shadow-xs">
               <HiSparkles className="w-5 h-5" />
             </div>
-            <h4 className="font-bold text-slate-900 text-sm">SES AI Lesson Assistant</h4>
+            <h4 className="font-bold text-slate-900 text-sm">Arion AI Lesson Assistant</h4>
             <p className="text-xs text-slate-600 mt-1 leading-relaxed">
               Generate 45-minute lesson plans, rubrics, and diagnostic formative quiz questions in Hindi or English in seconds.
             </p>

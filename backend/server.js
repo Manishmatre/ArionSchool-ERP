@@ -101,12 +101,7 @@ const corsOrigins = [
   'https://www.arionschool.com',
   'https://app.arionschool.com',
   'https://admin.arionschool.com',
-  'http://myapp.seseducare.com',
-  'https://myapp.seseducare.com',
-  'http://seseducare.com',
-  'https://seseducare.com',
-  'http://www.seseducare.com',
-  'https://www.seseducare.com'
+
 ];
 
 if (process.env.FRONTEND_URL) {
@@ -167,7 +162,7 @@ const findLatestPackageFile = (extension) => {
   for (const dir of dirs) {
     if (fs.existsSync(dir)) {
       const files = fs.readdirSync(dir)
-        .filter((f) => f.startsWith('SES-Educare') && f.endsWith(extension))
+        .filter((f) => f.startsWith('ArionSchool-ERP') && f.endsWith(extension))
         .sort(comparePackageFileNames);
       if (files.length > 0) {
         return path.join(dir, files[0]);
@@ -177,9 +172,11 @@ const findLatestPackageFile = (extension) => {
   return null;
 };
 
-// Smart APK/IPA Handler: If an old or renamed package is requested (e.g. SES-Educare-LMS-v1.0.0.apk or /SES-Educare-v1.0.0.apk),
-// fallback seamlessly to the latest available active release so downloads never fail with 404!
+// Do not serve retired installers left in an older public directory.
 app.use((req, res, next) => {
+  if (/\.(apk|ipa)$/i.test(req.path) && !/^ArionSchool-ERP-v[\d.]+\.(apk|ipa)$/.test(path.basename(req.path))) {
+    return res.sendStatus(404);
+  }
   if (req.path.endsWith('.apk')) {
     const filename = path.basename(req.path);
     const exactPath = path.join(__dirname, 'public', filename);
@@ -249,7 +246,7 @@ app.get(['/api/download/android', '/download/android', '/api/download/apk', '/do
     }
   } catch (e) {}
 
-  const targetFilename = `SES-Educare-v${dynamicVersion}.apk`;
+  const targetFilename = `ArionSchool-ERP-v${dynamicVersion}.apk`;
   const pubPath = path.join(__dirname, 'public', targetFilename);
   if (fs.existsSync(pubPath)) {
     return res.download(pubPath, targetFilename);
@@ -277,7 +274,7 @@ app.get(['/api/download/ios-ipa', '/download/ios-ipa', '/api/download/ipa', '/do
     }
   } catch (e) {}
 
-  const targetFilename = `SES-Educare-v${dynamicVersion}.ipa`;
+  const targetFilename = `ArionSchool-ERP-v${dynamicVersion}.ipa`;
   const pubPath = path.join(__dirname, 'public', targetFilename);
   if (fs.existsSync(pubPath)) {
     return res.download(pubPath, targetFilename);
@@ -308,7 +305,7 @@ app.get(['/api/download/ios', '/download/ios'], (req, res) => {
   const iosUrl = process.env.IOS_APP_URL || '';
   const ver = getActiveAppVersion();
   const latestIpa = findLatestPackageFile('.ipa');
-  const ipaName = latestIpa ? path.basename(latestIpa) : `SES-Educare-v${ver}.ipa`;
+  const ipaName = latestIpa ? path.basename(latestIpa) : `ArionSchool-ERP-v${ver}.ipa`;
   return res.json({
     success: true,
     platform: 'iOS',
@@ -316,7 +313,7 @@ app.get(['/api/download/ios', '/download/ios'], (req, res) => {
     status: 'Direct IPA / Safari Wireless Install',
     url: iosUrl,
     ipaUrl: `/${ipaName}`,
-    otaUrl: 'itms-services://?action=download-manifest&url=https://myapp.seseducare.com/manifest.plist',
+    otaUrl: 'itms-services://?action=download-manifest&url=https://app.arionschool.com/manifest.plist',
     instructions: 'Install via Direct IPA package (Sideloadly) or Safari OTA wireless install.'
   });
 });
@@ -325,11 +322,11 @@ app.get(['/api/download/info', '/download/info'], (req, res) => {
   const ver = getActiveAppVersion();
   const latestApk = findLatestPackageFile('.apk');
   const latestIpa = findLatestPackageFile('.ipa');
-  const apkName = latestApk ? path.basename(latestApk) : `SES-Educare-v${ver}.apk`;
-  const ipaName = latestIpa ? path.basename(latestIpa) : `SES-Educare-v${ver}.ipa`;
+  const apkName = latestApk ? path.basename(latestApk) : `ArionSchool-ERP-v${ver}.apk`;
+  const ipaName = latestIpa ? path.basename(latestIpa) : `ArionSchool-ERP-v${ver}.ipa`;
   return res.json({
     success: true,
-    appName: 'Arion School',
+    appName: 'ArionSchool ERP',
     version: ver,
     android: {
       available: Boolean(latestApk),
@@ -341,7 +338,7 @@ app.get(['/api/download/info', '/download/info'], (req, res) => {
       available: Boolean(latestIpa),
       filename: ipaName,
       downloadUrl: '/api/download/ios-ipa',
-      otaUrl: 'itms-services://?action=download-manifest&url=https://myapp.seseducare.com/manifest.plist',
+      otaUrl: 'itms-services://?action=download-manifest&url=https://app.arionschool.com/manifest.plist',
       status: 'Direct IPA / Safari Wireless Install',
       size: '4.7 MB',
       url: process.env.IOS_APP_URL || ''
@@ -353,7 +350,7 @@ app.get(['/api/download/info', '/download/info'], (req, res) => {
 app.get(['/api', '/api/', '/api/health', '/api/status'], (req, res) => {
   res.status(200).json({
     success: true,
-    message: 'Arion School School Management ERP API is live and operational',
+    message: 'ArionSchool ERP API is live and operational',
     status: 'online',
     version: BACKEND_VERSION,
     timestamp: new Date().toISOString()
@@ -451,7 +448,7 @@ app.use('/api/search', require('./routes/searchRoutes'));
 app.get('/api/health', (req, res) => {
   res.status(200).json({
     success: true,
-    message: 'Arion School API is running',
+    message: 'ArionSchool ERP API is running',
     timestamp: new Date().toISOString(),
     env: process.env.NODE_ENV || 'development'
   });

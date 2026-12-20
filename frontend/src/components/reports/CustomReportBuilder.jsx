@@ -475,7 +475,7 @@ const CustomReportBuilder = () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `SES_Educare_Report_${activeDomain.id}_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `ArionSchool_ERP_Report_${activeDomain.id}_${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
     URL.revokeObjectURL(url);
     toast.success(`Exported ${filteredRows.length} records to CSV!`);
@@ -764,7 +764,7 @@ const CustomReportBuilder = () => {
               {/* Official School Header */}
               <div className="text-center border-b-2 border-slate-900 pb-4">
                 <h1 className="text-xl font-black uppercase tracking-wider text-slate-900">
-                  SES Educare High School &amp; Academy
+                  ArionSchool ERP
                 </h1>
                 <p className="text-xs text-slate-600 font-medium mt-1">
                   Affiliated to Central Board of Secondary Education · School Code: 24108

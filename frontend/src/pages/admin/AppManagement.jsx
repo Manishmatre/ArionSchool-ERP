@@ -29,8 +29,8 @@ const AppManagement = () => {
     platform: 'android',
     versionName: '',
     versionCode: '',
-    apkUrl: '/SES-Educare-v1.0.4.apk',
-    iosUrl: 'https://testflight.apple.com/join/seseducare',
+    apkUrl: '/ArionSchool-ERP-v1.0.4.apk',
+    iosUrl: '',
     fileSize: '40.0 MB',
     releaseNotes: '',
     isMandatory: false,
@@ -81,8 +81,8 @@ const AppManagement = () => {
       platform: 'android',
       versionName: `1.0.${highestCode ? highestCode : 1}`,
       versionCode: (highestCode + 1).toString(),
-      apkUrl: '/SES-Educare-v1.0.4.apk',
-      iosUrl: 'https://testflight.apple.com/join/seseducare',
+      apkUrl: '/ArionSchool-ERP-v1.0.4.apk',
+      iosUrl: '',
       fileSize: '39.5 MB',
       releaseNotes: 'Performance improvements and bug fixes.',
       isMandatory: false,
@@ -455,7 +455,7 @@ const AppManagement = () => {
                     value={formData.apkUrl}
                     onChange={(e) => setFormData({ ...formData, apkUrl: e.target.value })}
                     className="w-full text-sm border border-slate-300 rounded-lg p-2.5 font-mono text-xs focus:ring-2 focus:ring-primary-500"
-                    placeholder="/SES-Educare-v1.0.0.apk or https://..."
+                    placeholder="/ArionSchool-ERP-v1.0.0.apk or https://..."
                   />
                 </div>
               </div>
@@ -492,7 +492,7 @@ const AppManagement = () => {
                     value={formData.apkUrl}
                     onChange={(e) => setFormData({ ...formData, apkUrl: e.target.value })}
                     className="w-full text-sm border border-slate-300 rounded-lg p-2.5 font-mono text-xs focus:ring-2 focus:ring-primary-500"
-                    placeholder="/SES-Educare-v1.0.0.ipa"
+                    placeholder="/ArionSchool-ERP-v1.0.0.ipa"
                   />
                 </div>
 

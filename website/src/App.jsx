@@ -81,7 +81,7 @@ export default function App() {
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
           <div className="flex items-center gap-2">
             <span className="bg-white/20 backdrop-blur-md px-2 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wide">
-              SES Educare School ERP
+              ArionSchool ERP
             </span>
             <span>
               A connected platform for your school’s daily operations
@@ -106,17 +106,12 @@ export default function App() {
       <header className="border-b border-slate-800/80 bg-[#0A0E1A]/90 backdrop-blur-md sticky top-[41px] z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-600 to-indigo-700 flex items-center justify-center font-black text-xl text-white shadow-lg shadow-indigo-500/20 border border-indigo-400/30">
-              S
-            </div>
+            <img className="w-10 h-10 shrink-0" src="/arionschool.svg" alt="" />
             <div>
-              <span className="text-xl font-extrabold text-white tracking-tight flex items-center gap-1.5">
-                SES Educare
-              <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 rounded">
-                  ERP
-                </span>
+              <span className="text-sm sm:text-xl font-extrabold text-white tracking-tight flex items-center gap-1.5">
+                ArionSchool ERP
               </span>
-              <p className="text-[10px] text-slate-400 font-medium">School Management ERP</p>
+              <p className="text-[10px] text-slate-400 font-medium">by ArionexTech</p>
             </div>
           </div>
 
@@ -133,7 +128,7 @@ export default function App() {
 
           <div className="flex items-center gap-3">
             <a
-              href={import.meta.env.VITE_LMS_BASE_URL || 'https://myapp.seseducare.com'}
+              href={import.meta.env.VITE_LMS_BASE_URL || 'https://app.arionschool.com'}
               className="text-xs sm:text-sm font-semibold text-slate-300 hover:text-white px-3 py-2 rounded-lg border border-slate-700 hover:border-slate-500 transition"
             >
               School Portal Login
@@ -275,7 +270,7 @@ export default function App() {
             School Workflow Previews
           </h2>
           <p className="text-sm sm:text-base text-slate-400 mt-2">
-            Explore the workflows available in SES Educare School ERP.
+            Explore the workflows available in ArionSchool ERP.
           </p>
 
           {/* Tab Selector */}
@@ -379,7 +374,7 @@ export default function App() {
                     Instant Parent WhatsApp Alert
                   </p>
                   <div className="p-3 bg-emerald-950/40 border border-emerald-800/40 rounded-lg text-xs text-slate-200 leading-relaxed font-sans">
-                    <p className="text-emerald-400 font-bold mb-1">💬 SES Educare School Updates</p>
+                    <p className="text-emerald-400 font-bold mb-1">💬 ArionSchool ERP Updates</p>
                     Dear Parent, payment of <strong>₹21,600</strong> for Aarav Sharma (Class 10-A) is received with thanks.
                     <p className="mt-2 text-[11px] text-indigo-300 underline cursor-pointer">
                       Download Official GST Receipt PDF
@@ -709,7 +704,7 @@ export default function App() {
             {/* FULL SCHOOL ERP */}
             <div className="relative bg-gradient-to-b from-[#182038] to-[#111726] border-2 border-amber-500/80 rounded-2xl p-7 flex flex-col justify-between shadow-2xl shadow-indigo-500/10 lg:-translate-y-2">
               <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-indigo-950 text-[11px] font-black uppercase tracking-wider shadow">
-                SES EDUCARE
+                ArionSchool ERP
               </div>
               <div>
                 <h3 className="text-xl font-bold text-white">Complete School ERP</h3>
@@ -803,7 +798,7 @@ export default function App() {
             Frequently Asked Questions
           </h2>
           <p className="text-xs sm:text-sm text-slate-400 mt-2">
-            Answers about SES Educare School ERP.
+            Answers about ArionSchool ERP.
           </p>
         </div>
 
@@ -811,7 +806,7 @@ export default function App() {
           {[
             {
               q: "How can our school get started?",
-              a: "Request a demo with your school name and contact details. The SES Educare team will follow up to understand your requirements and plan onboarding."
+              a: "Request a demo with your school name and contact details. The ArionSchool ERP team will follow up to understand your requirements and plan onboarding."
             },
             {
               q: "Will our school get its own dedicated login and URL?",
@@ -860,16 +855,14 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8">
           <div>
             <div className="flex items-center gap-2 mb-3">
-              <div className="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-white">
-                S
-              </div>
-              <span className="font-extrabold text-white text-base">SES Educare</span>
+              <img className="w-10 h-10 shrink-0" src="/arionschool.svg" alt="" />
+              <span className="font-extrabold text-white text-base">ArionSchool ERP</span>
             </div>
             <p className="text-slate-400 leading-relaxed">
               School Management ERP for school leaders, teachers, staff, parents and students.
             </p>
             <p className="text-[11px] text-slate-500 mt-3">
-              © {new Date().getFullYear()} SES Educare. All rights reserved.
+              © {new Date().getFullYear()} ArionSchool ERP by ArionexTech. All rights reserved.
             </p>
           </div>
 
@@ -889,25 +882,16 @@ export default function App() {
             <ul className="space-y-2">
               <li><a href="#subdomains" className="hover:text-white transition">School Subdomains</a></li>
               <li><a href="#pricing" className="hover:text-white transition">School ERP Plans</a></li>
-              <li><a href={import.meta.env.VITE_LMS_BASE_URL || 'https://myapp.seseducare.com'} className="hover:text-white transition">School Login</a></li>
+              <li><a href={import.meta.env.VITE_LMS_BASE_URL || 'https://app.arionschool.com'} className="hover:text-white transition">School Login</a></li>
               <li><a href="#faq" className="hover:text-white transition">Data & Onboarding</a></li>
             </ul>
           </div>
 
           <div>
             <h4 className="font-bold text-white uppercase tracking-wider mb-3 text-[11px]">Contact & Support</h4>
-            <p className="flex items-center gap-2 text-slate-300">
-              <FiMapPin className="text-indigo-400" />
-              <span>Rajim, Gariyaband, Chhattisgarh</span>
-            </p>
-            <p className="flex items-center gap-2 text-slate-300 mt-2">
-              <FiMail className="text-indigo-400" />
-              <span>seseducare@gmail.com</span>
-            </p>
-            <p className="flex items-center gap-2 text-slate-300 mt-2">
-              <FiPhone className="text-indigo-400" />
-              <span>+91 91651 79272</span>
-            </p>
+            <p className="text-slate-300">ArionSchool ERP by ArionexTech</p>
+            {import.meta.env.VITE_SUPPORT_EMAIL && <a className="mt-2 block" href={'mailto:' + import.meta.env.VITE_SUPPORT_EMAIL}>{import.meta.env.VITE_SUPPORT_EMAIL}</a>}
+            {import.meta.env.VITE_SUPPORT_PHONE && <a className="mt-2 block" href={'tel:' + import.meta.env.VITE_SUPPORT_PHONE}>{import.meta.env.VITE_SUPPORT_PHONE}</a>}
           </div>
         </div>
       </footer>
@@ -925,7 +909,7 @@ export default function App() {
 
             <div className="text-center pb-4 border-b border-slate-800">
               <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-black uppercase tracking-wider border border-amber-500/30">
-                SES Educare
+                ArionSchool ERP
               </span>
               <h3 className="text-xl font-bold text-white mt-2">
                 Request a School ERP Demo

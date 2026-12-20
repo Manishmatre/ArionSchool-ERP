@@ -23,8 +23,8 @@ export const FONT_WEIGHTS = [
 
 export const COMMON_PREVIEW = {
   studentName: 'JOHN DOE',
-  studentId: 'SES-STU-20XX-XXXX',
-  enrollmentNumber: 'SES-ENR-20XX-XXXX',
+  studentId: 'ARION-STU-20XX-XXXX',
+  enrollmentNumber: 'ARION-ENR-20XX-XXXX',
   fatherName: 'ROBERT DOE',
   motherName: 'MARY DOE',
   dateOfBirth: '15 January 2000',
@@ -42,8 +42,8 @@ export const COMMON_PREVIEW = {
   franchiseName: 'ABC Education Center',
   franchiseCode: 'FRN001',
   franchiseAddress: '123, Main Street, New Delhi, India',
-  certificateNo: 'SES-CERT-20XX-XXXX',
-  marksheetNo: 'SES-MARKS-20XX-XXXX',
+  certificateNo: 'ARION-CERT-20XX-XXXX',
+  marksheetNo: 'ARION-MARKS-20XX-XXXX',
   issueDate: new Date().toLocaleDateString('en-IN'),
   qrCode: 'QR',
   marksTable: 'MARKS TABLE'

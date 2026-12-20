@@ -63,7 +63,7 @@ const persistCertificateBuffer = async (certificateId, buffer, qrCodeDataUrl) =>
         $unset: { file: 1 }
       }),
     buffer,
-    'ses-lms/student-certificates'
+    'arionschool/student-certificates'
   );
 };
 

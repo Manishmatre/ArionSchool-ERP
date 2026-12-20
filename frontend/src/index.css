@@ -392,7 +392,7 @@ input:disabled, select:disabled, textarea:disabled {
 .compact-ui .p-8 { padding: 1rem !important; }
 
 /* ============================================================
-   Custom Toast Notifications (Arion School Navy Theme)
+   Custom Toast Notifications (ArionSchool ERP Navy Theme)
    ============================================================ */
 .Toastify__toast-container {
   width: min(390px, calc(100vw - 24px));

@@ -1,12 +1,12 @@
 {
   "expo": {
-    "name": "SES Educare",
-    "slug": "ses-educare",
+    "name": "ArionSchool ERP",
+    "slug": "arionschool-erp",
     "scheme": [
-      "seseducare",
+      "arionschool",
       "com.seseducare.lms"
     ],
-    "version": "1.0.54",
+    "version": "1.0.55",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -19,17 +19,18 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.seseducare.lms",
-      "buildNumber": "55",
+      "buildNumber": "56",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
       "package": "com.seseducare.lms",
-      "versionCode": 55,
+      "versionCode": 56,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#FFFFFF"
+        "backgroundColor": "#2254d4",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "permissions": [
         "INTERNET",
@@ -43,7 +44,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow The Vits School app to scan school attendance and gate pass QR codes."
+          "cameraPermission": "Allow ArionSchool ERP to scan school attendance and gate pass QR codes."
         }
       ],
       "expo-web-browser"

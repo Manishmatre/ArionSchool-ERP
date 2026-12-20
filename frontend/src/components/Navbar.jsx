@@ -227,7 +227,7 @@ const Navbar = ({
       return { title: 'Student Promotion & Session Rollover' };
     }
     if (pathname.includes('/ai-center')) {
-      return { title: 'SES AI Pedagogical Center' };
+      return { title: 'Arion AI Pedagogical Center' };
     }
     if (pathname.includes('/transport')) {
       return { title: 'Transport Fleet & GPS Tracking' };
@@ -798,7 +798,7 @@ const Navbar = ({
                   >
                     <div className="flex items-center gap-2">
                       <FaAndroid className="text-emerald-600 text-xs" />
-                      <span>Arion School for Android</span>
+                      <span>ArionSchool ERP for Android</span>
                     </div>
                     <FiDownload className="text-slate-400 text-xs" />
                   </button>
@@ -810,7 +810,7 @@ const Navbar = ({
                   >
                     <div className="flex items-center gap-2">
                       <FaApple className="text-slate-800 text-xs" />
-                      <span>Arion School for iOS</span>
+                      <span>ArionSchool ERP for iOS</span>
                     </div>
                     <FiSmartphone className="text-slate-400 text-xs" />
                   </button>

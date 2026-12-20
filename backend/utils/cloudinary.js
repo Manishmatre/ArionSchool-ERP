@@ -10,27 +10,27 @@ cloudinary.config({
 });
 
 const FOLDER_MAP = {
-  thumbnail: 'ses-lms/thumbnails',
-  photo: 'ses-lms/profiles',
-  document: 'ses-lms/documents',
-  image: 'ses-lms/images',
-  images: 'ses-lms/images',
-  video: 'ses-lms/videos',
-  lessonVideo: 'ses-lms/videos',
-  lessonMedia: 'ses-lms/lessons',
-  resource: 'ses-lms/resources',
-  templateImage: 'ses-lms/templates',
-  asset: 'ses-lms/template-assets',
-  file: 'ses-lms/lessons',
-  logo: 'ses-lms/images',
-  favicon: 'ses-lms/images',
-  material: 'ses-lms/materials',
-  aadhaarFileFront: 'ses-lms/documents',
-  aadhaarFileBack: 'ses-lms/documents',
-  panFile: 'ses-lms/documents',
-  qualificationFile: 'ses-lms/documents',
-  centerPhoto: 'ses-lms/images',
-  ownerSignature: 'ses-lms/images'
+  thumbnail: 'arionschool/thumbnails',
+  photo: 'arionschool/profiles',
+  document: 'arionschool/documents',
+  image: 'arionschool/images',
+  images: 'arionschool/images',
+  video: 'arionschool/videos',
+  lessonVideo: 'arionschool/videos',
+  lessonMedia: 'arionschool/lessons',
+  resource: 'arionschool/resources',
+  templateImage: 'arionschool/templates',
+  asset: 'arionschool/template-assets',
+  file: 'arionschool/lessons',
+  logo: 'arionschool/images',
+  favicon: 'arionschool/images',
+  material: 'arionschool/materials',
+  aadhaarFileFront: 'arionschool/documents',
+  aadhaarFileBack: 'arionschool/documents',
+  panFile: 'arionschool/documents',
+  qualificationFile: 'arionschool/documents',
+  centerPhoto: 'arionschool/images',
+  ownerSignature: 'arionschool/images'
 };
 
 const isConfigured = () =>
@@ -63,7 +63,7 @@ const isLocalStoredPath = (value) => {
 
 const isStoredFile = (value) => isCloudinaryUrl(value) || isLocalStoredPath(value);
 
-const getFolderForField = (fieldname) => FOLDER_MAP[fieldname] || 'ses-lms/materials';
+const getFolderForField = (fieldname) => FOLDER_MAP[fieldname] || 'arionschool/materials';
 
 const buildFilename = (req, file) => {
   const timestamp = Date.now();
@@ -148,7 +148,7 @@ const uploadFilesToCloudinary = async req => {
   }
 };
 
-const uploadBase64Image = async (base64String, folder = 'ses-lms/images') => {
+const uploadBase64Image = async (base64String, folder = 'arionschool/images') => {
   if (!base64String || !base64String.startsWith('data:image/')) return base64String;
   if (!/^data:image\/[\w+.-]+;base64,/i.test(base64String)) {
     throw Object.assign(new Error('Use a base64 image.'), { statusCode: 400 });
@@ -158,7 +158,7 @@ const uploadBase64Image = async (base64String, folder = 'ses-lms/images') => {
   return result.url;
 };
 
-const uploadGeneratedImage = async (buffer, folder = 'ses-lms/generated') => {
+const uploadGeneratedImage = async (buffer, folder = 'arionschool/generated') => {
   const result = await uploadBuffer(buffer, {
     folder,
     resourceType: 'image',
@@ -167,7 +167,7 @@ const uploadGeneratedImage = async (buffer, folder = 'ses-lms/generated') => {
   return result.url;
 };
 
-const uploadGeneratedPdf = async (buffer, folder = 'ses-lms/certificates') => {
+const uploadGeneratedPdf = async (buffer, folder = 'arionschool/certificates') => {
   const result = await uploadBuffer(buffer, {
     folder,
     publicId: `certificate_${Date.now()}`,
@@ -234,9 +234,9 @@ const deleteStoredFile = async (storedValue) => {
 };
 
 const LEGACY_TEMPLATE_FOLDERS = [
-  'ses-lms/templates',
-  'ses-lms/images',
-  'ses-lms/generated'
+  'arionschool/templates',
+  'arionschool/images',
+  'arionschool/generated'
 ];
 
 const cloudinarySearchCache = new Map();
@@ -315,7 +315,7 @@ const searchCloudinaryByBasename = async (basename) => {
   return null;
 };
 
-const uploadLocalFileToCloudinary = async (fullPath, folder = 'ses-lms/templates') => {
+const uploadLocalFileToCloudinary = async (fullPath, folder = 'arionschool/templates') => {
   if (!isConfigured()) {
     throw new Error('Cloudinary is not configured for image upload.');
   }

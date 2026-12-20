@@ -4,10 +4,10 @@ const mongoose = require('mongoose');
 
 const SchoolBranding = require('../models/SchoolBranding');
 
-test('SchoolBranding model defaults to Arion School official identity', () => {
+test('SchoolBranding model defaults to ArionSchool ERP official identity', () => {
   const branding = new SchoolBranding();
 
-  assert.equal(branding.identity.schoolName, 'Arion School');
+  assert.equal(branding.identity.schoolName, 'ArionSchool ERP');
   assert.equal(branding.identity.shortName, 'Arion');
   assert.equal(branding.identity.motto, 'One Platform. Complete School Management.');
   assert.equal(branding.visual.primaryColor, '#0f172a');
@@ -56,4 +56,24 @@ test('SchoolBranding supports custom white-label tenant identity and colors', ()
   assert.equal(branding.visual.primaryColor, '#004d40');
   assert.equal(branding.whiteLabel.subdomain, 'dps-jabalpur');
   assert.equal(branding.login.showPlatformAttribution, false);
+});
+
+test('factory branding is upgraded without replacing a school upload or an active white label', () => {
+  const saved = SchoolBranding.hydrate({
+    identity: { schoolName: 'Green Hill Academy', shortName: 'GHA' },
+    visual: { logoUrl: '/uploads/green.png', loginLogoUrl: '/seseducare-logo.png' },
+    login: { welcomeTitle: 'Welcome to Arion School', showPlatformAttribution: false }
+  });
+  assert.equal(saved.identity.schoolName, 'Green Hill Academy');
+  assert.equal(saved.visual.logoUrl, '/uploads/green.png');
+  assert.equal(saved.visual.loginLogoUrl, '/arionschool-logo.png');
+  assert.equal(saved.login.welcomeTitle, 'Welcome to Green Hill Academy');
+  assert.equal(saved.login.showPlatformAttribution, false);
+  const config = require('../models/PlatformConfig').hydrate({
+    productName: 'SES Educare', companyName: 'STARTOLOGY EDUCARE SERVICES PRIVATE LIMITED',
+    primaryDomain: 'schools.example.org'
+  });
+  assert.equal(config.productName, 'ArionSchool ERP');
+  assert.equal(config.companyName, 'ArionexTech');
+  assert.equal(config.primaryDomain, 'schools.example.org');
 });

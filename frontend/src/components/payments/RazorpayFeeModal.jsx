@@ -68,7 +68,7 @@ export default function RazorpayFeeModal({
         key: orderData.keyId,
         amount: orderData.amount,
         currency: orderData.currency || 'INR',
-        name: schoolName || 'Arion School',
+        name: schoolName || 'ArionSchool ERP',
         description: `Fee Payment - ${obligation?.component || 'Installment'}`,
         order_id: orderData.orderId,
         image: branding?.logoUrl || undefined,

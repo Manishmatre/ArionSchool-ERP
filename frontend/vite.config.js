@@ -1,8 +1,29 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import fs from 'node:fs'
+import path from 'node:path'
+
+// Keep retired installers out of production bundles and the development server.
+const retiredInstaller = name => /\.(apk|ipa)$/i.test(name) && !/^ArionSchool-ERP-v[\d.]+\.(apk|ipa)$/i.test(path.basename(name))
+const publicAssets = {
+  name: 'arionschool-public-assets',
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => {
+      if (retiredInstaller(req.url.split('?')[0])) {
+        res.statusCode = 404
+        return res.end()
+      }
+      next()
+    })
+  },
+  writeBundle({ dir }) {
+    fs.cpSync(path.resolve('public'), dir, { recursive: true, filter: name => !retiredInstaller(name) })
+  }
+}
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), publicAssets],
+  build: { copyPublicDir: false },
   server: {
     port: 3000,
     proxy: {

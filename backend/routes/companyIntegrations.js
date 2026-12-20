@@ -38,7 +38,7 @@ const services = {
   scanner: {
     label: 'File scanner', purpose: 'Send a short plain text sample to the local ClamAV service.',
     problems: () => port(env.COMPANY_CLAMD_PORT) ? [] : ['Set COMPANY_CLAMD_PORT to the local scanner port'],
-    check: async () => await scan(Buffer.from('SES Educare scanner availability check')) === 'clean'
+    check: async () => await scan(Buffer.from('ArionSchool ERP scanner availability check')) === 'clean'
   },
   email: {
     label: 'Company email', purpose: 'Verify the SMTP TLS connection and login without sending mail.',

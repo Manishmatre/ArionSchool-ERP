@@ -92,7 +92,7 @@ const SimpleLayout = ({ children }) => {
               <h3 className="text-sm font-semibold text-slate-400 tracking-wider uppercase">Contact</h3>
               <ul className="mt-4 space-y-2">
                 <li className="text-base text-slate-500">{schoolName}</li>
-                <li className="text-base text-slate-500">support@seseducare.com</li>
+                {import.meta.env.VITE_SUPPORT_EMAIL && <li className="text-base text-slate-500">{import.meta.env.VITE_SUPPORT_EMAIL}</li>}
               </ul>
             </div>
             <div>
@@ -106,7 +106,7 @@ const SimpleLayout = ({ children }) => {
           <div className="mt-8 border-t border-slate-200 pt-8 text-center">
             <p className="text-base text-slate-400">
               &copy; {new Date().getFullYear()} {schoolName}
-              {showPlatformAttribution && ' • Arion School by STARTOLOGY EDUCARE SERVICES PRIVATE LIMITED'}. All rights reserved.
+              {showPlatformAttribution && ' • ArionSchool ERP by ArionexTech'}. All rights reserved.
             </p>
           </div>
         </div>

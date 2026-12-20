@@ -63,7 +63,7 @@ const CertificateVerificationPage = () => {
               Certificate Verification
             </h1>
             <p className="text-lg text-slate-600">
-              Verify the authenticity of student and school certificates issued by Arion School.
+              Verify the authenticity of student and school certificates issued by ArionSchool ERP.
             </p>
           </div>
 
@@ -118,7 +118,7 @@ const CertificateVerificationPage = () => {
                 </div>
                 {verificationType === 'student' && (
                   <p className="text-sm text-slate-500 mt-2">
-                    Example: SES-CERT-20XX-XXXX or SES-ENR-20XX-XXXX
+                    Example: ARION-CERT-20XX-XXXX or ARION-ENR-20XX-XXXX
                   </p>
                 )}
               </div>

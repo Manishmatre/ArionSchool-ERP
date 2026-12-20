@@ -4,11 +4,16 @@ const path = require('path');
 const fs = require('fs');
 
 const DEFAULT_BRANDING = {
+  attribution: {
+    productName: 'ArionSchool ERP',
+    developerCompany: 'ArionexTech',
+    poweredByText: 'ArionSchool ERP by ArionexTech'
+  },
   identity: {
-    schoolName: 'Arion School',
-    shortName: 'SES',
+    schoolName: 'ArionSchool ERP',
+    shortName: 'Arion',
     motto: 'One Platform. Complete School Management.',
-    description: 'Modern school management and education ERP platform by Arion School.',
+    description: 'Modern school management and education ERP platform by ArionexTech.',
     affiliationBoard: 'CBSE',
     registrationNumber: 'ARION-SCH-2026',
     address: {
@@ -20,14 +25,14 @@ const DEFAULT_BRANDING = {
     },
     contact: {
       phone: '+91 98765 43210',
-      email: 'seseducare@gmail.com',
-      websiteUrl: 'https://seseducare.com'
+      email: 'support@arionschool.com',
+      websiteUrl: 'https://arionschool.com'
     }
   },
   visual: {
-    logoUrl: '/seseducare-logo.png',
-    secondaryLogoUrl: '/seseducare-logo.png',
-    loginLogoUrl: '/seseducare-logo.png',
+    logoUrl: '/arionschool-logo.png',
+    secondaryLogoUrl: '/arionschool-logo.png',
+    loginLogoUrl: '/arionschool-logo.png',
     faviconUrl: '/favicon.ico',
     primaryColor: '#0f172a',    // Deep Navy Blue
     secondaryColor: '#2563eb',  // Royal Blue
@@ -38,7 +43,7 @@ const DEFAULT_BRANDING = {
     themeMode: 'brand-chrome'
   },
   login: {
-    welcomeTitle: 'Welcome to Arion School',
+    welcomeTitle: 'Welcome to ArionSchool ERP',
     welcomeSubtitle: 'Unified School Management ERP Platform',
     bannerImageUrl: '',
     bgImageUrl: '',
@@ -51,11 +56,11 @@ const DEFAULT_BRANDING = {
     status: 'active'
   },
   email: {
-    senderName: 'Arion School',
-    footerText: 'Powered by Arion School School Management ERP.'
+    senderName: 'ArionSchool ERP',
+    footerText: 'Powered by ArionSchool ERP.'
   },
   document: {
-    reportHeader: 'SES EDUCARE SCHOOL MANAGEMENT SYSTEM',
+    reportHeader: 'ArionSchool ERP',
     authorizedSignatoryTitle: 'Authorized Principal / Head of Institution'
   }
 };
@@ -104,7 +109,7 @@ exports.getPublicBranding = async (req, res, next) => {
     }
 
     if (!branding) {
-      // Return default Arion School branding
+      // Return default ArionSchool ERP branding
       return res.status(200).json({
         success: true,
         source: 'default',
@@ -241,7 +246,7 @@ exports.updateBranding = async (req, res, next) => {
 };
 
 // ==========================================
-// 4. RESET TO DEFAULT ARION SCHOOL BRANDING
+// 4. RESET TO DEFAULT ArionSchool ERP BRANDING
 // ==========================================
 exports.resetBranding = async (req, res, next) => {
   try {
@@ -254,7 +259,7 @@ exports.resetBranding = async (req, res, next) => {
 
     res.status(200).json({
       success: true,
-      message: 'Branding reset to Arion School defaults',
+      message: 'Branding reset to ArionSchool ERP defaults',
       data: DEFAULT_BRANDING
     });
   } catch (error) {

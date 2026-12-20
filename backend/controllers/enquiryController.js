@@ -611,7 +611,7 @@ exports.convertToStudent = async (req, res, next) => {
       // Create fresh student account
       isNewAccount = true;
       const year = new Date().getFullYear();
-      const lastStudent = await Student.findOne({ studentId: { $regex: `^SES-STU-${year}-` } })
+      const lastStudent = await Student.findOne({ studentId: { $regex: `^ARION-STU-${year}-` } })
         .sort({ studentId: -1 })
         .select('studentId');
 
@@ -624,8 +624,8 @@ exports.convertToStudent = async (req, res, next) => {
         }
       }
 
-      const studentId = `SES-STU-${year}-${String(nextNumber).padStart(4, '0')}`;
-      const enrollmentNumber = `SES-ENR-${year}-${String(nextNumber).padStart(4, '0')}`;
+      const studentId = `ARION-STU-${year}-${String(nextNumber).padStart(4, '0')}`;
+      const enrollmentNumber = `ARION-ENR-${year}-${String(nextNumber).padStart(4, '0')}`;
       plainPassword = `Student@${Math.random().toString(36).slice(-6)}`;
 
       const nameParts = studentFullName.split(' ');

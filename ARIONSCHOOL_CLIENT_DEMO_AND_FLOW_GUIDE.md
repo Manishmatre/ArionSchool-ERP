@@ -1,4 +1,4 @@
-# ArionSchool / SES Educare ERP — Complete System Flow & Client Demonstration Playbook
+# ArionSchool / ArionSchool ERP — Complete System Flow & Client Demonstration Playbook
 **Version:** `v2.0.147` | **Edition:** Multi-Tenant Enterprise K-12 School Operating System  
 **Audience:** Sales Engineers, Product Demonstrators, School Owners, Principals, and System Administrators
 

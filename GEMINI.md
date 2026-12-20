@@ -1,4 +1,4 @@
-# SES Educare - Mandatory AI Pair-Programming Rules
+# ArionSchool ERP - Mandatory AI Pair-Programming Rules
 
 ## 1. MANDATORY AUTOMATIC VERSIONING RULE
 Whenever ANY code, design, configuration, feature, or bug fix is made anywhere in this repository:
@@ -18,6 +18,6 @@ Whenever ANY code, design, configuration, feature, or bug fix is made anywhere i
    - In git commit messages, always include the latest version tag (e.g. `feat(...): ... [v2.0.5]`).
 
 ## 2. BRANDING & UI CONSISTENCY
-- Strictly maintain SES Educare branding across all views, headers, and metadata.
+- Strictly maintain ArionSchool ERP by ArionexTech branding across all views, headers, and metadata.
 - Maintain consistent padding, typography, modal styling, and color schemes.
 

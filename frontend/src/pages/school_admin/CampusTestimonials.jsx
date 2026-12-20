@@ -624,7 +624,7 @@ const FranchiseTestimonials = () => {
               </label>
               <input
                 type="text"
-                placeholder="e.g. Scaled to 200+ students in 8 months with SES LMS"
+                placeholder="e.g. Scaled to 200+ students in 8 months with ArionSchool ERP"
                 value={partnerForm.title}
                 onChange={(e) => setPartnerForm({ ...partnerForm, title: e.target.value })}
                 className="w-full text-sm px-3 py-2 border rounded-lg focus:ring-2 focus:ring-amber-500 focus:outline-none"
@@ -638,7 +638,7 @@ const FranchiseTestimonials = () => {
               <textarea
                 rows={4}
                 required
-                placeholder="Describe how the Arion School ERP, academic accreditation, and digital campus features have benefited your school..."
+                placeholder="Describe how the ArionSchool ERP, academic accreditation, and digital campus features have benefited your school..."
                 value={partnerForm.message}
                 onChange={(e) => setPartnerForm({ ...partnerForm, message: e.target.value })}
                 className="w-full text-sm px-3 py-2 border rounded-lg focus:ring-2 focus:ring-amber-500 focus:outline-none"

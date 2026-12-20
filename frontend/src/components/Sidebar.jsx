@@ -772,7 +772,7 @@ const Sidebar = ({ role, user, openAssistant, isOpen = true, toggleSidebar = () 
         className="h-14 flex items-center justify-between px-3.5 sm:px-4 border-b shrink-0"
       >
         <Link to={menu[0]?.path || '/'} className="flex items-center gap-2.5 overflow-hidden">
-          <div className={`w-9 h-9 rounded-xl flex items-center justify-center shadow-xs shrink-0 p-1 ${isLightSidebar ? 'bg-primary-600 text-white' : 'bg-white'}`}>
+          <div className={`w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center shadow-xs shrink-0 ${isLightSidebar ? 'bg-primary-600 text-white' : 'bg-white'}`}>
             {logoUrl ? (
               <img src={logoUrl} alt={schoolName} className="w-full h-full object-contain" />
             ) : (
@@ -783,7 +783,7 @@ const Sidebar = ({ role, user, openAssistant, isOpen = true, toggleSidebar = () 
             <div className="flex min-w-0 flex-col truncate leading-tight">
               <span className={`font-extrabold text-sm tracking-tight truncate ${isLightSidebar ? 'text-slate-900' : 'text-white'}`}>{schoolName}</span>
               <span className={`text-[9px] font-semibold uppercase tracking-wider ${isLightSidebar ? 'text-primary-600' : 'text-primary-300'}`}>
-                {branding.identity?.address?.city || 'SES'} • {portalLabel}
+                {branding.identity?.address?.city || 'Arion'} • {portalLabel}
               </span>
             </div>
           )}

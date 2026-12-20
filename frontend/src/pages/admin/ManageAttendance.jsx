@@ -72,7 +72,7 @@ const ManageAttendance = () => {
     if (!qrUrl) return;
 
     const franchise = qrData.franchise || {};
-    const franchiseName = (franchise.name || 'ARION SCHOOL').toUpperCase();
+    const franchiseName = (franchise.name || 'ArionSchool ERP').toUpperCase();
     const centerCode = franchise.code || 'ARN-CAMPUS';
     const city = franchise.city || 'Campus';
     const validDate = qrData.qrPayload?.date || dateFilter;
@@ -174,7 +174,7 @@ const ManageAttendance = () => {
 
       ctx.fillStyle = '#1e293b';
       ctx.font = '19px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText('1. Open the Arion School LMS Mobile App on your phone.', 130, 960);
+      ctx.fillText('1. Open the ArionSchool ERP LMS Mobile App on your phone.', 130, 960);
       ctx.fillText('2. Tap the QR Punch tab in the bottom menu bar.', 130, 1010);
       ctx.fillText('3. Point your camera at this QR code to mark your daily attendance.', 130, 1060);
 
@@ -182,7 +182,7 @@ const ManageAttendance = () => {
       ctx.textAlign = 'center';
       ctx.fillStyle = '#94a3b8';
       ctx.font = '600 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText('Arion School LMS · Student Attendance System', 500, 1260);
+      ctx.fillText('ArionSchool ERP LMS · Student Attendance System', 500, 1260);
 
       // Trigger download
       const a = document.createElement('a');
@@ -736,7 +736,7 @@ const ManageAttendance = () => {
                       Official Attendance Gate
                     </span>
                     <h2 className="text-xl font-extrabold text-slate-900">
-                      {qrData.franchise?.name || 'Arion School'}
+                      {qrData.franchise?.name || 'ArionSchool ERP'}
                     </h2>
                     <p className="text-xs font-semibold text-slate-500">
                       Center Code: {qrData.franchise?.code || 'ARN-CAMPUS'} · {qrData.franchise?.city || 'Campus'}
@@ -764,7 +764,7 @@ const ManageAttendance = () => {
                     <p className="font-bold text-primary-800 flex items-center gap-1.5">
                       <span>📱</span> Student Instructions:
                     </p>
-                    <p>1. Open the <strong>ArionSchool Mobile App</strong> on your phone.</p>
+                    <p>1. Open the <strong>ArionSchool ERP mobile app</strong> on your phone.</p>
                     <p>2. Tap the <strong>QR Punch</strong> tab in the bottom bar.</p>
                     <p>3. Point your camera at this QR code to mark your daily attendance.</p>
                   </div>

@@ -1,5 +1,5 @@
 export const colors = {
-  primary: '#1e3a8a',         // Deep Royal Navy Blue (SES Educare Brand)
+  primary: '#1e3a8a',         // Deep Royal Navy Blue (ArionSchool ERP Brand)
   primaryDark: '#0f172a',     // Slate 900
   primaryLight: '#3b82f6',    // Bright Blue
   accent: '#f59e0b',          // Golden Amber / Accent

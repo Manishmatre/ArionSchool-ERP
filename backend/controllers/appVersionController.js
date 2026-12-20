@@ -4,13 +4,12 @@ const fs = require('fs');
 
 // Helper to read dynamic version from mobile/app.json or mobile/src/config/version.js
 const getDynamicAppInfo = () => {
-  let versionName = '1.0.53';
-  let versionCode = 54;
+  let versionName = '1.0.55';
+  let versionCode = 56;
   const candidateAppJsonPaths = [
     path.join(__dirname, '..', '..', 'mobile', 'app.json'),
     path.join(process.cwd(), 'mobile', 'app.json'),
     path.join(__dirname, '..', 'mobile', 'app.json'),
-    path.join('/var/www/Ses-LMS-Management', 'mobile', 'app.json')
   ];
 
   for (const appJsonPath of candidateAppJsonPaths) {
@@ -34,7 +33,6 @@ const getDynamicAppInfo = () => {
   const candidateVersionJsPaths = [
     path.join(__dirname, '..', '..', 'mobile', 'src', 'config', 'version.js'),
     path.join(process.cwd(), 'mobile', 'src', 'config', 'version.js'),
-    path.join('/var/www/Ses-LMS-Management', 'mobile', 'src', 'config', 'version.js')
   ];
   for (const vJsPath of candidateVersionJsPaths) {
     try {
@@ -77,7 +75,7 @@ const findLatestFile = (extension) => {
   for (const dir of dirs) {
     if (fs.existsSync(dir)) {
       const files = fs.readdirSync(dir)
-        .filter((f) => f.startsWith('SES-Educare') && f.endsWith(extension))
+        .filter((f) => f.startsWith('ArionSchool-ERP') && f.endsWith(extension))
         .sort(comparePackageFiles);
       if (files.length > 0) {
         const fullPath = path.join(dir, files[0]);
@@ -93,143 +91,19 @@ const findLatestFile = (extension) => {
   return null;
 };
 
-// Automatically syncs MongoDB AppVersion with current mobile app codebase & package files
+// An old binary must never be relabeled as the new product or force a mobile update.
 const autoSyncAppVersions = async () => {
-  try {
-    const { versionName, versionCode } = getDynamicAppInfo();
-    const targetApkFilename = `SES-Educare-v${versionName}.apk`;
-    const targetIpaFilename = `SES-Educare-v${versionName}.ipa`;
-
-    // Ensure physical files exist in public directories
-    const pubDir = path.join(__dirname, '..', 'public');
-    const targetApkPath = path.join(pubDir, targetApkFilename);
-    const targetIpaPath = path.join(pubDir, targetIpaFilename);
-
-    const latestApk = findLatestFile('.apk');
-    const latestIpa = findLatestFile('.ipa');
-
-    if (!fs.existsSync(targetApkPath) && latestApk?.fullPath) {
-      try {
-        fs.copyFileSync(latestApk.fullPath, targetApkPath);
-      } catch (e) {}
-    }
-
-    if (!fs.existsSync(targetIpaPath) && latestIpa?.fullPath) {
-      try {
-        fs.copyFileSync(latestIpa.fullPath, targetIpaPath);
-      } catch (e) {}
-    }
-
-    const apkSize = latestApk ? latestApk.sizeMb : '39.5 MB';
-    const ipaSize = latestIpa ? latestIpa.sizeMb : '4.7 MB';
-
-    // 1. Android Sync
-    let androidDoc = await AppVersion.findOne({ platform: 'android', versionCode });
-    if (!androidDoc) {
-      androidDoc = await AppVersion.findOne({ platform: 'android', versionName });
-    }
-
-    if (androidDoc) {
-      androidDoc.versionName = versionName;
-      androidDoc.versionCode = versionCode;
-      androidDoc.apkUrl = `/${targetApkFilename}`;
-      androidDoc.fileSize = apkSize;
-      androidDoc.isMandatory = true;
-      androidDoc.isActive = true;
-      await androidDoc.save();
-    } else {
-      androidDoc = await AppVersion.create({
-        platform: 'android',
-        versionName,
-        versionCode,
-        apkUrl: `/${targetApkFilename}`,
-        fileSize: apkSize,
-        releaseNotes: `Official Release v${versionName}: Mandatory update with exam enhancements, attendance QR sync, and performance updates.`,
-        isMandatory: true,
-        isActive: true,
-        downloadCount: 0
-      });
-    }
-
-    // Automatically deactivate ALL older/other Android releases so ONLY the latest is Live
-    await AppVersion.updateMany(
-      { platform: 'android', _id: { $ne: androidDoc._id } },
-      { $set: { isActive: false } }
-    );
-
-    // 2. iOS Sync
-    let iosDoc = await AppVersion.findOne({ platform: 'ios', versionCode });
-    if (!iosDoc) {
-      iosDoc = await AppVersion.findOne({ platform: 'ios', versionName });
-    }
-
-    if (iosDoc) {
-      iosDoc.versionName = versionName;
-      iosDoc.versionCode = versionCode;
-      iosDoc.apkUrl = `/${targetIpaFilename}`;
-      iosDoc.fileSize = ipaSize;
-      iosDoc.isMandatory = true;
-      iosDoc.isActive = true;
-      await iosDoc.save();
-    } else {
-      iosDoc = await AppVersion.create({
-        platform: 'ios',
-        versionName,
-        versionCode,
-        apkUrl: `/${targetIpaFilename}`,
-        iosUrl: process.env.IOS_TESTFLIGHT_URL || '',
-        fileSize: ipaSize,
-        releaseNotes: `Official iOS Release v${versionName}: Mandatory update with direct IPA package, OTA install, and exam updates.`,
-        isMandatory: true,
-        isActive: true,
-        downloadCount: 0
-      });
-    }
-
-    // Automatically deactivate ALL other iOS releases
-    await AppVersion.updateMany(
-      { platform: 'ios', _id: { $ne: iosDoc._id } },
-      { $set: { isActive: false } }
-    );
-
-    // 3. Fix any legacy/broken URLs in old records so clicking download on any row never 404s
-    await AppVersion.updateMany(
-      { platform: 'android', apkUrl: { $regex: 'LMS|v1.0.0|v1.0.1|v1.0.2|v1.0.3' } },
-      { $set: { apkUrl: `/${targetApkFilename}` } }
-    );
-    await AppVersion.updateMany(
-      { platform: 'ios', apkUrl: { $regex: 'LMS|v1.0.0|v1.0.1|v1.0.2|v1.0.3' } },
-      { $set: { apkUrl: `/${targetIpaFilename}` } }
-    );
-  } catch (err) {
-    console.warn('App version auto-sync warning:', err.message);
+  const { versionName, versionCode } = getDynamicAppInfo();
+  for (const platform of ['android', 'ios']) {
+    const ext = platform === 'ios' ? '.ipa' : '.apk';
+    const pkg = findLatestFile(ext);
+    if (pkg?.filename !== 'ArionSchool-ERP-v' + versionName + ext) continue;
+    await AppVersion.updateOne({ platform, versionCode }, { $setOnInsert: {
+      platform, versionName, versionCode, fileSize: pkg.sizeMb,
+      apkUrl: '/' + pkg.filename, isActive: true, isMandatory: false,
+      releaseNotes: 'ArionSchool ERP by ArionexTech'
+    } }, { upsert: true });
   }
-};
-
-// Default fallback versions if none created in DB yet
-const DEFAULT_ANDROID_VERSION = {
-  platform: 'android',
-  versionName: '1.0.13',
-  versionCode: 14,
-  apkUrl: '/SES-Educare-v1.0.13.apk',
-  fileSize: '39.5 MB',
-  releaseNotes: 'Official Release v1.0.13: Mandatory update with real-time in-app forced updates, exam enhancements, and attendance sync.',
-  isMandatory: true,
-  isActive: true,
-  downloadCount: 0
-};
-
-const DEFAULT_IOS_VERSION = {
-  platform: 'ios',
-  versionName: '1.0.13',
-  versionCode: 14,
-  apkUrl: '/SES-Educare-v1.0.13.ipa',
-  iosUrl: process.env.IOS_TESTFLIGHT_URL || '',
-  fileSize: '4.7 MB',
-  releaseNotes: 'Official iOS Release v1.0.13: Mandatory update with direct IPA package, OTA install, and exam updates.',
-  isMandatory: true,
-  isActive: true,
-  downloadCount: 0
 };
 
 // @desc    Get latest active app version (Public)
@@ -241,23 +115,25 @@ exports.getLatestAppVersion = async (req, res) => {
     await autoSyncAppVersions();
 
     const platform = (req.query.platform || 'android').toLowerCase();
-    const defaultData = platform === 'ios' ? DEFAULT_IOS_VERSION : DEFAULT_ANDROID_VERSION;
-
-    let latest = await AppVersion.findOne({ platform, isActive: true })
-      .sort({ versionCode: -1 })
-      .lean();
-
-    if (!latest) {
-      latest = defaultData;
+    const pkg = findLatestFile(platform === 'ios' ? '.ipa' : '.apk');
+    const latest = await AppVersion.findOne({ platform, isActive: true }).sort({ versionCode: -1 }).lean();
+    const iosUrl = platform === 'ios' ? process.env.IOS_TESTFLIGHT_URL || '' : '';
+    const remote = latest && /^https:\/\//i.test(latest.apkUrl) && !/ses[-_.]?educare/i.test(latest.apkUrl);
+    if (!pkg && !remote && !iosUrl) {
+      return res.json({ success: true, data: { platform, available: false, isMandatory: false } });
     }
-
+    const versionName = pkg?.filename.match(/-v([\d.]+)\.(?:apk|ipa)$/)?.[1] || latest?.versionName;
+    const current = latest?.versionName === versionName ? latest : null;
     const directDownloadUrl = `/api/app-version/download/${platform}`;
 
     return res.status(200).json({
       success: true,
       data: {
-        ...latest,
-        isMandatory: true, // Always enforce mandatory update for older mobile builds
+        ...current, versionName, platform, available: true,
+        fileSize: pkg?.sizeMb || current?.fileSize,
+        iosUrl, apkUrl: pkg ? directDownloadUrl : remote ? latest.apkUrl : '',
+        hasPackage: Boolean(pkg || remote),
+        isMandatory: current?.isMandatory === true,
         directDownloadUrl
       }
     });
@@ -266,11 +142,7 @@ exports.getLatestAppVersion = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: 'Failed to fetch latest app version',
-      data: {
-        ...DEFAULT_ANDROID_VERSION,
-        isMandatory: true,
-        directDownloadUrl: '/api/app-version/download/android'
-      }
+      data: null
     });
   }
 };
@@ -291,7 +163,7 @@ exports.downloadDirectApp = async (req, res) => {
     const latestFile = findLatestFile(ext);
 
     if (latestFile && fs.existsSync(latestFile.fullPath)) {
-      const downloadName = `SES-Educare-v${latest?.versionName || 'latest'}${ext}`;
+      const downloadName = latestFile.filename;
       const contentType = platform === 'ios' ? 'application/octet-stream' : 'application/vnd.android.package-archive';
 
       // Increment download counter
@@ -374,7 +246,7 @@ exports.createAppVersion = async (req, res) => {
     }
 
     const latestPkg = findLatestFile(platform === 'ios' ? '.ipa' : '.apk');
-    let finalApkUrl = apkUrl || (latestPkg ? `/${latestPkg.filename}` : (platform === 'ios' ? `/SES-Educare-v${versionName}.ipa` : `/SES-Educare-v${versionName}.apk`));
+    let finalApkUrl = apkUrl || (latestPkg ? `/${latestPkg.filename}` : (platform === 'ios' ? `/ArionSchool-ERP-v${versionName}.ipa` : `/ArionSchool-ERP-v${versionName}.apk`));
     let finalFileSize = fileSize || (latestPkg ? latestPkg.sizeMb : (platform === 'ios' ? '4.7 MB' : '39.5 MB'));
 
     // Handle uploaded file if present
@@ -404,7 +276,7 @@ exports.createAppVersion = async (req, res) => {
       versionName: versionName.trim(),
       versionCode: numericVersionCode,
       apkUrl: finalApkUrl,
-      iosUrl: iosUrl || 'https://testflight.apple.com/join/seseducare',
+      iosUrl: iosUrl || '',
       fileSize: finalFileSize,
       releaseNotes: releaseNotes || 'Bug fixes and performance improvements.',
       isMandatory: isMandatory === true || isMandatory === 'true',

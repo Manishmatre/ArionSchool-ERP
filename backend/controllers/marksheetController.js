@@ -337,7 +337,7 @@ exports.generateMarksheet = async (req, res) => {
       customFieldValues: customFieldValues || {}
     });
 
-    const fileUrl = await uploadGeneratedImage(finalMarksheetBuffer, 'ses-lms/marksheets');
+    const fileUrl = await uploadGeneratedImage(finalMarksheetBuffer, 'arionschool/marksheets');
 
     await Marksheet.findByIdAndUpdate(marksheet._id, {
       qrCode: finalQRCode,
@@ -478,8 +478,8 @@ exports.renderMarksheetPreview = async (req, res) => {
         .populate('franchise', 'name code logo address owner.ownerSignature isMainBranch')
         .populate('user', 'profilePicture')
       : {
-          studentId: 'SES-STUDENT-PREVIEW',
-          enrollmentNumber: 'SES-ENR-2026-0000',
+          studentId: 'ARION-STUDENT-PREVIEW',
+          enrollmentNumber: 'ARION-ENR-2026-0000',
           personalInfo: { firstName: 'Student', lastName: 'Name', fatherName: '—', motherName: '—', gender: '—' }
         });
     const course = req.body.previewCourse || (req.body.courseId && mongoose.Types.ObjectId.isValid(req.body.courseId)
@@ -892,11 +892,11 @@ async function drawTextField(ctx, field, data) {
     case 'marksheetNo':
     case 'marksheetNumber': {
       let mNum = data.marksheetNumber;
-      if (!mNum || String(mNum).startsWith('SES-CERT')) {
+      if (!mNum || /^(?:ARION|SES)-CERT/i.test(String(mNum))) {
         mNum = getMarksheetNumberForStudent(student, new Date().getFullYear(), data.certificateNumber);
       }
-      if (String(mNum).startsWith('SES-CERT-')) {
-        mNum = String(mNum).replace(/^SES-CERT-/i, 'SES-MARKS-');
+      if (/^(?:ARION|SES)-CERT-/i.test(String(mNum))) {
+        mNum = String(mNum).replace(/^(?:ARION|SES)-CERT-/i, 'ARION-MARKS-');
       }
       value = mNum || '';
       break;

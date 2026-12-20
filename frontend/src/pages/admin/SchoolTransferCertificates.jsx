@@ -328,7 +328,7 @@ const SchoolTransferCertificates = () => {
             {/* School Header */}
             <div className="text-center border-b pb-4 mb-6">
               <h2 className="text-2xl font-bold tracking-tight text-gray-900 uppercase">
-                {branding?.schoolName || schoolName || 'Arion School'}
+                {branding?.schoolName || schoolName || 'ArionSchool ERP'}
               </h2>
               <p className="text-xs text-gray-500 tracking-wider">
                 {branding?.affiliation || 'Affiliated to CBSE / State Board of Education'}

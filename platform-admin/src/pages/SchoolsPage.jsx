@@ -21,7 +21,7 @@ export default function SchoolsPage() {
   const location = useLocation();
   const [leadId, setLeadId] = useState(null);
   const [credentials, setCredentials] = useState(null);
-  const [primaryDomain, setPrimaryDomain] = useState('seseducare.com');
+  const [primaryDomain, setPrimaryDomain] = useState('arionschool.com');
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -56,7 +56,7 @@ export default function SchoolsPage() {
       setTotal(sRes.data.total);
       setSchools(sRes.data?.data || []);
       setPlans((pRes.data?.data || []).filter(plan => plan.isActive));
-      setPrimaryDomain(cRes.data?.data?.primaryDomain || 'seseducare.com');
+      setPrimaryDomain(cRes.data?.data?.primaryDomain || 'arionschool.com');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to load schools');
     } finally {

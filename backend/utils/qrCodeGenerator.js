@@ -1,7 +1,7 @@
 const QRCode = require('qrcode');
 
 const buildCertificateVerificationUrl = (certificateType, certificateId, frontendUrl) => {
-  const configuredFrontendUrl = frontendUrl || process.env.FRONTEND_URL || 'https://seseducare.com';
+  const configuredFrontendUrl = frontendUrl || process.env.FRONTEND_URL || 'https://arionschool.com';
   const frontendBaseUrl = String(configuredFrontendUrl || 'http://localhost:3000').replace(/\/+$/, '');
   return `${frontendBaseUrl}/verify-certificate?${certificateType}=${encodeURIComponent(certificateId)}`;
 };
