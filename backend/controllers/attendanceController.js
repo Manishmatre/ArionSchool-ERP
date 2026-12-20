@@ -956,6 +956,7 @@ exports.getSchoolDailyAttendance = async (req, res, next) => {
 
     const attendanceRecords = await Attendance.find({
       student: { $in: students.map(s => s._id) },
+      franchise: classRecord.franchise, session: 'full_day',
       date: { $gte: startOfDay, $lte: endOfDay }
     });
 
@@ -1016,7 +1017,7 @@ exports.saveSchoolDailyAttendance = async (req, res, next) => {
 
     const rosterQuery = {
       _id: { $in: records.map((record) => record.studentId) },
-      schoolClass
+      status: 'active', schoolClass
     };
     if (section) rosterQuery.section = section;
     if (req.user.role !== 'super_admin') rosterQuery.franchise = campusId;
@@ -1033,6 +1034,14 @@ exports.saveSchoolDailyAttendance = async (req, res, next) => {
     endOfDay.setHours(23, 59, 59, 999);
 
     const franchiseId = classRecord.franchise;
+
+    const working = records.filter(r => r.status !== 'leave').map(r => r.studentId);
+    if (working.length && await require('../models/LeaveApplication').exists({
+      franchise: franchiseId, student: { $in: working }, status: 'approved',
+      startDate: { $lte: endOfDay }, endDate: { $gte: startOfDay }
+    })) {
+      return res.status(409).json({ success: false, message: 'An approved leave covers this date. Refresh the register.' });
+    }
 
     const operations = records.map(record => ({
       updateOne: {

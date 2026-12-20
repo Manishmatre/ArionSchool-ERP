@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import React, { useState, useEffect, useEffectEvent, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -70,9 +71,7 @@ export default function TakeTestScreen({ navigation }) {
     }
   }, [selectedCourseId]);
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  useFocusEffect(useCallback(() => { void loadData(); }, [loadData]));
 
   // Load chapters when selected course changes
   useEffect(() => {
@@ -148,25 +147,7 @@ export default function TakeTestScreen({ navigation }) {
   };
 
   // Timer countdown
-  useEffect(() => {
-    if (quizModalVisible && timeLeft > 0) {
-      timerRef.current = setInterval(() => {
-        setTimeLeft((prev) => {
-          if (prev <= 1) {
-            clearInterval(timerRef.current);
-            handleSubmitTest(true);
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-    } else {
-      if (timerRef.current) clearInterval(timerRef.current);
-    }
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [quizModalVisible, timeLeft]);
+
 
   const formatTimer = (sec) => {
     const m = Math.floor(sec / 60);
@@ -202,7 +183,7 @@ export default function TakeTestScreen({ navigation }) {
   };
 
   const processSubmission = async () => {
-    if (timerRef.current) clearInterval(timerRef.current);
+    if (timerRef.current) clearTimeout(timerRef.current);
     setSubmitting(true);
     try {
       const answersPayload = quizQuestions.map((q) => ({
@@ -237,6 +218,16 @@ export default function TakeTestScreen({ navigation }) {
       setSubmitting(false);
     }
   };
+
+  const onTimeout = useEffectEvent(() => handleSubmitTest(true));
+  useEffect(() => {
+    if (!quizModalVisible || timeLeft <= 0 || submitting) return;
+    timerRef.current = setTimeout(() => {
+      setTimeLeft(timeLeft - 1);
+      if (timeLeft === 1) onTimeout();
+    }, 1000);
+    return () => clearTimeout(timerRef.current);
+  }, [quizModalVisible, timeLeft, submitting]);
 
   const currentQ = quizQuestions[currentQuestionIdx];
   const passedCount = testResults.filter((r) => (r.percentage || 0) >= 60).length;

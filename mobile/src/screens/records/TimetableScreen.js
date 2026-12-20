@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -23,7 +24,7 @@ const DAYS = [
 ];
 
 export default function TimetableScreen({ navigation }) {
-  const { user, student } = useAuth();
+  const { student } = useAuth();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [entries, setEntries] = useState([]);
@@ -39,7 +40,7 @@ export default function TimetableScreen({ navigation }) {
 
   const loadTimetable = useCallback(async () => {
     try {
-      const res = await api.get('/timetable');
+      const res = await api.get('/timetable', { params: { student: student?._id } });
       if (res.data?.success) {
         setEntries(res.data.data || []);
       }
@@ -49,11 +50,9 @@ export default function TimetableScreen({ navigation }) {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [student]);
 
-  useEffect(() => {
-    loadTimetable();
-  }, [loadTimetable]);
+  useFocusEffect(useCallback(() => { void loadTimetable(); }, [loadTimetable]));
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -102,7 +101,7 @@ export default function TimetableScreen({ navigation }) {
       >
         {/* Day Heading */}
         <View style={styles.headingRow}>
-          <Text style={styles.headingTitle}>{selectedDay}'s Class Schedule</Text>
+          <Text style={styles.headingTitle}>{selectedDay}’s Class Schedule</Text>
           <Text style={styles.headingCount}>{dayEntries.length} Periods</Text>
         </View>
 
@@ -138,7 +137,7 @@ export default function TimetableScreen({ navigation }) {
                   <View style={styles.timeRow}>
                     <Ionicons name="time-outline" size={13} color="#64748b" />
                     <Text style={styles.timeText}>
-                      {period.startTime || '08:30 AM'} - {period.endTime || '09:15 AM'}
+                      {period.startTime || '—'} - {period.endTime || '—'}
                     </Text>
                   </View>
 
@@ -151,13 +150,13 @@ export default function TimetableScreen({ navigation }) {
                       <View style={styles.metaBadge}>
                         <Ionicons name="person-outline" size={12} color="#475569" />
                         <Text style={styles.metaBadgeText}>
-                          {period.teacher?.name || period.teacherName || 'Faculty Teacher'}
+                          {[period.teacher?.personalInfo?.firstName, period.teacher?.personalInfo?.lastName].filter(Boolean).join(' ') || period.teacher?.name || 'Unassigned'}
                         </Text>
                       </View>
-                      {period.room ? (
+                      {period.roomNumber ? (
                         <View style={styles.metaBadge}>
                           <Ionicons name="location-outline" size={12} color="#475569" />
-                          <Text style={styles.metaBadgeText}>Room {period.room}</Text>
+                          <Text style={styles.metaBadgeText}>Room {period.roomNumber}</Text>
                         </View>
                       ) : null}
                     </View>

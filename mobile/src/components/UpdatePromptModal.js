@@ -74,7 +74,7 @@ export default function UpdatePromptModal() {
         if (response.data?.success && response.data?.data) {
           latest = response.data.data;
         }
-      } catch (primaryErr) {
+      } catch {
         // 2. Direct fallback to official live VPS server if custom/local host is offline
         try {
           const fallbackUrl = `${LIVE_API_HOST}/api/app-version/latest?platform=${platform}`;
@@ -127,7 +127,7 @@ export default function UpdatePromptModal() {
 
   // Initial check on mount + AppState listener on foreground resume + periodic polling
   useEffect(() => {
-    checkForAppUpdate();
+    const initialCheck = setTimeout(checkForAppUpdate, 0);
 
     // Re-check whenever student brings the app back to foreground
     const subscription = AppState.addEventListener('change', (nextAppState) => {
@@ -142,6 +142,7 @@ export default function UpdatePromptModal() {
     }, 15 * 60 * 1000);
 
     return () => {
+      clearTimeout(initialCheck);
       subscription?.remove?.();
       clearInterval(interval);
     };
@@ -264,7 +265,7 @@ export default function UpdatePromptModal() {
             <View style={styles.notesContainer}>
               <View style={styles.notesHeader}>
                 <Ionicons name="sparkles" size={14} color="#2563eb" />
-                <Text style={styles.notesTitle}>What's New in this Update:</Text>
+                <Text style={styles.notesTitle}>What’s New in this Update:</Text>
               </View>
               <ScrollView style={styles.notesScroll} showsVerticalScrollIndicator={false}>
                 <Text style={styles.notesText}>

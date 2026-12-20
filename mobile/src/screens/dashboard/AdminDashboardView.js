@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -20,7 +21,7 @@ export default function AdminDashboardView({ navigation }) {
   const [result, setResult] = useState(null);
   const refreshing = !!result && attempt !== result.attempt;
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     const controller = new AbortController();
     const date = new Date();
     const day = [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(n => String(n).padStart(2, '0')).join('-');
@@ -47,7 +48,7 @@ export default function AdminDashboardView({ navigation }) {
       });
     });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt]));
 
   if (!result) return <ActivityIndicator accessibilityLabel="Loading school summary" color={colors.primary} />;
   const stats = result;
@@ -130,7 +131,7 @@ export default function AdminDashboardView({ navigation }) {
           {/* Card 1: Approvals Hub */}
           <TouchableOpacity
             style={styles.actionCard}
-            onPress={() => navigation.navigate('AdminApprovals')}
+            onPress={() => navigation.navigate('ApprovalsTab')}
             activeOpacity={0.85}
           >
             <LinearGradient colors={['#fffbeb', '#fef3c7']} style={styles.actionCardGrad}>
@@ -147,7 +148,7 @@ export default function AdminDashboardView({ navigation }) {
           {/* Card 2: Gate Pass & Security Desk */}
           <TouchableOpacity
             style={styles.actionCard}
-            onPress={() => navigation.navigate('AdminGatePass')}
+            onPress={() => navigation.navigate('GatePassTab')}
             activeOpacity={0.85}
           >
             <LinearGradient colors={['#eff6ff', '#dbeafe']} style={styles.actionCardGrad}>
@@ -164,7 +165,7 @@ export default function AdminDashboardView({ navigation }) {
           {/* Card 3: School Attendance Register */}
           <TouchableOpacity
             style={styles.actionCard}
-            onPress={() => navigation.navigate('Attendance')}
+            onPress={() => navigation.navigate('AdminAttendanceTab')}
             activeOpacity={0.85}
           >
             <LinearGradient colors={['#ecfdf5', '#d1fae5']} style={styles.actionCardGrad}>

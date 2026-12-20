@@ -1,5 +1,13 @@
 # ArionSchool ERP execution tracker
 
+## 20 December 2026 • Mobile v1.0.57 build 58 and school API v2.0.187
+
+Verified locally in the exported Expo web application and isolated HTTP server. Teachers recorded attendance, published and withdrew homework, requested revision and graded the revised response. Students and parents saw the saved feedback. The parent changed between linked children, checked fees, timetable, attendance and assigned transport, then requested leave. The administrator approved leave, reviewed concessions and a verified admission, and checked a visitor in and out. The teacher's staff leave was rejected. Tests covered cross-school access, unrelated students, repeated decisions, overlapping leave, and attendance conflicts.
+
+Full ERP suite passed 157/157. The backup drill restored 131 collections and 1,636 documents and validated login, school, class, student and fee balance in 18.116 seconds from restore start. Expo Doctor passed 21/21. Mobile lint, project-wide mobile JavaScript type checking, SDK dependency checks, three Expo exports, school web and company builds passed. The mobile session and browser suite passed 6/6. The new sparse leave reservation index is compatible with the recovery format. See MOBILE_APP_AUDIT.md for exact scope and commands.
+
+Commercial release remains on hold. Next verify the same flows on signed Android and iOS builds, including QR, notifications, file handoff and provider sign-in. No device was attached. Three moderate mobile production dependency findings remain. External provider verification and production deployment stay pending.
+
 ## 20 December 2026 • School product website v2.0.186
 
 Replaced the sample portal on both public builds and the signed-out ERP homepage with one school purchasing journey. The two locally served original illustrations, reduced-motion support, department selector, feature links and demo form are shared. Customer access is separate. Updated page metadata and removed the preview components.

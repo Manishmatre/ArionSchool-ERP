@@ -1,3 +1,4 @@
+/* global __dirname */
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
@@ -67,7 +68,7 @@ try {
   const pkg = JSON.parse(fs.readFileSync(mobilePkgPath, 'utf8'));
   pkg.version = versionName;
   fs.writeFileSync(mobilePkgPath, JSON.stringify(pkg, null, 2), 'utf8');
-} catch (e) {}
+} catch {}
 
 // Update mobile/src/config/version.js
 const versionJsContent = `// Mobile Application Version Configuration

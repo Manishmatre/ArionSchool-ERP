@@ -5,7 +5,8 @@ import { Platform } from 'react-native';
 // Configure how notifications appear when app is in foreground
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
     shouldPlaySound: true,
     shouldSetBadge: true,
   }),
@@ -79,7 +80,7 @@ export async function initNotifications() {
       if (pushTokenData && pushTokenData.data) {
         return pushTokenData.data;
       }
-    } catch (tokenErr) {
+    } catch {
       // Remote push token might fail in bare without projectId, fallback gracefully
       console.log('[NotificationService] Local notification channels initialized.');
     }

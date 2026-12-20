@@ -1,3 +1,4 @@
+const { children, handler, family } = require('../utils/schoolDesk');
 const Vehicle = require('../models/Vehicle');
 const TransportRoute = require('../models/TransportRoute');
 const VehicleTelemetry = require('../models/VehicleTelemetry');
@@ -9,12 +10,25 @@ const { emitToCampus } = require('../utils/socket');
 const { getRequestCampusId: getTenantFranchise } = require('../utils/tenantAccess');
 
 // ==========================================
+// Family queries always resolve the currently linked student's active allocation.
+async function familyAllocations(req, franchise) {
+  const linked = await children(req, req.query.student);
+  const now = new Date();
+  return StudentTransportAllocation.find({
+    franchise, student: { $in: linked.map(s => s._id) }, status: 'active',
+    $and: [{ $or: [{ startDate: null }, { startDate: { $lte: now } }] },
+      { $or: [{ endDate: null }, { endDate: { $gte: now } }] }]
+  }).populate({ path: 'route', match: { franchise }, select: 'vehicle routeName' }).lean();
+}
+const vehicleIds = allocations => allocations.map(a => a.vehicle || a.route?.vehicle).filter(Boolean);
+
 // 1. VEHICLE FLEET MANAGEMENT
 // ==========================================
 exports.getVehicles = async (req, res, next) => {
   try {
     const franchiseId = await getTenantFranchise(req);
     const query = franchiseId ? { franchise: franchiseId } : {};
+    if (family(req.user.role)) query._id = { $in: vehicleIds(await familyAllocations(req, franchiseId)) };
     const vehicles = await Vehicle.find(query).sort({ busNumber: 1 });
     res.status(200).json({ success: true, count: vehicles.length, data: vehicles });
   } catch (error) {
@@ -52,6 +66,7 @@ exports.getRoutes = async (req, res, next) => {
   try {
     const franchiseId = await getTenantFranchise(req);
     const query = franchiseId ? { franchise: franchiseId } : {};
+    if (family(req.user.role)) query._id = { $in: (await familyAllocations(req, franchiseId)).map(a => a.route?._id).filter(Boolean) };
     const routes = await TransportRoute.find(query).populate('vehicle').sort({ routeName: 1 });
     res.status(200).json({ success: true, count: routes.length, data: routes });
   } catch (error) {
@@ -130,30 +145,19 @@ exports.ingestTelemetry = async (req, res, next) => {
   }
 };
 
-exports.getLiveFleet = async (req, res, next) => {
-  try {
-    const franchiseId = await getTenantFranchise(req);
-    const query = { status: 'active' };
-    if (franchiseId) query.franchise = franchiseId;
-
-    const vehicles = await Vehicle.find(query);
-    const fleetStatus = [];
-
-    for (const veh of vehicles) {
-      const latestTelemetry = await VehicleTelemetry.findOne({ vehicle: veh._id })
-        .sort({ timestamp: -1 });
-
-      fleetStatus.push({
-        vehicle: veh,
-        lastKnownLocation: latestTelemetry || null
-      });
-    }
-
-    res.status(200).json({ success: true, count: fleetStatus.length, data: fleetStatus });
-  } catch (error) {
-    next(error);
-  }
-};
+exports.getLiveFleet = handler(async (req, res) => {
+  const franchise = await getTenantFranchise(req);
+  const query = { status: 'active', ...(franchise && { franchise }) };
+  const linked = family(req.user.role) ? await familyAllocations(req, franchise) : null;
+  if (linked) query._id = { $in: vehicleIds(linked) };
+  const vehicles = await Vehicle.find(query).select(linked ? 'vehicleNumber busNumber driverName driverMobile franchise' : '').sort('busNumber');
+  const data = await Promise.all(vehicles.map(async vehicle => {
+    const lastKnownLocation = await VehicleTelemetry.findOne({ vehicle: vehicle._id, franchise: vehicle.franchise })
+      .select(linked ? 'latitude longitude speedKmh timestamp isOverSpeed' : '').sort({ timestamp: -1 });
+    return { vehicle, lastKnownLocation };
+  }));
+  res.json({ success: true, count: data.length, data });
+});
 
 // ==========================================
 // 4. STUDENT TRANSPORT ALLOCATIONS
@@ -165,6 +169,10 @@ exports.getAllocations = async (req, res, next) => {
 
     if (req.query.status) query.status = req.query.status;
     if (req.query.route) query.route = req.query.route;
+    if (family(req.user.role)) {
+      const data = await familyAllocations(req, franchiseId);
+      return res.json({ success: true, count: data.length, data });
+    }
     if (req.query.student) query.student = req.query.student;
 
     const allocations = await StudentTransportAllocation.find(query)

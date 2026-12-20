@@ -29,7 +29,6 @@ import TimetableScreen from '../screens/records/TimetableScreen';
 // Admin / Principal / Owner screens
 import AdminApprovalsScreen from '../screens/admin/AdminApprovalsScreen';
 import AdminGatePassScreen from '../screens/admin/AdminGatePassScreen';
-import AttendanceScreen from '../screens/records/AttendanceScreen';
 
 const Tab = createBottomTabNavigator();
 
@@ -40,9 +39,10 @@ export default function StudentTabNavigator() {
   const tabHeight = 60 + bottomInset;
 
   return (
-    <Tab.Navigator
+    <Tab.Navigator id="SchoolTabs"
       screenOptions={({ route, navigation }) => ({
         tabBarIcon: ({ focused, color, size }) => {
+          /** @type {React.ComponentProps<typeof Ionicons>["name"]} */
           let iconName = 'grid-outline';
 
           if (route.name === 'HomeTab') {
@@ -202,8 +202,8 @@ export default function StudentTabNavigator() {
           />
           <Tab.Screen
             name="AdminAttendanceTab"
-            component={AttendanceScreen}
-            options={{ title: 'Campus Attendance Summary', tabBarLabel: 'Attendance' }}
+            component={TeacherAttendanceScreen}
+            options={{ title: 'Daily Attendance Register', tabBarLabel: 'Attendance' }}
           />
           <Tab.Screen
             name="ProfileTab"

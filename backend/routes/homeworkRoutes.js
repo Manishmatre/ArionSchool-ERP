@@ -6,6 +6,7 @@ const roleCheck = require('../middlewares/roleCheck');
 
 router.use(protect);
 
+router.get('/groups', homeworkController.getGroups);
 router.get('/', homeworkController.getHomework);
 router.post(
   '/',

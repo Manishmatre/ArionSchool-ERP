@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -7,7 +8,7 @@ import {
   TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
-  Alert
+
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, shadows } from '../../config/theme';
@@ -35,9 +36,7 @@ export default function NoticesScreen({ navigation }) {
     }
   }, []);
 
-  useEffect(() => {
-    fetchNotices();
-  }, [fetchNotices]);
+  useFocusEffect(useCallback(() => { void fetchNotices(); }, [fetchNotices]));
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -61,7 +60,7 @@ export default function NoticesScreen({ navigation }) {
       setNotifications((prev) =>
         prev.map((n) => (n._id === id ? { ...n, isRead: true } : n))
       );
-    } catch (e) {
+    } catch {
       // optimistic update
       setNotifications((prev) =>
         prev.map((n) => (n._id === id ? { ...n, isRead: true } : n))

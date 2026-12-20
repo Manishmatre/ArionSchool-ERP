@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -10,7 +11,6 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, shadows } from '../../config/theme';
-import { useAuth } from '../../context/AuthContext';
 import api from '../../config/api';
 import { formatDate } from '../../utils/format';
 
@@ -25,7 +25,6 @@ const CATEGORIES = [
 ];
 
 export default function EventsCalendarScreen({ navigation }) {
-  const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [events, setEvents] = useState([]);
@@ -45,15 +44,14 @@ export default function EventsCalendarScreen({ navigation }) {
     }
   }, []);
 
-  useEffect(() => {
-    loadEvents();
-  }, [loadEvents]);
+  useFocusEffect(useCallback(() => { void loadEvents(); }, [loadEvents]));
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     await loadEvents();
   }, [loadEvents]);
 
+  /** @returns {{bg: string, text: string, border: string, icon: React.ComponentProps<typeof Ionicons>["name"]}} */
   const getCategoryTheme = (cat) => {
     switch (cat) {
       case 'holiday':
@@ -122,7 +120,8 @@ export default function EventsCalendarScreen({ navigation }) {
         ) : (
           filteredEvents.map((item) => {
             const theme = getCategoryTheme(item.category);
-            const dateObj = new Date(item.startDate || item.date || Date.now());
+            const dateObj = new Date(item.startDate || item.date);
+            if (!Number.isFinite(+dateObj)) return null;
             const dayNum = dateObj.getDate();
             const monthStr = dateObj.toLocaleString('en-IN', { month: 'short' }).toUpperCase();
 

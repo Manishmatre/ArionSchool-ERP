@@ -1,3 +1,4 @@
+const { family, children, handler } = require('../utils/schoolDesk');
 const TimetableEntry = require('../models/TimetableEntry');
 const SchoolClass = require('../models/SchoolClass');
 const Section = require('../models/Section');
@@ -9,38 +10,41 @@ const { getRequestCampusId: getTenantFranchise } = require('../utils/tenantAcces
 // ==========================================
 // 1. GET TIMETABLE
 // ==========================================
-exports.getTimetable = async (req, res, next) => {
-  try {
-    const franchiseId = getTenantFranchise(req);
-    const query = franchiseId ? { franchise: franchiseId } : {};
+exports.getTimetable = handler(async (req, res) => {
+  const franchiseId = getTenantFranchise(req);
+  const query = franchiseId ? { franchise: franchiseId } : {};
 
-    if (req.query.schoolClass) query.schoolClass = req.query.schoolClass;
-    if (req.query.section) query.section = req.query.section;
-    if (['teacher', 'class_teacher'].includes(req.user.role)) {
-      const staff = await Staff.findOne({ user: req.user._id }).select('_id').lean();
-      query.teacher = staff?._id || null;
-    } else if (req.query.teacher) {
-      query.teacher = req.query.teacher;
-    }
-    if (req.query.dayOfWeek) query.dayOfWeek = req.query.dayOfWeek;
-    if (req.query.academicSession) query.academicSession = req.query.academicSession;
-
-    const entries = await TimetableEntry.find(query)
-      .populate('schoolClass', 'name code')
-      .populate('section', 'name')
-      .populate('subject', 'name code isPractical')
-      .populate('teacher', 'personalInfo.firstName personalInfo.lastName staffId')
-      .sort({ dayOfWeek: 1, periodNumber: 1 });
-
-    res.status(200).json({
-      success: true,
-      count: entries.length,
-      data: entries
-    });
-  } catch (error) {
-    next(error);
+  if (req.query.schoolClass) query.schoolClass = req.query.schoolClass;
+  if (req.query.section) query.section = req.query.section;
+  if (family(req.user.role)) {
+    const students = await children(req, req.query.student);
+    query.$or = students.filter(s => s.schoolClass && s.section)
+      .map(({ schoolClass, section }) => ({ schoolClass, section }));
+    if (!query.$or.length) return res.json({ success: true, count: 0, data: [] });
+    query.isActive = true;
+  } else if (['teacher', 'class_teacher'].includes(req.user.role)) {
+    query.isActive = true;
+    const staff = await Staff.findOne({ user: req.user._id, franchise: franchiseId }).select('_id').lean();
+    query.teacher = staff?._id || null;
+  } else if (req.query.teacher) {
+    query.teacher = req.query.teacher;
   }
-};
+  if (req.query.dayOfWeek) query.dayOfWeek = req.query.dayOfWeek;
+  if (req.query.academicSession) query.academicSession = req.query.academicSession;
+
+  const entries = await TimetableEntry.find(query)
+    .populate('schoolClass', 'name code')
+    .populate('section', 'name')
+    .populate('subject', 'name code isPractical')
+    .populate('teacher', 'personalInfo.firstName personalInfo.lastName staffId')
+    .sort({ dayOfWeek: 1, periodNumber: 1 });
+
+  res.status(200).json({
+    success: true,
+    count: entries.length,
+    data: entries
+  });
+});
 
 // ==========================================
 // 2. CREATE / UPDATE SINGLE ENTRY (MANUAL EDITING)

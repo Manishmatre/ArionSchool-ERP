@@ -510,7 +510,7 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   modalLoadingBox: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: '#0f172a',
     justifyContent: 'center',
     alignItems: 'center',
@@ -523,7 +523,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   modalErrorBox: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: '#0f172a',
     justifyContent: 'center',
     alignItems: 'center',

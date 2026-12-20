@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -63,9 +64,7 @@ export default function StudentReviewsScreen() {
     }
   }, [selectedCourse]);
 
-  useEffect(() => {
-    loadReviewsData();
-  }, [loadReviewsData]);
+  useFocusEffect(useCallback(() => { void loadReviewsData(); }, [loadReviewsData]));
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -221,7 +220,7 @@ export default function StudentReviewsScreen() {
         ) : myReviews.length === 0 ? (
           <View style={styles.emptyCard}>
             <Ionicons name="chatbubble-ellipses-outline" size={36} color={colors.textMuted} />
-            <Text style={styles.emptyText}>You haven't submitted any reviews yet.</Text>
+            <Text style={styles.emptyText}>You haven’t submitted any reviews yet.</Text>
           </View>
         ) : (
           myReviews.map((rev, idx) => {
@@ -266,7 +265,7 @@ export default function StudentReviewsScreen() {
                   </View>
                 ) : null}
 
-                <Text style={styles.reviewContent}>"{reviewText}"</Text>
+                <Text style={styles.reviewContent}>“{reviewText}”</Text>
 
                 {rev.videoUrl ? (
                   <View style={styles.videoBadge}>

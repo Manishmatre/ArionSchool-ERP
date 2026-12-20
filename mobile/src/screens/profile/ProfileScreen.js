@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import {
+  Platform,
   View,
   Text,
   StyleSheet,
@@ -72,12 +73,12 @@ export default function ProfileScreen({ navigation }) {
 
   const photoUri = getProfileImage();
 
-  const studentName = user?.name || student?.personalInfo?.name || 'Student Name';
+  const studentName = user?.name || student?.personalInfo?.name || '—';
   const studentIdVal =
     student?.studentId ||
     user?.studentDetails?.studentId ||
     student?.idCardNumber ||
-    (student?._id ? `ARION-STU-${student._id.slice(-6).toUpperCase()}` : 'ARION-STU-2026');
+    '—';
   const enrollmentNo =
     student?.enrollmentNumber ||
     student?.enrollmentNo ||
@@ -87,14 +88,12 @@ export default function ProfileScreen({ navigation }) {
     user?.studentDetails?.enrollmentNo ||
     user?.enrollmentNumber ||
     user?.enrollmentNo ||
-    (studentIdVal?.startsWith('ARION-STU-')
-      ? studentIdVal.replace('ARION-STU-', 'ARION-ENR-')
-      : (student?._id ? `ARION-ENR-2026-${String(student._id).slice(-4).toUpperCase()}` : '—'));
+    '—';
   const courseTitle =
     student?.schoolClass?.name ||
     student?.course?.title ||
     student?.academicInfo?.course?.title ||
-    'Class & Academic Section';
+    user?.role?.replace(/_/g, ' ');
   const studyCenter =
     user?.franchise?.name ||
     student?.franchise?.name ||
@@ -102,10 +101,10 @@ export default function ProfileScreen({ navigation }) {
   const batchName =
     student?.batch?.name ||
     student?.academicInfo?.batch?.name ||
-    'Regular Academic Batch';
-  const email = user?.email || student?.personalInfo?.email || 'student@domain.com';
+    student?.section?.name || '—';
+  const email = user?.email || student?.personalInfo?.email || '—';
   const mobile = user?.mobile || student?.personalInfo?.phone || '—';
-  const guardian = student?.personalInfo?.fatherName || student?.fatherName || user?.fatherName || 'Guardian / Parent';
+  const guardian = student?.personalInfo?.fatherName || student?.fatherName || user?.fatherName || '—';
   const rawDob =
     student?.personalInfo?.dateOfBirth ||
     student?.personalInfo?.dob ||
@@ -120,6 +119,7 @@ export default function ProfileScreen({ navigation }) {
   const gender = student?.personalInfo?.gender || user?.personalInfo?.gender || user?.gender || 'Not Specified';
 
   const handleLogout = () => {
+    if (Platform.OS === 'web') return logout();
     Alert.alert('Sign Out', 'Are you sure you want to log out of your account?', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Log Out', style: 'destructive', onPress: () => logout() },
@@ -214,19 +214,19 @@ export default function ProfileScreen({ navigation }) {
         </View>
 
         {/* Identification Badges: Student ID & Enrollment ID (NO Roll Number) */}
-        <View style={styles.idBadgesContainer}>
+        {student && <View style={styles.idBadgesContainer}>
           <View style={styles.idPill}>
             <Ionicons name="finger-print-outline" size={14} color="#93c5fd" />
-            <Text style={styles.idLabel}>Student ID:</Text>
+            <Text style={styles.idLabel}>Student ID</Text>
             <Text style={styles.idVal}>{studentIdVal}</Text>
           </View>
 
           <View style={styles.idPill}>
             <Ionicons name="card-outline" size={14} color="#86efac" />
-            <Text style={[styles.idLabel, { color: '#bbf7d0' }]}>Enrollment ID:</Text>
+            <Text style={[styles.idLabel, { color: '#bbf7d0' }]}>Enrollment ID</Text>
             <Text style={[styles.idVal, { color: '#ffffff' }]}>{enrollmentNo}</Text>
           </View>
-        </View>
+        </View>}
       </LinearGradient>
 
       {/* Security & Password Card (Prominent & Fixes Missing Change Password Option) */}
@@ -265,8 +265,7 @@ export default function ProfileScreen({ navigation }) {
         </TouchableOpacity>
       </View>
 
-      {/* Academic Credentials Card */}
-      <View style={styles.card}>
+      {student && <View style={styles.card}>
         <View style={styles.cardHeaderRow}>
           <View style={[styles.headerIconBox, { backgroundColor: '#eff6ff' }]}>
             <Ionicons name="school" size={18} color="#2563eb" />
@@ -276,7 +275,7 @@ export default function ProfileScreen({ navigation }) {
             <Text style={styles.cardHeaderSub}>Authorized institutional enrollment record</Text>
           </View>
           <View style={styles.sessionBadge}>
-            <Text style={styles.sessionBadgeText}>2026-2027</Text>
+            <Text style={styles.sessionBadgeText}>{student?.academicSession?.sessionName || student?.session || '—'}</Text>
           </View>
         </View>
 
@@ -326,7 +325,7 @@ export default function ProfileScreen({ navigation }) {
           </View>
           <Ionicons name="chevron-forward" size={16} color={colors.primary} />
         </TouchableOpacity>
-      </View>
+      </View>}
 
       {/* Personal & Contact Details Card */}
       <View style={styles.card}>
@@ -336,7 +335,7 @@ export default function ProfileScreen({ navigation }) {
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.cardHeaderTitle}>Personal Profile & Contact</Text>
-            <Text style={styles.cardHeaderSub}>Registered student contact details</Text>
+            <Text style={styles.cardHeaderSub}>Account contact details</Text>
           </View>
         </View>
 
@@ -437,7 +436,7 @@ export default function ProfileScreen({ navigation }) {
       {/* Sign Out Button */}
       <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.85}>
         <Ionicons name="log-out-outline" size={20} color="#dc2626" />
-        <Text style={styles.logoutBtnText}>Sign Out of Student Account</Text>
+        <Text style={styles.logoutBtnText}>Sign out</Text>
       </TouchableOpacity>
 
       {/* Change Password Modal */}

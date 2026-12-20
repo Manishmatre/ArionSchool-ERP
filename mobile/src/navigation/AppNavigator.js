@@ -27,6 +27,7 @@ import BusTrackScreen from '../screens/records/BusTrackScreen';
 import EventsCalendarScreen from '../screens/records/EventsCalendarScreen';
 
 // Teacher & Admin screens
+import LeaveScreen from '../screens/records/LeaveScreen';
 import TeacherAttendanceScreen from '../screens/teacher/TeacherAttendanceScreen';
 import TeacherHomeworkScreen from '../screens/teacher/TeacherHomeworkScreen';
 import AdminApprovalsScreen from '../screens/admin/AdminApprovalsScreen';
@@ -46,7 +47,7 @@ export default function AppNavigator() {
   }
 
   return (
-    <Stack.Navigator
+    <Stack.Navigator id="SchoolStack"
       key={[user?._id || user?.id, selectedChild?._id].join("/")}
       screenOptions={({ navigation }) => ({
         headerStyle: {
@@ -58,7 +59,7 @@ export default function AppNavigator() {
           fontSize: 18,
         },
         headerLeft: () => (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to workspace"
             onPress={() => {
               if (navigation.canGoBack()) {
                 navigation.goBack();
@@ -93,7 +94,7 @@ export default function AppNavigator() {
             name="CourseLearn"
             component={CourseLearnScreen}
             options={({ route }) => ({
-              title: route.params?.course?.title || 'Course Player',
+              title: (/** @type {{course?: {title?: string}}} */ (route.params))?.course?.title || 'Course Player',
             })}
           />
 
@@ -186,6 +187,7 @@ export default function AppNavigator() {
             }}
           />
 
+          <Stack.Screen name="Leave" component={LeaveScreen} options={{ title: 'Leave' }} />
           <Stack.Screen
             name="Homework"
             component={HomeworkScreen}

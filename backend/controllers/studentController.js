@@ -135,6 +135,7 @@ exports.getAllStudents = async (req, res, next) => {
     if (isSchoolTenantUser(req.user)) {
       query.franchise = req.user.franchise;
     } else if (req.user.role === 'parent') {
+      if (req.user.franchise) query.franchise = req.user.franchise;
       const parentCondition = [];
       if (req.user._id) parentCondition.push({ parent: req.user._id });
       if (Array.isArray(req.user.linkedStudents) && req.user.linkedStudents.length > 0) {

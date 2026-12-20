@@ -43,6 +43,7 @@ const feeConcessionSchema = new mongoose.Schema({
     type: String,
     trim: true
   },
+  reviewRemarks: { type: String, maxlength: 2000 },
   approvedBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User'

@@ -4,7 +4,7 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const Campus = require('../models/SchoolCampus');
 
-test('mobile school session client with the real isolated API', { timeout: 90000 }, async t => {
+test('mobile school session client with the real isolated API', { timeout: 210000 }, async t => {
   assert.equal(process.env.ARION_ISOLATED_TEST, '1');
   const db = new URL(process.env.MONGODB_URI);
   assert.equal(db.hostname, '127.0.0.1');
@@ -87,7 +87,7 @@ test('mobile school session client with the real isolated API', { timeout: 90000
     const { chromium } = require('playwright-core');
     const fs = require('node:fs');
     const path = require('node:path');
-    const root = path.resolve(__dirname,'../../mobile/dist/verified185');
+    const root = path.resolve(__dirname,'../../mobile/dist/verified187');
     assert.ok(fs.existsSync(path.join(root,'index.html')), 'Export the mobile web build first');
     const browser = await chromium.launch(process.env.CHROME_PATH ?
       { executablePath:process.env.CHROME_PATH } : { channel:'chrome' });
@@ -97,13 +97,14 @@ test('mobile school session client with the real isolated API', { timeout: 90000
     const errors = [];
     const calls = [];
     page.on('pageerror',e => errors.push(e.message));
+    page.on('console',msg => { if (msg.type() === 'error') errors.push(msg.text().slice(0, 250)); });
     t.after(() => console.log('Expo browser',calls,errors));
     // Keep every network request inside the disposable harness, including API requests in the production bundle.
     const site = 'https://mobile.arion.test';
     await page.route('**/*',async route => {
       const req = route.request(), url = new URL(req.url());
       if (url.pathname.startsWith('/api/')) {
-        const cors = { 'access-control-allow-origin':site, 'access-control-allow-methods':'GET,POST,OPTIONS',
+        const cors = { 'access-control-allow-origin':site, 'access-control-allow-methods':'GET,POST,PUT,DELETE,OPTIONS',
           'access-control-allow-headers':'authorization,content-type' };
         if (req.method() === 'OPTIONS') return route.fulfill({status:204,headers:cors});
         const auth = req.headers().authorization;
@@ -132,12 +133,13 @@ test('mobile school session client with the real isolated API', { timeout: 90000
     assert.deepEqual(calls.filter(([,status]) => status >= 400), []);
     assert.equal(await page.getByText('0',{exact:true}).count(),3);
     await page.getByText('—',{exact:true}).waitFor();
-    await page.screenshot({path:'logs/mobile185.png'});
+    await page.screenshot({path:'logs/admin-workspace.png'});
     assert.ok(calls.some(([path,status,auth]) => path === '/api/auth/login' && status === 200 && !auth));
     assert.ok(calls.some(([,status,auth]) => auth && status === 200));
     assert.equal(await page.evaluate(() => Object.keys(localStorage).some(k=>k.includes('auth_token')||k.includes('auth_user'))),false);
     await page.reload();
     await email.waitFor();
+    await require('./mobile-role-workflows.cjs')({ page, host, campus, credentials, calls, errors });
     assert.deepEqual(errors,[]);
   });
 });

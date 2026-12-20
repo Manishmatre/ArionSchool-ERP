@@ -10,7 +10,7 @@ router.get('/', leaveController.getLeaves);
 router.post('/apply', leaveController.applyLeave);
 router.put(
   '/:id/review',
-  roleCheck(['super_admin', 'school_admin', 'franchise_admin', 'principal', 'hr_manager']),
+  roleCheck(['super_admin', 'school_owner', 'vice_principal', 'school_admin', 'franchise_admin', 'principal', 'hr_manager']),
   leaveController.reviewLeave
 );
 

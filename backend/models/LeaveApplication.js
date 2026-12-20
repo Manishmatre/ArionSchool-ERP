@@ -58,11 +58,15 @@ const leaveApplicationSchema = new mongoose.Schema({
     ref: 'User'
   },
   reviewedAt: Date,
+  reservedDays: { type: [String], default: undefined, select: false },
   reviewRemarks: String
 }, { timestamps: true });
 
 leaveApplicationSchema.index({ franchise: 1, status: 1 });
 leaveApplicationSchema.index({ staff: 1, startDate: 1 });
 leaveApplicationSchema.index({ student: 1, startDate: 1 });
+
+// A concurrent application cannot reserve any part of the same date range.
+leaveApplicationSchema.index({ reservedDays: 1 }, { unique: true, sparse: true });
 
 module.exports = mongoose.model('LeaveApplication', leaveApplicationSchema);

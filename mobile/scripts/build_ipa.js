@@ -1,3 +1,4 @@
+/* global __dirname */
 // Publishing requires an actual Apple-signed build. A Metro export is not an IPA.
 const fs = require('node:fs');
 const path = require('node:path');

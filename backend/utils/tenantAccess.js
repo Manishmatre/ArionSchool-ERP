@@ -56,11 +56,12 @@ const canAccessSchoolClass = async (req, schoolClass, sectionId = '', examScope 
   const assignmentQuery = {
     franchise: campusId,
     schoolClass: schoolClass._id,
-    teacher: staff._id
+    teacher: staff._id,
+    isActive: true
   };
+  if (!sectionId && !examScope) return false;
   if (sectionId) assignmentQuery.section = sectionId;
   if (examScope) {
-    assignmentQuery.isActive = true;
     assignmentQuery.academicSession = examScope.academicSession;
     if (examScope.subject) assignmentQuery.subject = examScope.subject;
   }

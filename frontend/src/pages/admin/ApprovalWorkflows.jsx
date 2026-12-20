@@ -126,10 +126,10 @@ const ApprovalWorkflows = () => {
                     <TableRow key={leave._id}>
                       <TableCell>
                         <span className="font-semibold text-slate-900 block">
-                          {leave.staff?.personalInfo?.firstName} {leave.staff?.personalInfo?.lastName}
+                          {(leave.student || leave.staff)?.personalInfo?.firstName} {(leave.student || leave.staff)?.personalInfo?.lastName}
                         </span>
                         <span className="text-xs font-mono text-slate-400">
-                          ID: {leave.staff?.staffId} • {leave.staff?.department || 'Faculty'}
+                          ID: {leave.student?.studentId || leave.staff?.staffId} • {leave.student ? 'Student' : leave.staff?.department || 'Staff'}
                         </span>
                       </TableCell>
                       <TableCell className="capitalize text-xs font-semibold text-slate-700">
@@ -249,7 +249,7 @@ const ApprovalWorkflows = () => {
           <div className="flex justify-between items-center mb-3">
             <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
               <FiMail className="text-primary-600" />
-              <span>Pending Admission Enquiries ({data.admissions?.length || 0})</span>
+              <span>Verified applications ({data.admissions?.length || 0})</span>
             </h3>
           </div>
 
@@ -266,18 +266,18 @@ const ApprovalWorkflows = () => {
               </TableHead>
               <TableBody>
                 {data.admissions?.length === 0 ? (
-                  <TableEmpty colSpan={5} message="No pending admission enquiries." />
+                  <TableEmpty colSpan={5} message="No verified applications awaiting approval." />
                 ) : (
                   data.admissions?.map(adm => (
                     <TableRow key={adm._id}>
                       <TableCell className="font-semibold text-slate-900">
-                        {adm.studentName || adm.name}
+                        {adm.fullName}
                       </TableCell>
                       <TableCell className="text-xs font-medium text-slate-700">
-                        {adm.targetClass || adm.className || 'Grade 1'}
+                        {adm.schoolClass?.name || adm.course}
                       </TableCell>
                       <TableCell className="text-xs font-mono text-slate-600">
-                        {adm.contactNumber || adm.parentPhone || adm.email}
+                        {adm.phone || adm.email}
                       </TableCell>
                       <TableCell>
                         <StatusBadge
@@ -292,7 +292,7 @@ const ApprovalWorkflows = () => {
                             className="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold rounded flex items-center space-x-1"
                           >
                             <FiCheck className="w-3.5 h-3.5" />
-                            <span>Confirm</span>
+                            <span>Approve</span>
                           </button>
                           <button
                             onClick={() => handleAction('admission', adm._id, 'reject')}

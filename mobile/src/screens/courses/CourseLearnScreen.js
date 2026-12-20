@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import React, { useState, useCallback, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -15,7 +16,7 @@ import {
 import { WebView } from 'react-native-webview';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
+
 import { colors, spacing, shadows } from '../../config/theme';
 import api, { getHostUrl } from '../../config/api';
 import { useAuth } from '../../context/AuthContext';
@@ -73,7 +74,7 @@ export default function CourseLearnScreen({ route, navigation }) {
 
   // Video Player & Time Tracking state
   const [activeTopic, setActiveTopic] = useState(null);
-  const [activeChapterIndex, setActiveChapterIndex] = useState(0);
+  const [, setActiveChapterIndex] = useState(0);
   const [playerKey, setPlayerKey] = useState(1);
   const [videoLoading, setVideoLoading] = useState(true);
 
@@ -250,9 +251,7 @@ export default function CourseLearnScreen({ route, navigation }) {
     }
   }, [courseId]);
 
-  useEffect(() => {
-    loadCourseData();
-  }, [loadCourseData]);
+  useFocusEffect(useCallback(() => { void loadCourseData(); }, [loadCourseData]));
 
   // Flattened topic list for Next/Previous lesson navigation
   const allFlattenedTopics = useMemo(() => {
@@ -321,7 +320,7 @@ export default function CourseLearnScreen({ route, navigation }) {
     if (currentTopicIndex > 0) {
       const prev = allFlattenedTopics[currentTopicIndex - 1];
       selectTopicToPlay(prev, prev.chapterIndex);
-      setExpandedChapters((prev) => ({ ...prev, [prev.chapterIndex]: true }));
+      setExpandedChapters((expanded) => ({ ...expanded, [prev.chapterIndex]: true }));
     }
   };
 
@@ -1018,11 +1017,11 @@ export default function CourseLearnScreen({ route, navigation }) {
 
       {/* 3. TABS SELECTOR */}
       <View style={styles.tabsRow}>
-        {[
+        {/** @type {const} */ ([
           { key: 'curriculum', label: 'Curriculum', icon: 'list-outline' },
           { key: 'overview', label: 'Overview', icon: 'information-circle-outline' },
           { key: 'notes', label: 'Study Notes', icon: 'document-text-outline' },
-        ].map((tab) => {
+        ]).map((tab) => {
           const isActive = activeTab === tab.key;
           return (
             <TouchableOpacity
@@ -1330,7 +1329,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#000000',
   },
   playerOverlayLoader: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0,0,0,0.7)',
     justifyContent: 'center',
     alignItems: 'center',
@@ -1920,7 +1919,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   embedErrorOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: '#0f172a',
     justifyContent: 'center',
     alignItems: 'center',

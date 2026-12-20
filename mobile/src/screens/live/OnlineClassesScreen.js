@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -35,9 +36,7 @@ export default function OnlineClassesScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    fetchClasses();
-  }, [fetchClasses]);
+  useFocusEffect(useCallback(() => { void fetchClasses(); }, [fetchClasses]));
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);

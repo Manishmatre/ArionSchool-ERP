@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -29,34 +29,29 @@ WebBrowser.maybeCompleteAuthSession();
 const GOOGLE_WEB_CLIENT_ID = '207858797235-1i5rnv0kehqaf34a3cj04el6r4i5rvng.apps.googleusercontent.com';
 const GOOGLE_ANDROID_CLIENT_ID = '207858797235-2fmsp14eku50mbnuo80529sugtaks6sg.apps.googleusercontent.com';
 
-export default function LoginScreen() {
-  const { login, googleLogin } = useAuth();
-  const [identifier, setIdentifier] = useState('');
-  const [password, setPassword] = useState('');
-  const [secureText, setSecureText] = useState(true);
-  const [loading, setLoading] = useState(false);
+const client = Platform.select({
+  android: GOOGLE_ANDROID_CLIENT_ID,
+  web: GOOGLE_WEB_CLIENT_ID,
+  ios: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
+});
+
+// Mount the provider hook only where the school has a registered client.
+function GoogleSignIn({ loading, setErrorMsg }) {
+  const { googleLogin } = useAuth();
   const [googleLoading, setGoogleLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
-
-  // Forgot Password Modal State
-  const [showForgotModal, setShowForgotModal] = useState(false);
-  const [forgotInput, setForgotInput] = useState('');
-  const [forgotLoading, setForgotLoading] = useState(false);
-
-  // ─── Direct Google OAuth hook ─────────────────────────────────────────────
-  // Directly opens native Google account selector with 'select_account'
   const redirectUri = Platform.select({
     // Google rejects the short callback scheme on Android.
     // Match the registered Android package using a reverse-domain callback.
     android: AuthSession.makeRedirectUri({
       native: 'com.seseducare.lms:///oauthredirect',
     }),
+    ios: AuthSession.makeRedirectUri({ native: 'com.seseducare.lms:/oauthredirect' }),
     default: AuthSession.makeRedirectUri({ scheme: 'arionschool' }),
   });
 
-  const [request, response, promptAsync] = Google.useAuthRequest({
-    androidClientId: GOOGLE_ANDROID_CLIENT_ID,
-    webClientId: GOOGLE_WEB_CLIENT_ID,
+  const [request, , promptAsync] = Google.useAuthRequest({
+    clientId: client,
+    shouldAutoExchangeCode: false,
     redirectUri,
     scopes: ['openid', 'profile', 'email'],
     extraParams: {
@@ -64,59 +59,79 @@ export default function LoginScreen() {
     },
   });
 
-  // Handle Google OAuth response when user selects an account
-  useEffect(() => {
-    if (response?.type === 'success') {
-      const idToken = response.authentication?.idToken || response.params?.id_token;
-      const accessToken = response.authentication?.accessToken || response.params?.access_token;
-      const token = idToken || accessToken;
-
-      if (token) {
-        handleGoogleAuthSuccess(token);
-      } else {
-        setGoogleLoading(false);
-        setErrorMsg('Could not retrieve token from Google. Please try again.');
-      }
-    } else if (response?.type === 'error') {
-      setGoogleLoading(false);
-      setErrorMsg('Google Sign-In failed or was cancelled.');
-    } else if (response?.type === 'cancel' || response?.type === 'dismiss') {
-      setGoogleLoading(false);
-    }
-  }, [response]);
-
-  const handleGoogleAuthSuccess = async (token) => {
-    setGoogleLoading(true);
+  const handleGoogleSignIn = async () => {
     setErrorMsg('');
+    setGoogleLoading(true);
     try {
-      const res = await googleLogin(token);
-      if (!res.success) {
-        setErrorMsg(res.message || 'Google Sign-In failed. Please check your student credentials.');
-      }
-    } catch (err) {
-      console.error('Google auth error:', err);
-      setErrorMsg(err.message || 'Authentication error. Please try again.');
+      const result = await promptAsync({ showInRecents: true });
+      if (result.type === 'cancel' || result.type === 'dismiss') return;
+      if (result.type !== 'success') throw new Error('Sign-in could not be completed.');
+      const auth = result.params?.code
+        ? await AuthSession.exchangeCodeAsync({
+          clientId: client, redirectUri, code: result.params.code,
+          extraParams: { code_verifier: request.codeVerifier }
+        }, Google.discovery)
+        : result.authentication;
+      const token = auth?.idToken || result.params?.id_token || auth?.accessToken || result.params?.access_token;
+      if (!token) throw new Error('Google could not verify this account.');
+      const signedIn = await googleLogin(token);
+      if (!signedIn.success) setErrorMsg(signedIn.message || 'Google sign-in failed.');
+    } catch {
+      setErrorMsg('Google sign-in failed. Try again or use your school password.');
     } finally {
       setGoogleLoading(false);
     }
   };
 
-  const handleGoogleSignIn = async () => {
-    setErrorMsg('');
-    setGoogleLoading(true);
-    try {
-      if (promptAsync) {
-        await promptAsync({ showInRecents: true });
-      } else {
-        setGoogleLoading(false);
-        setErrorMsg('Google Sign-In is initializing. Please tap again in a moment.');
-      }
-    } catch (err) {
-      console.warn('Google prompt error:', err);
-      setGoogleLoading(false);
-      setErrorMsg('Could not open Google account picker.');
-    }
-  };
+  return <>
+    {/* Divider */}
+    <View style={styles.dividerRow}>
+      <View style={styles.dividerLine} />
+      <Text style={styles.dividerText}>or continue with</Text>
+      <View style={styles.dividerLine} />
+    </View>
+
+    {/* Google Sign-In Button — opens native account picker directly */}
+    <TouchableOpacity
+      style={[styles.googleBtn, (loading || googleLoading || !request) && styles.googleBtnDisabled]}
+      onPress={handleGoogleSignIn}
+      disabled={loading || googleLoading || !request}
+      activeOpacity={0.85}
+    >
+      {googleLoading ? (
+        <View style={styles.googleBtnContent}>
+          <ActivityIndicator size="small" color="#2563eb" />
+          <Text style={[styles.googleBtnText, { marginLeft: 10 }]}>Authenticating with Google...</Text>
+        </View>
+      ) : (
+        <View style={styles.googleBtnContent}>
+          {/* Google G logo using colored squares */}
+          <View style={styles.googleIconBadge}>
+            <Ionicons name="logo-google" size={20} color="#ea4335" />
+          </View>
+          <Text style={styles.googleBtnText}>Sign in with Google</Text>
+        </View>
+      )}
+    </TouchableOpacity>
+
+    <Text style={styles.googleHint}>
+      Tap above to pick your Google account directly
+    </Text>
+  </>;
+}
+
+export default function LoginScreen() {
+  const { login } = useAuth();
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [secureText, setSecureText] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  // Forgot Password Modal State
+  const [showForgotModal, setShowForgotModal] = useState(false);
+  const [forgotInput, setForgotInput] = useState('');
+  const [forgotLoading, setForgotLoading] = useState(false);
 
   const handleLogin = async () => {
     if (!identifier.trim() || !password) {
@@ -298,39 +313,7 @@ export default function LoginScreen() {
               </LinearGradient>
             </TouchableOpacity>
 
-            {/* Divider */}
-            <View style={styles.dividerRow}>
-              <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>or continue with</Text>
-              <View style={styles.dividerLine} />
-            </View>
-
-            {/* Google Sign-In Button — opens native account picker directly */}
-            <TouchableOpacity
-              style={[styles.googleBtn, (loading || googleLoading || !request) && styles.googleBtnDisabled]}
-              onPress={handleGoogleSignIn}
-              disabled={loading || googleLoading || !request}
-              activeOpacity={0.85}
-            >
-              {googleLoading ? (
-                <View style={styles.googleBtnContent}>
-                  <ActivityIndicator size="small" color="#2563eb" />
-                  <Text style={[styles.googleBtnText, { marginLeft: 10 }]}>Authenticating with Google...</Text>
-                </View>
-              ) : (
-                <View style={styles.googleBtnContent}>
-                  {/* Google G logo using colored squares */}
-                  <View style={styles.googleIconBadge}>
-                    <Ionicons name="logo-google" size={20} color="#ea4335" />
-                  </View>
-                  <Text style={styles.googleBtnText}>Sign in with Google</Text>
-                </View>
-              )}
-            </TouchableOpacity>
-
-            <Text style={styles.googleHint}>
-              Tap above to pick your Google account directly
-            </Text>
+            {!!client && <GoogleSignIn loading={loading} setErrorMsg={setErrorMsg} />}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -355,7 +338,7 @@ export default function LoginScreen() {
             </View>
 
             <Text style={styles.modalSubtitle}>
-              Enter your registered student email or mobile number to receive reset instructions:
+              Enter your registered email or mobile number to request a reset.
             </Text>
 
             <TextInput

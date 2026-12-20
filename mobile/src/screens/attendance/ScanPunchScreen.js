@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -18,7 +18,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useIsFocused, useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { colors, spacing, shadows } from '../../config/theme';
+import { colors, shadows } from '../../config/theme';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../config/api';
 import { notifyAttendanceMarked } from '../../services/notificationService';
@@ -27,7 +27,6 @@ const { width, height } = Dimensions.get('window');
 // Size of the scanning square: 68% of screen width, max 260, mathematically centered
 const SCAN_SIZE = Math.round(Math.min(width * 0.68, height * 0.35, 260));
 // Header height approx (status bar + nav header)
-const HEADER_H = Platform.OS === 'ios' ? 90 : 70;
 
 export default function ScanPunchScreen({ navigation }) {
   const isFocused = useIsFocused();
@@ -38,7 +37,7 @@ export default function ScanPunchScreen({ navigation }) {
   const [punchResult, setPunchResult] = useState(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [torch, setTorch] = useState(false);
-  const [facing, setFacing] = useState('back');
+  const [facing, setFacing] = useState(/** @type {import('expo-camera').CameraType} */ ('back'));
   const [showManualModal, setShowManualModal] = useState(false);
   const [manualCode, setManualCode] = useState('');
   const [todayStatus, setTodayStatus] = useState(null);
@@ -47,18 +46,17 @@ export default function ScanPunchScreen({ navigation }) {
   const [checkingToday, setCheckingToday] = useState(false);
 
   // Animated laser line & breathing corners
-  const scanAnim = useRef(new Animated.Value(2)).current;
-  const bracketPulse = useRef(new Animated.Value(0.85)).current;
+  const [scanAnim] = useState(() => new Animated.Value(2));
+  const [bracketPulse] = useState(() => new Animated.Value(0.85));
 
   const studentId = student?._id || user?.studentDetails?._id || user?.id;
 
   // Request camera permission
   useEffect(() => {
-    let isMounted = true;
     if (isFocused && (!isAlreadyPunched || forceScan)) {
       (async () => {
         try {
-          if (!permission || !permission.granted) {
+          if (permission?.status === 'undetermined' && permission.canAskAgain) {
             await requestPermission();
           }
         } catch (err) {
@@ -66,9 +64,6 @@ export default function ScanPunchScreen({ navigation }) {
         }
       })();
     }
-    return () => {
-      isMounted = false;
-    };
   }, [isFocused, permission, requestPermission, isAlreadyPunched, forceScan]);
 
   // Proper high-tech laser scan loop with smooth easing + corner pulse
@@ -116,13 +111,7 @@ export default function ScanPunchScreen({ navigation }) {
   }, [scanAnim, bracketPulse]);
 
   // Check today's punch status every time screen comes into focus
-  useFocusEffect(
-    useCallback(() => {
-      checkTodayStatus();
-    }, [studentId])
-  );
-
-  const checkTodayStatus = async () => {
+  const checkTodayStatus = useCallback(async () => {
     setCheckingToday(true);
     try {
       // 1. Primary: dedicated endpoint
@@ -184,7 +173,9 @@ export default function ScanPunchScreen({ navigation }) {
     setTodayStatus(null);
     setIsAlreadyPunched(false);
     setCheckingToday(false);
-  };
+  }, [studentId]);
+
+  useFocusEffect(useCallback(() => { void checkTodayStatus(); }, [checkTodayStatus]));
 
   const handleBarcodeScanned = async ({ data }) => {
     if (scanned || punching) return;
@@ -198,7 +189,7 @@ export default function ScanPunchScreen({ navigation }) {
       let qrPayload = qrString;
       try {
         qrPayload = typeof qrString === 'string' ? JSON.parse(qrString) : qrString;
-      } catch (e) {
+      } catch {
         // raw string fallback
       }
 

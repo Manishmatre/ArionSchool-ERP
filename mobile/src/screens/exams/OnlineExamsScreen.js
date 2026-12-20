@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import React, { useState, useEffect, useEffectEvent, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -61,18 +62,22 @@ export default function OnlineExamsScreen({ navigation }) {
     }
   }, []);
 
-  useEffect(() => {
-    fetchExams();
-  }, [fetchExams]);
+  useFocusEffect(useCallback(() => { void fetchExams(); }, [fetchExams]));
 
   const onRefresh = () => {
     setRefreshing(true);
     fetchExams();
   };
 
+  const [now, tick] = useState(Date.now);
+  useEffect(() => {
+    const clock = setInterval(() => tick(Date.now()), 15000);
+    return () => clearInterval(clock);
+  }, []);
+
   const handleStartExam = async (exam) => {
     const startTs = parseExamTime(exam.startTime);
-    if (!isNaN(startTs) && Date.now() < startTs) {
+    if (!isNaN(startTs) && now < startTs) {
       const formatted = new Date(startTs).toLocaleString('en-IN', {
         day: 'numeric',
         month: 'short',
@@ -124,25 +129,7 @@ export default function OnlineExamsScreen({ navigation }) {
   };
 
   // Timer countdown
-  useEffect(() => {
-    if (examModalVisible && timeLeft > 0) {
-      timerRef.current = setInterval(() => {
-        setTimeLeft((prev) => {
-          if (prev <= 1) {
-            clearInterval(timerRef.current);
-            handleSubmitExam(true);
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-    } else {
-      if (timerRef.current) clearInterval(timerRef.current);
-    }
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [examModalVisible, timeLeft]);
+
 
   const formatTimer = (sec) => {
     const m = Math.floor(sec / 60);
@@ -178,7 +165,7 @@ export default function OnlineExamsScreen({ navigation }) {
   };
 
   const processSubmission = async () => {
-    if (timerRef.current) clearInterval(timerRef.current);
+    if (timerRef.current) clearTimeout(timerRef.current);
     setSubmitting(true);
     try {
       const answersPayload = Object.entries(selectedAnswers).map(([qId, optIdx]) => ({
@@ -207,6 +194,16 @@ export default function OnlineExamsScreen({ navigation }) {
       setSubmitting(false);
     }
   };
+
+  const onTimeout = useEffectEvent(() => handleSubmitExam(true));
+  useEffect(() => {
+    if (!examModalVisible || timeLeft <= 0 || submitting) return;
+    timerRef.current = setTimeout(() => {
+      setTimeLeft(timeLeft - 1);
+      if (timeLeft === 1) onTimeout();
+    }, 1000);
+    return () => clearTimeout(timerRef.current);
+  }, [examModalVisible, timeLeft, submitting]);
 
   const currentQ = questions[currentQuestionIdx];
   const passedCount = attemptedExams.filter((e) => e.isPassed).length;
@@ -303,7 +300,7 @@ export default function OnlineExamsScreen({ navigation }) {
                   const isEligible = !exam.feeAccess || exam.feeAccess.allowed === true || exam.feeAccess.isEligible === true;
                   const isOverridden = Boolean(exam.feeAccess?.overridden);
                   const startTs = parseExamTime(exam.startTime);
-                  const isUpcoming = !isNaN(startTs) && Date.now() < startTs;
+                  const isUpcoming = !isNaN(startTs) && now < startTs;
                   const isLive = !isUpcoming && (exam.status === 'active' || exam.status === 'ongoing' || !isNaN(startTs));
 
                   return (
